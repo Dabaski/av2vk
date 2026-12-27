@@ -1,6 +1,6 @@
 # First composed Vulkan encoder path (`l6_pipeline`): 4x4 intra predict -> FDCT -> quantize -> reconstruct (2026-12-27)
 
-- **Status:** GREEN. The composed 4x4 intra encode/reconstruct path in project code runs on the RTX 3090 through Vulkan and is bit-exact with an AVM v1.0.0 CPU composition across 10 golden cases. The cases cover lossless (IWHT4x4) and non-lossless (general IDCT4x4) reconstruction, non-adaptive and adaptive quantization, eob 16/15/1/0, and bit depths 8/10/12.
+- **Status:** GREEN. The composed 4x4 intra encode/reconstruct path in project code runs on the RTX 3090 through Vulkan and is bit-exact with an AVM v1.0.0 CPU composition across 10 golden cases. The cases cover lossless (IWHT4x4) and non-lossless (general IDCT4x4) reconstruction, non-adaptive and adaptive quantization, eob 16/1/0, and bit depths 8/10/12.
 - **Reference (pinned, read-only):** AVM v1.0.0, `third_party/avm/`, commit `966a7d7cd6fcf60360caf5dc413b2aeeb65e144d`. Per 4x4 intra block the CPU oracle performs:
   1. `avm_highbd_dc_predictor_4x4_c` (`avm_dsp/intrapred.c`) -> prediction
   2. `residual[i] = src[i] - prediction[i]` (int16)
@@ -25,18 +25,18 @@
 
 - Source: `tools/golden_gen/avm_block_encode_golden.cpp`.
 - It includes AVM's `avm_dsp/txfm_common.h` for `TxfmParam` and links `build/avm_ref/Release/avm.lib` plus the reference link list (needed by `inv_txfm_c`). It calls the real AVM functions listed above.
-- Output: `generated/avm_block_encode_golden.h` (14,127 bytes, 10 cases), committed.
+- Output: `generated/avm_block_encode_golden.h` (14,105 bytes, 10 cases), committed.
 - Commands and measured output (2026-12-27):
 
 ```powershell
 build\tools\golden_gen\Release\avm_block_encode_golden.exe --write generated\avm_block_encode_golden.h
-# WROTE generated\avm_block_encode_golden.h bytes=14127 cases=10
+# WROTE generated\avm_block_encode_golden.h bytes=14105 cases=10
 
 build\tools\golden_gen\Release\avm_block_encode_golden.exe --verify generated\avm_block_encode_golden.h
-# RESULT PASS: generated\avm_block_encode_golden.h matches AVM v1.0.0 composed block encode output (14127 bytes, 10 cases)
+# RESULT PASS: generated\avm_block_encode_golden.h matches AVM v1.0.0 composed block encode output (14105 bytes, 10 cases)
 
 build\tools\golden_gen\Release\avm_block_encode_golden.exe --selftest
-# SELFTEST PASS: pristine golden accepted; tampered byte detected at 11506
+# SELFTEST PASS: pristine golden accepted; tampered byte detected at 11484
 ```
 
 Golden cases (from the generated header comments):
@@ -52,7 +52,7 @@ Golden cases (from the generated header comments):
 | `rand_bd8_log0_idct` | 8 | 0 | 0 | 0 | 16 | -400 |
 | `rand_bd12_log0_idct` | 12 | 0 | 0 | 0 | 16 | 22639 |
 | `rand_bd10_adaptive_idct` | 10 | 0 | 0 | 1 | 16 | -1424 |
-| `rand_bd8_adaptive_lossless` | 8 | 0 | 1 | 1 | 15 | 624 |
+| `rand_bd8_adaptive_lossless` | 8 | 0 | 1 | 1 | 16 | 624 |
 
 ## Test evidence (committed)
 
@@ -67,16 +67,16 @@ block_encode_gpu_test.cpp(42,12): error C2039: 'adaptive_quant': is not a member
 - GREEN evidence (2026-12-27); every intermediate (`prediction`, `coeff`, `qcoeff`, `dqcoeff`, `eob`) and final `recon` is compared against the AVM composition:
 
 ```
-case=rand_bd8_log0 bd=8 log_scale=0 lossless=1 adaptive=0 expected_eob=16 got_eob=16 pred[0]=161/161 recon[15]=109/109 mismatches=0 OK
-case=rand_bd10_log0 bd=10 log_scale=0 lossless=1 adaptive=0 expected_eob=16 got_eob=16 pred[0]=512/512 recon[15]=340/340 mismatches=0 OK
-case=rand_bd12_log0 bd=12 log_scale=0 lossless=1 adaptive=0 expected_eob=16 got_eob=16 pred[0]=1823/1823 recon[15]=169/169 mismatches=0 OK
+case=rand_bd8_log0 bd=8 log_scale=0 lossless=1 adaptive=0 expected_eob=16 got_eob=16 pred[0]=161/161 recon[15]=90/90 mismatches=0 OK
+case=rand_bd10_log0 bd=10 log_scale=0 lossless=1 adaptive=0 expected_eob=16 got_eob=16 pred[0]=512/512 recon[15]=144/144 mismatches=0 OK
+case=rand_bd12_log0 bd=12 log_scale=0 lossless=1 adaptive=0 expected_eob=16 got_eob=16 pred[0]=1823/1823 recon[15]=2574/2574 mismatches=0 OK
 case=rand_bd10_log1 bd=10 log_scale=1 lossless=1 adaptive=0 expected_eob=16 got_eob=16 pred[0]=574/574 recon[15]=1023/1023 mismatches=0 OK
 case=zero_residual_bd10 bd=10 log_scale=0 lossless=1 adaptive=0 expected_eob=0 got_eob=0 pred[0]=733/733 recon[15]=733/733 mismatches=0 OK
 case=dc_only_residual_bd10 bd=10 log_scale=0 lossless=1 adaptive=0 expected_eob=1 got_eob=1 pred[0]=508/508 recon[15]=758/758 mismatches=0 OK
 case=rand_bd8_log0_idct bd=8 log_scale=0 lossless=0 adaptive=0 expected_eob=16 got_eob=16 pred[0]=123/123 recon[15]=0/0 mismatches=0 OK
 case=rand_bd12_log0_idct bd=12 log_scale=0 lossless=0 adaptive=0 expected_eob=16 got_eob=16 pred[0]=1722/1722 recon[15]=3489/3489 mismatches=0 OK
 case=rand_bd10_adaptive_idct bd=10 log_scale=0 lossless=0 adaptive=1 expected_eob=16 got_eob=16 pred[0]=473/473 recon[15]=185/185 mismatches=0 OK
-case=rand_bd8_adaptive_lossless bd=8 log_scale=0 lossless=1 adaptive=1 expected_eob=15 got_eob=15 pred[0]=120/120 recon[15]=122/122 mismatches=0 OK
+case=rand_bd8_adaptive_lossless bd=8 log_scale=0 lossless=1 adaptive=1 expected_eob=16 got_eob=16 pred[0]=120/120 recon[15]=92/92 mismatches=0 OK
 block_encode_gpu_test PASS (10 cases, bit-exact with AVM v1.0.0 CPU composition)
 ```
 

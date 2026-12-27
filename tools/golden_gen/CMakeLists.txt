@@ -107,6 +107,13 @@ if(EXISTS "${AVM_ORACLE_LIB}")
   add_test(NAME avm_fdct8x8_golden_selftest
     COMMAND avm_fdct8x8_golden --selftest)
 
+  add_executable(avm_fwht4x4_golden avm_fwht4x4_golden.cpp)
+  target_link_libraries(avm_fwht4x4_golden PRIVATE "${AVM_ORACLE_LIB}")
+  add_test(NAME avm_fwht4x4_golden_verify
+    COMMAND avm_fwht4x4_golden --verify "${CMAKE_SOURCE_DIR}/generated/avm_fwht4x4_golden.h")
+  add_test(NAME avm_fwht4x4_golden_selftest
+    COMMAND avm_fwht4x4_golden --selftest)
+
   add_executable(avm_idct8x8_golden avm_idct8x8_golden.cpp)
   target_include_directories(avm_idct8x8_golden PRIVATE
     "${CMAKE_SOURCE_DIR}/third_party/avm"

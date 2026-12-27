@@ -8,8 +8,9 @@
 //    top && !left: avm_highbd_dc_top_predictor_4x4_c   avm_dsp/intrapred.c:410
 //    top &&  left: avm_highbd_dc_predictor_4x4_c       avm_dsp/intrapred.c:431
 //   (availability mapping: av2/common/reconintra.c:340-343)
-// then avm_fdct4x4_c, avm_highbd_quantize_b_c or avm_highbd_quantize_b_adaptive_c,
-// and IWHT4x4 (lossless) or inv_txfm_c TX_4X4 DCT_DCT (non-lossless) add.
+// then av2_highbd_fwht4x4_c (lossless) or avm_fdct4x4_c (non-lossless),
+// avm_highbd_quantize_b_c or avm_highbd_quantize_b_adaptive_c, and IWHT4x4
+// (lossless) or inv_txfm_c TX_4X4 DCT_DCT (non-lossless) add.
 #include "avm_dsp/txfm_common.h"
 
 #include <cstdint>
@@ -35,6 +36,7 @@ void avm_highbd_dc_top_predictor_4x4_c(uint16_t *dst, std::ptrdiff_t stride,
                                          const uint16_t *above,
                                          const uint16_t *left, int bd);
 void avm_fdct4x4_c(const int16_t *input, int32_t *output, int stride);
+void av2_highbd_fwht4x4_c(const int16_t *input, int32_t *output, int stride);
 void avm_highbd_quantize_b_c(
     const int32_t *coeff_ptr, intptr_t n_coeffs, const int32_t *zbin_ptr,
     const int32_t *round_ptr, const int32_t *quant_ptr,
@@ -157,7 +159,11 @@ std::vector<FrameCase> BuildCases() {
           }
         }
         int32_t coeff[16] = {0};
-        avm_fdct4x4_c(residual, coeff, 4);
+        if (c.lossless) {
+          av2_highbd_fwht4x4_c(residual, coeff, 4);
+        } else {
+          avm_fdct4x4_c(residual, coeff, 4);
+        }
         int32_t qcoeff[16] = {0};
         int32_t dqcoeff[16] = {0};
         uint16_t eob = 0;

@@ -40,40 +40,40 @@ inline constexpr uint16_t kBlockCase0Src[] = { 100, 115, 54, 29, 216, 87, 202, 1
 inline constexpr uint16_t kBlockCase0Above[] = { 60, 206, 48, 226, };
 inline constexpr uint16_t kBlockCase0Left[] = { 107, 213, 207, 217, };
 inline constexpr uint16_t kBlockCase0Pred[] = { 161, 161, 161, 161, 161, 161, 161, 161, 161, 161, 161, 161, 161, 161, 161, 161, };
-inline constexpr int32_t kBlockCase0Coeff[] = { -912, 444, -320, 318, -722, 162, 473, 136, -512, 277, -512, -669, -740, 136, -196, -291, };
-inline constexpr int32_t kBlockCase0QCoeff[] = { -287, 140, -101, 100, -226, 51, 149, 43, -161, 87, -161, -210, -232, 43, -62, -92, };
-inline constexpr int32_t kBlockCase0DQCoeff[] = { -1148, 560, -404, 400, -904, 204, 596, 172, -644, 348, -644, -840, -928, 172, -248, -368, };
-inline constexpr uint16_t kBlockCase0Recon[] = { 46, 129, 10, 5, 243, 64, 159, 116, 153, 147, 179, 98, 127, 230, 181, 109, };
+inline constexpr int32_t kBlockCase0Coeff[] = { -912, 288, -320, 464, -384, 0, 512, 256, -512, 512, -512, -512, -960, 256, 0, -128, };
+inline constexpr int32_t kBlockCase0QCoeff[] = { -287, 91, -101, 146, -121, 0, 161, 81, -161, 161, -161, -161, -301, 81, 0, -41, };
+inline constexpr int32_t kBlockCase0DQCoeff[] = { -1148, 364, -404, 584, -484, 0, 644, 324, -644, 644, -644, -644, -1204, 324, 0, -164, };
+inline constexpr uint16_t kBlockCase0Recon[] = { 84, 103, 26, 0, 230, 67, 212, 160, 134, 113, 157, 86, 119, 238, 182, 90, };
 
 // rand_bd10_log0: bd=10 log_scale=0 lossless=1 adaptive=0 eob=16 coeff[0]=1136
 inline constexpr uint16_t kBlockCase1Src[] = { 481, 460, 699, 222, 677, 960, 31, 754, 425, 756, 451, 70, 749, 872, 935, 218, };
 inline constexpr uint16_t kBlockCase1Above[] = { 793, 179, 861, 407, };
 inline constexpr uint16_t kBlockCase1Left[] = { 420, 630, 280, 522, };
 inline constexpr uint16_t kBlockCase1Pred[] = { 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, };
-inline constexpr int32_t kBlockCase1Coeff[] = { 1136, 3800, -3136, -1279, -1604, -1423, 2250, -919, 1024, -325, -2048, 4568, -2869, 105, -2595, 2831, };
-inline constexpr int32_t kBlockCase1QCoeff[] = { 357, 1188, -981, -400, -502, -445, 704, -288, 321, -102, -641, 1428, -897, 34, -812, 885, };
-inline constexpr int32_t kBlockCase1DQCoeff[] = { 1428, 4752, -3924, -1600, -2008, -1780, 2816, -1152, 1284, -408, -2564, 5712, -3588, 136, -3248, 3540, };
-inline constexpr uint16_t kBlockCase1Recon[] = { 493, 519, 757, 0, 439, 895, 0, 986, 374, 1002, 395, 95, 823, 1023, 827, 340, };
+inline constexpr int32_t kBlockCase1Coeff[] = { 1136, 4000, -3136, 272, -384, -512, 3072, -2304, 1024, -2048, -2048, 4096, -3264, -1280, -1536, 1920, };
+inline constexpr int32_t kBlockCase1QCoeff[] = { 357, 1251, -981, 86, -121, -161, 961, -721, 321, -641, -641, 1281, -1021, -401, -481, 601, };
+inline constexpr int32_t kBlockCase1DQCoeff[] = { 1428, 5004, -3924, 344, -484, -644, 3844, -2884, 1284, -2564, -2564, 5124, -4084, -1604, -1924, 2404, };
+inline constexpr uint16_t kBlockCase1Recon[] = { 472, 446, 746, 149, 719, 1023, 0, 814, 404, 817, 436, 0, 809, 963, 1023, 144, };
 
 // rand_bd12_log0: bd=12 log_scale=0 lossless=1 adaptive=0 eob=16 coeff[0]=5744
 inline constexpr uint16_t kBlockCase2Src[] = { 3422, 1317, 1088, 2719, 1906, 41, 2932, 67, 2246, 2413, 3048, 3623, 1370, 1265, 2460, 2123, };
 inline constexpr uint16_t kBlockCase2Above[] = { 3830, 408, 1674, 588, };
 inline constexpr uint16_t kBlockCase2Left[] = { 2525, 2071, 1121, 2363, };
 inline constexpr uint16_t kBlockCase2Pred[] = { 1823, 1823, 1823, 1823, 1823, 1823, 1823, 1823, 1823, 1823, 1823, 1823, 1823, 1823, 1823, 1823, };
-inline constexpr int32_t kBlockCase2Coeff[] = { 5744, -3785, 5824, 12184, -3440, 10212, 8845, 2272, -1024, 1433, 8192, -7244, 18119, -4896, 7974, -13412, };
-inline constexpr int32_t kBlockCase2QCoeff[] = { 1800, -1185, 1822, 3810, -1077, 3193, 2766, 712, -322, 450, 2562, -2266, 5664, -1532, 2494, -4193, };
-inline constexpr int32_t kBlockCase2DQCoeff[] = { 14400, -9480, 14576, 30480, -8616, 25544, 22128, 5696, -2576, 3600, 20496, -18128, 45312, -12256, 19952, -33544, };
-inline constexpr uint16_t kBlockCase2Recon[] = { 4095, 1644, 212, 4095, 4069, 0, 2758, 0, 2489, 2408, 4095, 4095, 1484, 0, 3120, 169, };
+inline constexpr int32_t kBlockCase2Coeff[] = { 5744, -8160, 5824, 9808, -10112, 7680, 5120, 11008, -1024, 4096, 8192, -6144, 15424, 3840, 10752, -10880, };
+inline constexpr int32_t kBlockCase2QCoeff[] = { 1800, -2552, 1822, 3067, -3162, 2402, 1602, 3442, -322, 1282, 2562, -1922, 4822, 1202, 3362, -3402, };
+inline constexpr int32_t kBlockCase2DQCoeff[] = { 14400, -20416, 14576, 24536, -25296, 19216, 12816, 27536, -2576, 10256, 20496, -15376, 38576, 9616, 26896, -27216, };
+inline constexpr uint16_t kBlockCase2Recon[] = { 4095, 558, 0, 4065, 2032, 0, 4095, 0, 2882, 3299, 4095, 4095, 690, 427, 3417, 2574, };
 
 // rand_bd10_log1: bd=10 log_scale=1 lossless=1 adaptive=0 eob=16 coeff[0]=-1936
 inline constexpr uint16_t kBlockCase3Src[] = { 219, 126, 453, 96, 63, 146, 713, 404, 995, 998, 525, 8, 967, 634, 913, 956, };
 inline constexpr uint16_t kBlockCase3Above[] = { 723, 637, 439, 769, };
 inline constexpr uint16_t kBlockCase3Left[] = { 534, 440, 938, 108, };
 inline constexpr uint16_t kBlockCase3Pred[] = { 574, 574, 574, 574, 574, 574, 574, 574, 574, 574, 574, 574, 574, 574, 574, 574, };
-inline constexpr int32_t kBlockCase3Coeff[] = { -1936, 1280, -1600, 2673, -8030, -2173, -1534, 1015, 1024, -1892, 2048, 784, 347, 6135, -1027, -1539, };
-inline constexpr int32_t kBlockCase3QCoeff[] = { -1166, 770, -962, 1606, -4820, -1306, -922, 611, 616, -1137, 1231, 472, 210, 3683, -618, -925, };
-inline constexpr int32_t kBlockCase3DQCoeff[] = { -4664, 3080, -3848, 6424, -19280, -5224, -3688, 2444, 2464, -4548, 4924, 1888, 840, 14732, -2472, -3700, };
-inline constexpr uint16_t kBlockCase3Recon[] = { 242, 119, 57, 0, 0, 0, 753, 0, 1023, 1023, 304, 0, 1023, 213, 1023, 1023, };
+inline constexpr int32_t kBlockCase3Coeff[] = { -1936, 160, -1600, 2960, -7552, -4608, -1024, -256, 1024, -2048, 2048, 0, -2752, 4864, -1536, 896, };
+inline constexpr int32_t kBlockCase3QCoeff[] = { -1166, 98, -962, 1778, -4533, -2767, -616, -155, 616, -1231, 1231, 0, -1653, 2920, -923, 539, };
+inline constexpr int32_t kBlockCase3DQCoeff[] = { -4664, 392, -3848, 7112, -18132, -11068, -2464, -620, 2464, -4924, 4924, 0, -6612, 11680, -3692, 2156, };
+inline constexpr uint16_t kBlockCase3Recon[] = { 0, 0, 283, 0, 0, 0, 907, 165, 1023, 1023, 456, 0, 1023, 717, 1023, 1023, };
 
 // zero_residual_bd10: bd=10 log_scale=0 lossless=1 adaptive=0 eob=0 coeff[0]=0
 inline constexpr uint16_t kBlockCase4Src[] = { 733, 733, 733, 733, 733, 733, 733, 733, 733, 733, 733, 733, 733, 733, 733, 733, };
@@ -125,15 +125,15 @@ inline constexpr int32_t kBlockCase8QCoeff[] = { -447, 1246, 61, 681, -435, -836
 inline constexpr int32_t kBlockCase8DQCoeff[] = { -1788, 4984, 244, 2724, -1740, -3344, -3712, -20, 1284, 2368, 2564, -984, -1276, 1264, 7776, 624, };
 inline constexpr uint16_t kBlockCase8Recon[] = { 620, 275, 315, 250, 0, 718, 982, 0, 985, 0, 129, 337, 1023, 574, 314, 185, };
 
-// rand_bd8_adaptive_lossless: bd=8 log_scale=0 lossless=1 adaptive=1 eob=15 coeff[0]=624
+// rand_bd8_adaptive_lossless: bd=8 log_scale=0 lossless=1 adaptive=1 eob=16 coeff[0]=624
 inline constexpr uint16_t kBlockCase9Src[] = { 201, 148, 227, 230, 13, 8, 199, 122, 145, 188, 235, 78, 85, 176, 79, 98, };
 inline constexpr uint16_t kBlockCase9Above[] = { 1, 219, 197, 63, };
 inline constexpr uint16_t kBlockCase9Left[] = { 108, 126, 96, 146, };
 inline constexpr uint16_t kBlockCase9Pred[] = { 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, };
-inline constexpr int32_t kBlockCase9Coeff[] = { 624, -458, -576, 484, 633, -637, 473, 679, 512, 277, 512, -669, 1193, 679, -196, -3, };
-inline constexpr int32_t kBlockCase9QCoeff[] = { 197, -144, -181, 152, 199, -200, 149, 213, 161, 87, 161, -210, 374, 213, -62, 0, };
-inline constexpr int32_t kBlockCase9DQCoeff[] = { 788, -576, -724, 608, 796, -800, 596, 852, 644, 348, 644, -840, 1496, 852, -248, 0, };
-inline constexpr uint16_t kBlockCase9Recon[] = { 255, 203, 253, 230, 78, 0, 255, 94, 119, 219, 211, 36, 37, 131, 81, 122, };
+inline constexpr int32_t kBlockCase9Coeff[] = { 624, -608, -576, 272, 128, -1024, 512, 256, 512, 512, 512, -512, 1344, 256, 0, 384, };
+inline constexpr int32_t kBlockCase9QCoeff[] = { 197, -191, -181, 86, 41, -321, 161, 81, 161, 161, 161, -161, 421, 81, 0, 121, };
+inline constexpr int32_t kBlockCase9DQCoeff[] = { 788, -764, -724, 344, 164, -1284, 644, 324, 644, 644, 644, -644, 1684, 324, 0, 484, };
+inline constexpr uint16_t kBlockCase9Recon[] = { 221, 155, 254, 255, 0, 0, 220, 122, 151, 205, 255, 67, 76, 190, 69, 92, };
 
 inline constexpr AvmBlockEncodeGoldenCase kBlockEncodeGoldenCases[] = {
     {"rand_bd8_log0", 8, 0, 1, 0, {16, 8}, {8, 4}, {16384, 16384}, {16384, 16384}, {32, 32}, kBlockCase0Src, kBlockCase0Above, kBlockCase0Left, kBlockCase0Pred, kBlockCase0Coeff, kBlockCase0QCoeff, kBlockCase0DQCoeff, 16, kBlockCase0Recon},
@@ -145,7 +145,7 @@ inline constexpr AvmBlockEncodeGoldenCase kBlockEncodeGoldenCases[] = {
     {"rand_bd8_log0_idct", 8, 0, 0, 0, {16, 8}, {8, 4}, {16384, 16384}, {16384, 16384}, {32, 32}, kBlockCase6Src, kBlockCase6Above, kBlockCase6Left, kBlockCase6Pred, kBlockCase6Coeff, kBlockCase6QCoeff, kBlockCase6DQCoeff, 16, kBlockCase6Recon},
     {"rand_bd12_log0_idct", 12, 0, 0, 0, {32, 16}, {16, 8}, {16384, 16384}, {16384, 16384}, {64, 64}, kBlockCase7Src, kBlockCase7Above, kBlockCase7Left, kBlockCase7Pred, kBlockCase7Coeff, kBlockCase7QCoeff, kBlockCase7DQCoeff, 16, kBlockCase7Recon},
     {"rand_bd10_adaptive_idct", 10, 0, 0, 1, {16, 8}, {8, 4}, {16384, 16384}, {16384, 16384}, {32, 32}, kBlockCase8Src, kBlockCase8Above, kBlockCase8Left, kBlockCase8Pred, kBlockCase8Coeff, kBlockCase8QCoeff, kBlockCase8DQCoeff, 16, kBlockCase8Recon},
-    {"rand_bd8_adaptive_lossless", 8, 0, 1, 1, {16, 8}, {8, 4}, {16384, 16384}, {16384, 16384}, {32, 32}, kBlockCase9Src, kBlockCase9Above, kBlockCase9Left, kBlockCase9Pred, kBlockCase9Coeff, kBlockCase9QCoeff, kBlockCase9DQCoeff, 15, kBlockCase9Recon},
+    {"rand_bd8_adaptive_lossless", 8, 0, 1, 1, {16, 8}, {8, 4}, {16384, 16384}, {16384, 16384}, {32, 32}, kBlockCase9Src, kBlockCase9Above, kBlockCase9Left, kBlockCase9Pred, kBlockCase9Coeff, kBlockCase9QCoeff, kBlockCase9DQCoeff, 16, kBlockCase9Recon},
 };
 
 inline constexpr int kAvmBlockEncodeGoldenCaseCount = 10;

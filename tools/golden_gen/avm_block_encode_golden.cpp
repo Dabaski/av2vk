@@ -5,7 +5,8 @@
 // CPU composition per 4x4 intra block:
 //   1. avm_highbd_dc_predictor_4x4_c  (avm_dsp/intrapred.c)
 //   2. residual[i] = src[i] - pred[i]
-//   3. avm_fdct4x4_c                  (avm_dsp/fwd_txfm.c)
+//   3. av2_highbd_fwht4x4_c when lossless (av2/encoder/hybrid_fwd_txfm.c),
+//      else avm_fdct4x4_c (avm_dsp/fwd_txfm.c)
 //   4. quantization: avm_highbd_quantize_b_c (avm_dsp/quantize.c:204) or
 //      avm_highbd_quantize_b_adaptive_c (:168)
 //   5. reconstruction:
@@ -32,6 +33,7 @@ void avm_highbd_dc_predictor_4x4_c(uint16_t *dst, std::ptrdiff_t stride,
                                      const uint16_t *above,
                                      const uint16_t *left, int bd);
 void avm_fdct4x4_c(const int16_t *input, int32_t *output, int stride);
+void av2_highbd_fwht4x4_c(const int16_t *input, int32_t *output, int stride);
 void avm_highbd_quantize_b_c(
     const int32_t *coeff_ptr, std::intptr_t n_coeffs, const int32_t *zbin_ptr,
     const int32_t *round_ptr, const int32_t *quant_ptr,
@@ -145,7 +147,11 @@ std::vector<GoldenCase> BuildCases() {
       residual[i] = static_cast<int16_t>(static_cast<int>(c.src[i]) - static_cast<int>(c.pred[i]));
     }
     c.coeff.assign(16, 0);
-    avm_fdct4x4_c(residual.data(), c.coeff.data(), 4);
+    if (cfg.lossless) {
+      av2_highbd_fwht4x4_c(residual.data(), c.coeff.data(), 4);
+    } else {
+      avm_fdct4x4_c(residual.data(), c.coeff.data(), 4);
+    }
     c.qcoeff.assign(16, 0);
     c.dqcoeff.assign(16, 0);
     std::vector<int16_t> scan16(std::begin(kScan), std::end(kScan));

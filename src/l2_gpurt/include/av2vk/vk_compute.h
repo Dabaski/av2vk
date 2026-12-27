@@ -72,6 +72,13 @@ class VulkanCompute {
   bool Fdct4x4(const std::vector<int16_t> &input, int stride,
                 std::vector<int32_t> *output);
 
+  // Dispatches shaders/fwht4x4.comp.spv. 4x4 forward Walsh-Hadamard transform
+  // matching AVM v1.0.0 av2_highbd_fwht4x4_c (av2/encoder/hybrid_fwd_txfm.c:847,
+  // calls av2_fwht4x4_c at :793). input must hold at least 3 * stride + 4
+  // samples; output is resized to 16 int32 coefficients.
+  bool HighbdFwht4x4(const std::vector<int16_t> &input, int stride,
+                       std::vector<int32_t> *output);
+
   // Dispatches shaders/fdct8x8.comp.spv. 8x8 forward DCT matching AVM v1.0.0
   // avm_highbd_fdct8x8_c (avm_dsp/fwd_txfm.c:141). input must hold at least
   // 7 * stride + 8 samples; output is resized to 64 int32 coefficients.

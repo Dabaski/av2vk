@@ -21,7 +21,7 @@ and first AVM-parity primitives (`VulkanCompute::Satd`, `VulkanCompute::Sad`,
 `VulkanCompute::Fdct4x4`, `VulkanCompute::HighbdDcPredictor`,
 `VulkanCompute::HighbdQuantizeB`, `VulkanCompute::HighbdIwht4x4`,
 `VulkanCompute::HighbdIdct4x4Add`, `VulkanCompute::HighbdFdct8x8`,
-`VulkanCompute::HighbdIdct8x8Add`),
+`VulkanCompute::HighbdIdct8x8Add`, `VulkanCompute::HighbdFwht4x4`),
 plus a first composed encoder path in `src/l6_pipeline`, a host entropy writer
 in `src/l7_entropy`, and bitstream bit writer / OBU+IVF framing in
 `src/l8_bitstream`. There is no complete AV2 encoder pipeline yet. `docs/` holds
@@ -253,7 +253,7 @@ the current test.**
   `avm_intra_modes_golden.cpp`, `avm_quantize_adaptive_golden.cpp`,
   `avm_idct4x4_golden.cpp`, `avm_fdct8x8_golden.cpp`,
   `avm_idct8x8_golden.cpp`, `avm_dc_edge_golden.cpp`,
-  `avm_frame_encode_golden.cpp`).
+  `avm_frame_encode_golden.cpp`, `avm_fwht4x4_golden.cpp`).
 - **Deviations and limitations are named in the slice report**, never silent.
   If a port intentionally differs from the reference, say so, with the reason.
 - **Range conditions are enumerated, never spot-checked** (audit rule,
@@ -421,7 +421,7 @@ vk_compute --output-on-failure`), then always re-run the full suite.
 
 ### 6.2 The reference-software build (upstream AVM v1.0.0; VERIFIED 2026-12-27)
 
-The CPU reference oracle is `third_party/avm/` (tag `v1.0.0`, commit `966a7d7c...`), built with MSVC 2022 and CMake 4.3.2. Upstream apps `avmenc` and `avmdec` require `ENABLE_EXAMPLES=ON` (`CMakeLists.txt:415-480`). Full build procedure, measured results, smoke run and historical failures (space in repo path, missing `bash`/`patch`) are in `docs/avm_reference_build_2026-12-27.md`. Summary: configure/build exit 0; `avmenc.exe` 32,480,768 B, `avmdec.exe` 32,408,576 B, `avm.lib` 37,915,768 B; a 64x64 one-frame gradient encode produced byte-identical 182-byte IVFs across two runs (SHA-256 `ec3afe0f...`), and `avmdec` decoded 6,144 bytes (exit 0).
+The CPU reference oracle is `third_party/avm/` (tag `v1.0.0`, commit `966a7d7c...`), built with MSVC 2022 and CMake 4.3.2. Upstream `avmenc`/`avmdec` require `ENABLE_EXAMPLES=ON` (`CMakeLists.txt:415-480`). Build procedure, smoke run and historical failures are in `docs/avm_reference_build_2026-12-27.md`. Summary: configure/build exit 0; `avmenc.exe` 32,480,768 B, `avmdec.exe` 32,408,576 B, `avm.lib` 37,915,768 B.
 
 ### 6.3 The golden gate (planned; does not exist yet)
 
@@ -449,9 +449,9 @@ gate a commit. Everything else is an instrument.
 | `tools/codegen/av2_spec_tables.py benchmark` | How fast is generation/verification? | EXISTS; 2026-12-27: generate median 664.86 ms, verify median 698.27 ms (5 iterations) |
 | `tools/parity_gap/parity_gap.py selftest` | Does the parity gap extractor/matcher work on synthetic fixtures? | EXISTS; PASS on 2026-12-27 |
 | `tools/parity_gap/parity_gap.py scan` | Which pinned AVM encoder/common functions have no name-matched counterpart in `src/`? | EXISTS; 2026-12-27 baseline: 3,377 definitions / 3,363 unique names, 0 matched, 3,363 unmatched unique names |
-| `tools/parity_gap/parity_gap.py benchmark` | How fast is a full reference scan? | EXISTS; 2026-12-27: median 5,982.05 ms (3 iterations) |
-| CTest suite | Does the project suite pass? | EXISTS; 57 tests on 2026-12-27, 57/57 passed (17.06 s) |
-| `tools/golden_gen/avm_*_golden.cpp` (SATD, SAD, entropy, FDCT4x4, FDCT8x8, DC pred, DC edge, bitwriter, quantize, adaptive quantize, IWHT4x4, IDCT4x4, IDCT8x8, block encode, frame encode, intra modes) | Do goldens come from AVM and stay untampered? | EXIST; `--verify` and `--selftest` PASS 2026-12-27 (SATD 12,010 B/6; SAD 3,554 B/35; entropy 2,024 B/4; FDCT4x4 3,157 B/6; FDCT8x8 6,287 B/6; DC pred 294,144 B/75; DC edge 8,854 B/125; bitwriter 3,509 B/6+29; quantize 44,176 B/5; adaptive quantize 166,158 B/7; IWHT4x4 8,299 B/12; IDCT4x4 4,495 B/6; IDCT8x8 9,137 B/6; block encode 14,127 B/10; frame encode 9,525 B/2; intra modes 388,821 B/100); full bitstream golden gate still planned |
+| `tools/parity_gap/parity_gap.py benchmark` | How fast is a full reference scan? | EXISTS; 2026-12-27: median 5,981.29 ms (3 iterations) |
+| CTest suite | Does the project suite pass? | EXISTS; 60 tests on 2026-12-27, 60/60 passed (16.87 s) |
+| `tools/golden_gen/avm_*_golden.cpp` (SATD, SAD, entropy, FDCT4x4, FDCT8x8, FWHT4x4, DC pred, DC edge, bitwriter, quantize, adaptive quantize, IWHT4x4, IDCT4x4, IDCT8x8, block encode, frame encode, intra modes) | Do goldens come from AVM and stay untampered? | EXIST; `--verify` and `--selftest` PASS 2026-12-27 (SATD 12,010 B/6; SAD 3,554 B/35; entropy 2,024 B/4; FDCT4x4 3,157 B/6; FDCT8x8 6,287 B/6; FWHT4x4 3,189 B/6; DC pred 294,144 B/75; DC edge 8,854 B/125; bitwriter 3,509 B/6+29; quantize 44,176 B/5; adaptive quantize 166,158 B/7; IWHT4x4 8,299 B/12; IDCT4x4 4,495 B/6; IDCT8x8 9,137 B/6; block encode 14,105 B/10; frame encode 9,524 B/2; intra modes 388,821 B/100); full bitstream golden gate still planned |
 | `tools/bench/` benchmark harness | Frame and per-kernel timings, before/after | Planned; does not exist |
 | `tools/cite_check.ps1` | Are `file:line` doc citations still true? | Planned; does not exist |
 
@@ -477,7 +477,7 @@ not a substitute for re-running the check. Counts are in the units named.
 - **GPU code**: Vulkan compute in place (`av2vk_gpurt` static library;
   `shaders/fill.comp`, `satd.comp`, `sad.comp`, `fdct4x4.comp`, `dc_pred.comp`).
   No CUDA code. Target is Vulkan compute (see 7.4).
-- **Tests**: 57 CTest tests on 2026-12-27; 57/57 passed (17.06 s). Names are
+- **Tests**: 60 CTest tests on 2026-12-27; 60/60 passed (16.87 s). Names are
   in README.md and `docs/reference_tooling_2026-12-27.md`.
 - **First AV2 primitives on Vulkan**: `VulkanCompute::Satd` matches pinned AVM
   v1.0.0 `avm_satd_c` (`avm_dsp/avg.c:210`) bit-exactly on 6 golden cases in
@@ -495,6 +495,11 @@ not a substitute for re-running the check. Counts are in the units named.
   AVM `avm_highbd_fdct8x8_c` (`avm_dsp/fwd_txfm.c:141`) bit-exactly on 6 golden
   cases in `generated/avm_fdct8x8_golden.h`; generator:
   `tools/golden_gen/avm_fdct8x8_golden.cpp`.
+- **Forward Walsh-Hadamard (FWHT4x4) on Vulkan**: `VulkanCompute::HighbdFwht4x4`
+  matches pinned AVM `av2_highbd_fwht4x4_c` (`av2/encoder/hybrid_fwd_txfm.c:847`)
+  bit-exactly on 6 golden cases in `generated/avm_fwht4x4_golden.h`; generator:
+  `tools/golden_gen/avm_fwht4x4_golden.cpp`. `l6_pipeline` uses it when
+  `lossless == true`.
 - **First AV2 intra predictor on Vulkan**: `VulkanCompute::HighbdDcPredictor`
   matches pinned AVM `avm_highbd_dc_predictor_<W>x<H>_c` (`avm_dsp/intrapred.c`)
   bit-exactly on all 25 sizes x bit depths 8/10/12 (75 golden cases in
@@ -564,11 +569,7 @@ Measured from the files via `tools/refpin/New-ReferenceLock.ps1` and
 - `spec/av2_v1.0.0/attachments/` holds 246 files: `all_tables.h` plus the
   245 individual table headers; 3,314,440 bytes.
 - `spec/ctc/CWG-G082_AV2_CTC_v9.pdf`: 1,811,051 bytes.
-- Specification top-level structure (from `index.html`): sections 1-9 (Scope
-  through Additional tables) and Annexes A-G (profiles/levels/tiers,
-  length-delimited bitstream format, error resilience, multistream
-  composition, decoder model, sub-bitstream extraction, layer composition and
-  Atlas usage examples).
+- Spec structure (`index.html`): sections 1-9 (Scope..Additional tables) and Annexes A-G.
 
 ### 7.3 AVM v1.0.0 reference checkout
 
@@ -624,7 +625,7 @@ Measured with git and directory scans on `third_party/avm/`:
 
 ### 7.5 Gates
 
-- Test suite: EXISTS, CMake + CTest, 57/57 passed on 2026-12-27 (17.06 s).
+- Test suite: EXISTS, CMake + CTest, 60/60 passed on 2026-12-27 (16.87 s).
 - Golden gate: does not exist yet.
 - Benchmark baseline: encoder benchmark none recorded yet; code-generator and
   parity-gap tool timings are recorded in
@@ -906,7 +907,7 @@ are in `docs/reference_tooling_2026-12-27.md`:
   `mips`, `ppc`) and matches exact names against definitions in `src/`.
   Baseline 2026-12-27: 268 reference files, 3,377 definitions / 3,363 unique
   names; 0 matched; 3,363 unmatched unique names. `selftest` PASS; `benchmark`
-  median 5,982.05 ms (3 iterations). Unmatched is a lower
+  median 5,981.29 ms (3 iterations). Unmatched is a lower
   bound: renamed, inlined or rewritten equivalents are not detected.
 
 The sister project also has `tools/cuport/` (CuPort M1 inventory +
@@ -962,8 +963,9 @@ specification under `spec/`, the pinned AVM checkout under
 `docs/avm_quantize_gpu_2026-12-27.md`, `docs/avm_reference_build_2026-12-27.md`,
 `docs/avm_iwht4x4_gpu_2026-12-27.md`, `docs/avm_bitstream_container_2026-12-27.md`,
 `docs/avm_block_encode_2026-12-27.md`, `docs/avm_fdct8x8_gpu_2026-12-27.md`,
-`docs/avm_idct8x8_gpu_2026-12-27.md`, and `docs/avm_dc_edge_gpu_2026-12-27.md`.
-`docs/index.md` is the authoritative map of the docs tree.
+`docs/avm_idct8x8_gpu_2026-12-27.md`, `docs/avm_dc_edge_gpu_2026-12-27.md`,
+and `docs/avm_fwht4x4_gpu_2026-12-27.md`. `docs/index.md` is the authoritative
+map of the docs tree.
 
 | Need | Read |
 |---|---|
@@ -982,6 +984,7 @@ specification under `spec/`, the pinned AVM checkout under
 | Intra DC prediction golden and Vulkan parity | `docs/avm_dc_pred_gpu_2026-12-27.md` |
 | Availability DC boundary modes (dc_128/dc_left/dc_top) golden and Vulkan parity | `docs/avm_dc_edge_gpu_2026-12-27.md` |
 | Forward 8x8 DCT golden and Vulkan parity | `docs/avm_fdct8x8_gpu_2026-12-27.md` |
+| Forward Walsh-Hadamard (FWHT4x4) golden and Vulkan parity | `docs/avm_fwht4x4_gpu_2026-12-27.md` |
 | Additional intra modes (Paeth, Smooth, Smooth-V, Smooth-H) golden and Vulkan parity | `docs/avm_intra_modes_gpu_2026-12-27.md` |
 | Bitstream bit writer (l8_bitstream) golden and parity | `docs/avm_bitwriter_2026-12-27.md` |
 | Quantization golden and Vulkan parity | `docs/avm_quantize_gpu_2026-12-27.md` |

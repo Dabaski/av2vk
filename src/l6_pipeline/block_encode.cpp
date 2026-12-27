@@ -43,9 +43,17 @@ bool EncodeIntraBlock4x4(VulkanCompute *compute,
     residual[static_cast<size_t>(i)] = static_cast<int16_t>(v);
   }
 
-  // 3. Forward 4x4 DCT (fdct4x4.comp / AVM avm_fdct4x4_c).
-  if (!compute->Fdct4x4(residual, 4, &result->coeff)) {
-    return false;
+  // 3. Forward transform:
+  //    lossless -> fwht4x4.comp / AVM av2_highbd_fwht4x4_c
+  //    otherwise -> fdct4x4.comp / AVM avm_fdct4x4_c.
+  if (params.lossless) {
+    if (!compute->HighbdFwht4x4(residual, 4, &result->coeff)) {
+      return false;
+    }
+  } else {
+    if (!compute->Fdct4x4(residual, 4, &result->coeff)) {
+      return false;
+    }
   }
 
   // 4. Quantization (quantize.comp / AVM avm_highbd_quantize_b_c).

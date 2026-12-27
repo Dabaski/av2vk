@@ -13,14 +13,14 @@
     5. Reconstruction: `HighbdIwht4x4` when `params.lossless`, otherwise `HighbdIdct4x4Add` (non-lossless TX_4X4 DCT_DCT).
   - Reconstructed blocks are written into `result->recon` and are read back as `above`/`left` edges for later blocks, exactly like a real encoder's reconstruction loop.
   - `IntraBlock4x4Params` gained `IntraPredictorMode predictor_mode = IntraPredictorMode::kDc`; `EncodeIntraBlock4x4` now predicts through `HighbdIntraPredictor` with an extended edge layout (`above_ext[1..4]`, `left_ext[1..4]`). The existing 10 block-level golden cases still pass.
-- **AVM reference composition (pinned v1.0.0, commit `966a7d7c`):** per block choose the real AVM `avm_highbd_dc_128_predictor_4x4_c`, `avm_highbd_dc_left_predictor_4x4_c`, `avm_highbd_dc_top_predictor_4x4_c` or `avm_highbd_dc_predictor_4x4_c` from `avm_dsp/intrapred.c` by availability (`av2/common/reconintra.c:340-343`), then `avm_fdct4x4_c`, `avm_highbd_quantize_b_c` or `avm_highbd_quantize_b_adaptive_c`, and `av2_highbd_iwht4x4_16_add_c`/`_1_add_c` or `inv_txfm_c` TX_4X4 DCT_DCT add.
+- **AVM reference composition (pinned v1.0.0, commit `966a7d7c`):** per block choose the real AVM `avm_highbd_dc_128_predictor_4x4_c`, `avm_highbd_dc_left_predictor_4x4_c`, `avm_highbd_dc_top_predictor_4x4_c` or `avm_highbd_dc_predictor_4x4_c` from `avm_dsp/intrapred.c` by availability (`av2/common/reconintra.c:340-343`), then `av2_highbd_fwht4x4_c` (lossless) or `avm_fdct4x4_c` (non-lossless), `avm_highbd_quantize_b_c` or `avm_highbd_quantize_b_adaptive_c`, and `av2_highbd_iwht4x4_16_add_c`/`_1_add_c` or `inv_txfm_c` TX_4X4 DCT_DCT add.
 - **Golden generator (`tools/golden_gen/avm_frame_encode_golden.cpp`):**
-  - Output: `generated/avm_frame_encode_golden.h` (9,525 bytes, 2 cases), committed.
+  - Output: `generated/avm_frame_encode_golden.h` (9,524 bytes, 2 cases), committed.
   - Case 1 `frame16x16_bd8_lossless_nonadaptive`: 16x16, bd 8, lossless, non-adaptive.
   - Case 2 `frame16x16_bd10_idct_adaptive`: 16x16, bd 10, non-lossless (IDCT), adaptive quantization.
-  - `--write`: `WROTE generated\avm_frame_encode_golden.h bytes=9525 cases=2`
-  - `--verify`: `RESULT PASS: generated\avm_frame_encode_golden.h matches AVM v1.0.0 frame composition output (9525 bytes, 2 cases)`
-  - `--selftest`: `SELFTEST PASS: pristine golden accepted; tampered byte detected at 8985`
+  - `--write`: `WROTE generated\avm_frame_encode_golden.h bytes=9524 cases=2`
+  - `--verify`: `RESULT PASS: generated\avm_frame_encode_golden.h matches AVM v1.0.0 frame composition output (9524 bytes, 2 cases)`
+  - `--selftest`: `SELFTEST PASS: pristine golden accepted; tampered byte detected at 8984`
 
 ## Test evidence (committed)
 
@@ -35,7 +35,7 @@ frame_encode_gpu_test.cpp(50,12): error C2065: 'IntraFrameEncodeResult': undecla
 - GREEN evidence (2026-12-27):
 
 ```
-case=frame16x16_bd8_lossless_nonadaptive 16x16 bd=8 lossless=1 adaptive=0 blocks=16 eob[0]=10/10 recon[0]=0/0 recon[255]=4/4 mismatches=0 OK
+case=frame16x16_bd8_lossless_nonadaptive 16x16 bd=8 lossless=1 adaptive=0 blocks=16 eob[0]=10/10 recon[0]=0/0 recon[255]=8/8 mismatches=0 OK
 case=frame16x16_bd10_idct_adaptive 16x16 bd=10 lossless=0 adaptive=1 blocks=16 eob[0]=10/10 recon[0]=0/0 recon[255]=848/848 mismatches=0 OK
 frame_encode_gpu_test PASS (2 cases, bit-exact with AVM v1.0.0 frame composition)
 ```
