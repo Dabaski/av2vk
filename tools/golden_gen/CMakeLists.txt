@@ -88,6 +88,13 @@ if(EXISTS "${AVM_ORACLE_LIB}")
     COMMAND avm_iwht4x4_golden --verify "${CMAKE_SOURCE_DIR}/generated/avm_iwht4x4_golden.h")
   add_test(NAME avm_iwht4x4_golden_selftest
     COMMAND avm_iwht4x4_golden --selftest)
+
+  add_executable(avm_block_encode_golden avm_block_encode_golden.cpp)
+  target_link_libraries(avm_block_encode_golden PRIVATE "${AVM_ORACLE_LIB}")
+  add_test(NAME avm_block_encode_golden_verify
+    COMMAND avm_block_encode_golden --verify "${CMAKE_SOURCE_DIR}/generated/avm_block_encode_golden.h")
+  add_test(NAME avm_block_encode_golden_selftest
+    COMMAND avm_block_encode_golden --selftest)
 else()
   message(STATUS "AVM oracle library not found at ${AVM_ORACLE_LIB}; golden generator target skipped")
 endif()

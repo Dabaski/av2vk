@@ -20,8 +20,9 @@ generated output in `generated/`, a parity gap locator (`tools/parity_gap/`),
 and first AVM-parity primitives (`VulkanCompute::Satd`, `VulkanCompute::Sad`,
 `VulkanCompute::Fdct4x4`, `VulkanCompute::HighbdDcPredictor`,
 `VulkanCompute::HighbdQuantizeB`, `VulkanCompute::HighbdIwht4x4`),
-plus a host entropy writer in `src/l7_entropy` and bitstream bit writer /
-OBU+IVF framing in `src/l8_bitstream`. There is no AV2 encoder pipeline yet. `docs/` holds
+plus a first composed encoder path in `src/l6_pipeline`, a host entropy writer
+in `src/l7_entropy`, and bitstream bit writer / OBU+IVF framing in
+`src/l8_bitstream`. There is no complete AV2 encoder pipeline yet. `docs/` holds
 `docs/index.md` and the record documents listed there. Anything described below
 as "planned" is a rule or a target for future work, NOT a claim that the file
 or tool exists.
@@ -246,7 +247,7 @@ the current test.**
   (`avm_satd_golden.cpp`, `avm_sad_golden.cpp`, `avm_entropy_golden.cpp`,
   `avm_fdct4x4_golden.cpp`, `avm_dc_pred_golden.cpp`,
   `avm_bitwriter_golden.cpp`, `avm_quantize_golden.cpp`,
-  `avm_iwht4x4_golden.cpp`).
+  `avm_iwht4x4_golden.cpp`, `avm_block_encode_golden.cpp`).
 - **Deviations and limitations are named in the slice report**, never silent.
   If a port intentionally differs from the reference, say so, with the reason.
 - **Range conditions are enumerated, never spot-checked** (audit rule,
@@ -446,9 +447,9 @@ gate a commit. Everything else is an instrument.
 | `tools/codegen/av2_spec_tables.py benchmark` | How fast is generation/verification? | EXISTS; 2026-12-27: generate median 664.86 ms, verify median 698.27 ms (5 iterations) |
 | `tools/parity_gap/parity_gap.py selftest` | Does the parity gap extractor/matcher work on synthetic fixtures? | EXISTS; PASS on 2026-12-27 |
 | `tools/parity_gap/parity_gap.py scan` | Which pinned AVM encoder/common functions have no name-matched counterpart in `src/`? | EXISTS; 2026-12-27 baseline: 3,377 definitions / 3,363 unique names, 0 matched, 3,363 unmatched unique names |
-| `tools/parity_gap/parity_gap.py benchmark` | How fast is a full reference scan? | EXISTS; 2026-12-27: median 5,841.79 ms (3 iterations) |
-| CTest suite | Does the project suite pass? | EXISTS; 33 tests on 2026-12-27, 33/33 passed (12.79 s) |
-| `tools/golden_gen/avm_*_golden.cpp` (SATD, SAD, entropy, FDCT4x4, DC pred, bitwriter, quantize, IWHT4x4) | Do goldens come from AVM and stay untampered? | EXIST; `--verify` and `--selftest` PASS 2026-12-27 (SATD 12,010 B/6; SAD 3,554 B/35; entropy 2,024 B/4; FDCT4x4 3,157 B/6; DC pred 294,144 B/75; bitwriter 3,509 B/6+29; quantize 44,176 B/5; IWHT4x4 8,299 B/12); full bitstream golden gate still planned |
+| `tools/parity_gap/parity_gap.py benchmark` | How fast is a full reference scan? | EXISTS; 2026-12-27: median 5,730.13 ms (3 iterations) |
+| CTest suite | Does the project suite pass? | EXISTS; 36 tests on 2026-12-27, 36/36 passed (12.95 s) |
+| `tools/golden_gen/avm_*_golden.cpp` (SATD, SAD, entropy, FDCT4x4, DC pred, bitwriter, quantize, IWHT4x4, block encode) | Do goldens come from AVM and stay untampered? | EXIST; `--verify` and `--selftest` PASS 2026-12-27 (SATD 12,010 B/6; SAD 3,554 B/35; entropy 2,024 B/4; FDCT4x4 3,157 B/6; DC pred 294,144 B/75; bitwriter 3,509 B/6+29; quantize 44,176 B/5; IWHT4x4 8,299 B/12; block encode 8,725 B/6); full bitstream golden gate still planned |
 | `tools/bench/` benchmark harness | Frame and per-kernel timings, before/after | Planned; does not exist |
 | `tools/cite_check.ps1` | Are `file:line` doc citations still true? | Planned; does not exist |
 
@@ -468,12 +469,13 @@ not a substitute for re-running the check. Counts are in the units named.
 
 - **Project encoder source**: `src/l2_gpurt` (Vulkan loader, compute device
   enumeration, SPIR-V fill/SATD/SAD/FDCT4x4/DC-pred/quantize/IWHT4x4 dispatch),
-  `src/l7_entropy` (host entropy writer) and `src/l8_bitstream` (host bit
-  writer). No AV2 encoder pipeline yet; the layer map is still a plan.
+  `src/l6_pipeline` (first composed 4x4 intra encode path), `src/l7_entropy`
+  (host entropy writer) and `src/l8_bitstream` (host bit writer). The full AV2
+  encoder pipeline does not exist yet; the layer map is still mostly a plan.
 - **GPU code**: Vulkan compute in place (`av2vk_gpurt` static library;
   `shaders/fill.comp`, `satd.comp`, `sad.comp`, `fdct4x4.comp`, `dc_pred.comp`).
   No CUDA code. Target is Vulkan compute (see 7.4).
-- **Tests**: 33 CTest tests on 2026-12-27; 33/33 passed (12.79 s). Names are
+- **Tests**: 36 CTest tests on 2026-12-27; 36/36 passed (12.95 s). Names are
   in README.md and `docs/reference_tooling_2026-12-27.md`.
 - **First AV2 primitives on Vulkan**: `VulkanCompute::Satd` matches pinned AVM
   v1.0.0 `avm_satd_c` (`avm_dsp/avg.c:210`) bit-exactly on 6 golden cases in
@@ -510,6 +512,11 @@ not a substitute for re-running the check. Counts are in the units named.
   `update_cdf` and `avm_writer` helpers; 4 golden cases are byte- and
   bit-exact (26/26, 26/26, 32/32, 16/16 bytes; 207, 201, 253, 124 bits).
   Generator: `tools/golden_gen/avm_entropy_golden.cpp`.
+- **First composed encoder path (`l6_pipeline`)**: `EncodeIntraBlock4x4` runs
+  `HighbdDcPredictor` -> residual -> `Fdct4x4` -> `HighbdQuantizeB` ->
+  `HighbdIwht4x4`. All 6 AVM-composed golden cases match for prediction,
+  coeff, qcoeff, dqcoeff, eob and recon (eob 16, 0 and 1 cases included);
+  generator: `tools/golden_gen/avm_block_encode_golden.cpp`.
 
 ### 7.2 AV2 specification snapshot
 
@@ -589,7 +596,7 @@ Measured with git and directory scans on `third_party/avm/`:
 
 ### 7.5 Gates
 
-- Test suite: EXISTS, CMake + CTest, 33/33 passed on 2026-12-27 (12.79 s).
+- Test suite: EXISTS, CMake + CTest, 36/36 passed on 2026-12-27 (12.95 s).
 - Golden gate: does not exist yet.
 - Benchmark baseline: encoder benchmark none recorded yet; code-generator and
   parity-gap tool timings are recorded in
@@ -738,8 +745,10 @@ useless. Do not conflate them.
 
 `src/l2_gpurt` exists with the Vulkan loader/device/compute bootstrap and the
 first AV2 primitives (`VulkanCompute::Satd`, `Sad`, `Fdct4x4`,
-`HighbdDcPredictor`, `HighbdQuantizeB`, `HighbdIwht4x4`); `src/l7_entropy` exists with the host entropy writer and
-`src/l8_bitstream` with the bit writer. The remaining layers are still the
+`HighbdDcPredictor`, `HighbdQuantizeB`, `HighbdIwht4x4`); `src/l6_pipeline`
+holds the first composed 4x4 encoder path (`EncodeIntraBlock4x4`);
+`src/l7_entropy` exists with the host entropy writer and `src/l8_bitstream`
+with the bit writer. The remaining layers are still the
 PROPOSED starting plan carried over from the AV1 project and mapped to AVM
 concepts, not a description of existing code. When `docs/layers.md` is created
 (planned) it becomes the authoritative layer reference.
@@ -872,7 +881,7 @@ are in `docs/reference_tooling_2026-12-27.md`:
   `mips`, `ppc`) and matches exact names against definitions in `src/`.
   Baseline 2026-12-27: 268 reference files, 3,377 definitions / 3,363 unique
   names; 0 matched; 3,363 unmatched unique names. `selftest` PASS; `benchmark`
-  median 5,841.79 ms (3 iterations). Unmatched is a lower
+  median 5,730.13 ms (3 iterations). Unmatched is a lower
   bound: renamed, inlined or rewritten equivalents are not detected.
 
 The sister project also has `tools/cuport/` (CuPort M1 inventory +
@@ -960,9 +969,9 @@ specification under `spec/`, the pinned AVM checkout under
 `docs/avm_entropy_writer_2026-12-27.md`, `docs/avm_fdct4x4_gpu_2026-12-27.md`,
 `docs/avm_dc_pred_gpu_2026-12-27.md`, `docs/avm_bitwriter_2026-12-27.md`, and
 `docs/avm_quantize_gpu_2026-12-27.md`, `docs/avm_reference_build_2026-12-27.md`,
-`docs/avm_iwht4x4_gpu_2026-12-27.md`, and
-`docs/avm_bitstream_container_2026-12-27.md`. `docs/index.md` is the
-authoritative map of the docs tree.
+`docs/avm_iwht4x4_gpu_2026-12-27.md`, `docs/avm_bitstream_container_2026-12-27.md`,
+and `docs/avm_block_encode_2026-12-27.md`. `docs/index.md` is the authoritative
+map of the docs tree.
 
 | Need | Read |
 |---|---|
@@ -984,6 +993,7 @@ authoritative map of the docs tree.
 | Reference AVM v1.0.0 build procedure and smoke run | `docs/avm_reference_build_2026-12-27.md` |
 | Inverse transform (IWHT4x4) golden and Vulkan parity | `docs/avm_iwht4x4_gpu_2026-12-27.md` |
 | OBU framing / IVF container golden and parity | `docs/avm_bitstream_container_2026-12-27.md` |
+| Composed 4x4 intra encode path (predict/transform/quantize/reconstruct) | `docs/avm_block_encode_2026-12-27.md` |
 | Current GPU API target | `AGENTS.md` sections 1 and 9: Vulkan compute on RTX 30 series and newer |
 | CUDA 12.9 vs CUDA 13.x compatibility investigation (historical; preceded the 2026-12-27 switch to Vulkan) | `docs/cuda_toolchain_compatibility_2026-12-27.md` |
 | Project status, layers, provenance, todo (planned) | `README.md`, `docs/project_status.md`, `docs/layers.md`, `docs/provenance.md`, `docs/todo.md` - none created yet; `docs/index.md` is the map |
