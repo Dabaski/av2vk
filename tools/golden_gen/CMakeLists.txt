@@ -74,6 +74,13 @@ if(EXISTS "${AVM_ORACLE_LIB}")
     COMMAND avm_bitwriter_golden --verify "${CMAKE_SOURCE_DIR}/generated/avm_bitwriter_golden.h")
   add_test(NAME avm_bitwriter_golden_selftest
     COMMAND avm_bitwriter_golden --selftest)
+
+  add_executable(avm_quantize_golden avm_quantize_golden.cpp)
+  target_link_libraries(avm_quantize_golden PRIVATE "${AVM_ORACLE_LIB}")
+  add_test(NAME avm_quantize_golden_verify
+    COMMAND avm_quantize_golden --verify "${CMAKE_SOURCE_DIR}/generated/avm_quantize_golden.h")
+  add_test(NAME avm_quantize_golden_selftest
+    COMMAND avm_quantize_golden --selftest)
 else()
   message(STATUS "AVM oracle library not found at ${AVM_ORACLE_LIB}; golden generator target skipped")
 endif()

@@ -2067,4 +2067,409 @@ bool VulkanCompute::HighbdDcPredictor(const std::vector<uint16_t> &above,
   return true;
 }
 
+bool VulkanCompute::HighbdQuantizeB(
+    const std::vector<int32_t> &coeff, const std::vector<int32_t> &scan,
+    int n_coeffs, const std::array<int32_t, 2> &zbin,
+    const std::array<int32_t, 2> &rnd, const std::array<int32_t, 2> &quant,
+    const std::array<int32_t, 2> &quant_shift,
+    const std::array<int32_t, 2> &dequant, int log_scale,
+    std::vector<int32_t> *qcoeff, std::vector<int32_t> *dqcoeff,
+    uint16_t *eob) {
+  Impl &s = *impl_;
+  if (!s.initialized) {
+    s.last_error = "VulkanCompute is not initialized";
+    return false;
+  }
+  if (qcoeff == nullptr || dqcoeff == nullptr || eob == nullptr) {
+    s.last_error = "qcoeff, dqcoeff and eob must be non-null";
+    return false;
+  }
+  if (n_coeffs <= 0 || n_coeffs > 4096) {
+    s.last_error = "n_coeffs must be in [1, 4096]";
+    return false;
+  }
+  if (log_scale < 0 || log_scale > 2) {
+    s.last_error = "log_scale must be in [0, 2]";
+    return false;
+  }
+  if (coeff.size() < static_cast<size_t>(n_coeffs)) {
+    s.last_error = "coeff has fewer than n_coeffs entries";
+    return false;
+  }
+  if (scan.size() < static_cast<size_t>(n_coeffs)) {
+    s.last_error = "scan has fewer than n_coeffs entries";
+    return false;
+  }
+  {
+    std::vector<uint8_t> seen(static_cast<size_t>(n_coeffs), 0);
+    for (int i = 0; i < n_coeffs; ++i) {
+      const int32_t rc = scan[static_cast<size_t>(i)];
+      if (rc < 0 || rc >= n_coeffs || seen[static_cast<size_t>(rc)] != 0) {
+        s.last_error = "scan must be a permutation of [0, n_coeffs)";
+        return false;
+      }
+      seen[static_cast<size_t>(rc)] = 1;
+    }
+  }
+
+  const std::string shader_path =
+      std::string(AV2VK_SHADER_DIR) + "/quantize.comp.spv";
+  std::vector<uint32_t> words;
+  if (!ReadSpirvFile(shader_path, &words, &s.last_error)) {
+    return false;
+  }
+
+  struct QuantPushConstants {
+    int32_t n_coeffs;
+    int32_t log_scale;
+    int32_t zbin0;
+    int32_t zbin1;
+    int32_t rnd0;
+    int32_t rnd1;
+    int32_t quant0;
+    int32_t quant1;
+    int32_t qshift0;
+    int32_t qshift1;
+    int32_t dequant0;
+    int32_t dequant1;
+  };
+  static_assert(sizeof(QuantPushConstants) == 48,
+                "quantize push constants must be 48 bytes");
+
+  const int32_t n = n_coeffs;
+  std::vector<int32_t> coeff_in(coeff.begin(), coeff.begin() + n);
+  std::vector<int32_t> scan_in(scan.begin(), scan.begin() + n);
+  std::vector<int32_t> q_out(static_cast<size_t>(n), 0);
+  std::vector<int32_t> dq_out(static_cast<size_t>(n), 0);
+  int32_t eob_out = 0;
+
+  VkShaderModule shader_module = VK_NULL_HANDLE;
+  VkDescriptorSetLayout set_layout = VK_NULL_HANDLE;
+  VkPipelineLayout pipeline_layout = VK_NULL_HANDLE;
+  VkPipeline pipeline = VK_NULL_HANDLE;
+  VkDescriptorPool descriptor_pool = VK_NULL_HANDLE;
+  VkDescriptorSet descriptor_set = VK_NULL_HANDLE;
+  VkBuffer buffers[5] = {VK_NULL_HANDLE, VK_NULL_HANDLE, VK_NULL_HANDLE,
+                           VK_NULL_HANDLE, VK_NULL_HANDLE};
+  VkDeviceMemory memories[5] = {VK_NULL_HANDLE, VK_NULL_HANDLE,
+                                  VK_NULL_HANDLE, VK_NULL_HANDLE,
+                                  VK_NULL_HANDLE};
+  VkCommandPool command_pool = VK_NULL_HANDLE;
+  VkCommandBuffer command_buffer = VK_NULL_HANDLE;
+
+  auto cleanup = [&]() {
+    if (descriptor_pool != VK_NULL_HANDLE) {
+      s.destroy_descriptor_pool(s.device, descriptor_pool, nullptr);
+    }
+    if (command_pool != VK_NULL_HANDLE) {
+      s.destroy_command_pool(s.device, command_pool, nullptr);
+    }
+    if (pipeline != VK_NULL_HANDLE) {
+      s.destroy_pipeline(s.device, pipeline, nullptr);
+    }
+    if (pipeline_layout != VK_NULL_HANDLE) {
+      s.destroy_pipeline_layout(s.device, pipeline_layout, nullptr);
+    }
+    if (set_layout != VK_NULL_HANDLE) {
+      s.destroy_descriptor_set_layout(s.device, set_layout, nullptr);
+    }
+    if (shader_module != VK_NULL_HANDLE) {
+      s.destroy_shader_module(s.device, shader_module, nullptr);
+    }
+    for (int i = 0; i < 5; ++i) {
+      if (buffers[i] != VK_NULL_HANDLE) {
+        s.destroy_buffer(s.device, buffers[i], nullptr);
+      }
+    }
+    for (int i = 0; i < 5; ++i) {
+      if (memories[i] != VK_NULL_HANDLE) {
+        s.free_memory(s.device, memories[i], nullptr);
+      }
+    }
+  };
+  auto fail = [&](const char *what, VkResult vr) {
+    s.last_error = std::string(what) + " failed, VkResult=" + std::to_string(vr);
+    cleanup();
+    return false;
+  };
+
+  VkShaderModuleCreateInfo shader_info;
+  std::memset(&shader_info, 0, sizeof(shader_info));
+  shader_info.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
+  shader_info.codeSize = words.size() * sizeof(uint32_t);
+  shader_info.pCode = words.data();
+  VkResult vr = s.create_shader_module(s.device, &shader_info, nullptr,
+                                        &shader_module);
+  if (vr != VK_SUCCESS) {
+    return fail("vkCreateShaderModule", vr);
+  }
+
+  VkDescriptorSetLayoutBinding bindings[5];
+  std::memset(bindings, 0, sizeof(bindings));
+  for (uint32_t i = 0; i < 5; ++i) {
+    bindings[i].binding = i;
+    bindings[i].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+    bindings[i].descriptorCount = 1;
+    bindings[i].stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
+  }
+  VkDescriptorSetLayoutCreateInfo set_layout_info;
+  std::memset(&set_layout_info, 0, sizeof(set_layout_info));
+  set_layout_info.sType =
+      VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
+  set_layout_info.bindingCount = 5;
+  set_layout_info.pBindings = bindings;
+  vr = s.create_descriptor_set_layout(s.device, &set_layout_info, nullptr,
+                                       &set_layout);
+  if (vr != VK_SUCCESS) {
+    return fail("vkCreateDescriptorSetLayout", vr);
+  }
+
+  VkPushConstantRange push_range;
+  push_range.stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
+  push_range.offset = 0;
+  push_range.size = sizeof(QuantPushConstants);
+  VkPipelineLayoutCreateInfo pipeline_layout_info;
+  std::memset(&pipeline_layout_info, 0, sizeof(pipeline_layout_info));
+  pipeline_layout_info.sType =
+      VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
+  pipeline_layout_info.setLayoutCount = 1;
+  pipeline_layout_info.pSetLayouts = &set_layout;
+  pipeline_layout_info.pushConstantRangeCount = 1;
+  pipeline_layout_info.pPushConstantRanges = &push_range;
+  vr = s.create_pipeline_layout(s.device, &pipeline_layout_info, nullptr,
+                                 &pipeline_layout);
+  if (vr != VK_SUCCESS) {
+    return fail("vkCreatePipelineLayout", vr);
+  }
+
+  VkComputePipelineCreateInfo pipeline_info;
+  std::memset(&pipeline_info, 0, sizeof(pipeline_info));
+  pipeline_info.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
+  pipeline_info.stage.sType =
+      VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+  pipeline_info.stage.stage = VK_SHADER_STAGE_COMPUTE_BIT;
+  pipeline_info.stage.module = shader_module;
+  pipeline_info.stage.pName = "main";
+  pipeline_info.layout = pipeline_layout;
+  vr = s.create_compute_pipelines(s.device, VK_NULL_HANDLE, 1,
+                                   &pipeline_info, nullptr, &pipeline);
+  if (vr != VK_SUCCESS) {
+    return fail("vkCreateComputePipelines", vr);
+  }
+
+  const uint32_t* uploads[5] = {
+      reinterpret_cast<const uint32_t *>(coeff_in.data()),
+      reinterpret_cast<const uint32_t *>(scan_in.data()),
+      reinterpret_cast<const uint32_t *>(q_out.data()),
+      reinterpret_cast<const uint32_t *>(dq_out.data()),
+      reinterpret_cast<const uint32_t *>(&eob_out)};
+  const VkDeviceSize sizes[5] = {
+      static_cast<VkDeviceSize>(coeff_in.size()) * sizeof(int32_t),
+      static_cast<VkDeviceSize>(scan_in.size()) * sizeof(int32_t),
+      static_cast<VkDeviceSize>(q_out.size()) * sizeof(int32_t),
+      static_cast<VkDeviceSize>(dq_out.size()) * sizeof(int32_t),
+      static_cast<VkDeviceSize>(sizeof(int32_t))};
+  for (int i = 0; i < 5; ++i) {
+    VkBufferCreateInfo buffer_info;
+    std::memset(&buffer_info, 0, sizeof(buffer_info));
+    buffer_info.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
+    buffer_info.size = sizes[i];
+    buffer_info.usage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
+    buffer_info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+    vr = s.create_buffer(s.device, &buffer_info, nullptr, &buffers[i]);
+    if (vr != VK_SUCCESS) {
+      return fail("vkCreateBuffer (quantize)", vr);
+    }
+  }
+
+  VkMemoryRequirements reqs[5];
+  for (int i = 0; i < 5; ++i) {
+    s.get_buffer_memory_requirements(s.device, buffers[i], &reqs[i]);
+  }
+  for (int i = 0; i < 5; ++i) {
+    const uint32_t type = FindHostVisibleCoherentMemoryType(
+        s.memory_properties, reqs[i].memoryTypeBits);
+    if (type == UINT32_MAX) {
+      s.last_error = "no host-visible coherent memory type for quantize buffers";
+      cleanup();
+      return false;
+    }
+    VkMemoryAllocateInfo alloc_info;
+    std::memset(&alloc_info, 0, sizeof(alloc_info));
+    alloc_info.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
+    alloc_info.allocationSize = reqs[i].size;
+    alloc_info.memoryTypeIndex = type;
+    vr = s.allocate_memory(s.device, &alloc_info, nullptr, &memories[i]);
+    if (vr != VK_SUCCESS) {
+      return fail("vkAllocateMemory (quantize)", vr);
+    }
+    vr = s.bind_buffer_memory(s.device, buffers[i], memories[i], 0);
+    if (vr != VK_SUCCESS) {
+      return fail("vkBindBufferMemory (quantize)", vr);
+    }
+  }
+
+  for (int i = 0; i < 5; ++i) {
+    void *mapped = nullptr;
+    vr = s.map_memory(s.device, memories[i], 0, sizes[i], 0, &mapped);
+    if (vr != VK_SUCCESS) {
+      return fail("vkMapMemory (quantize upload)", vr);
+    }
+    std::memcpy(mapped, uploads[i], static_cast<size_t>(sizes[i]));
+    s.unmap_memory(s.device, memories[i]);
+  }
+
+  VkDescriptorPoolSize pool_size;
+  pool_size.type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+  pool_size.descriptorCount = 5;
+  VkDescriptorPoolCreateInfo pool_info;
+  std::memset(&pool_info, 0, sizeof(pool_info));
+  pool_info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
+  pool_info.maxSets = 1;
+  pool_info.poolSizeCount = 1;
+  pool_info.pPoolSizes = &pool_size;
+  vr = s.create_descriptor_pool(s.device, &pool_info, nullptr,
+                                 &descriptor_pool);
+  if (vr != VK_SUCCESS) {
+    return fail("vkCreateDescriptorPool", vr);
+  }
+
+  VkDescriptorSetAllocateInfo set_alloc_info;
+  std::memset(&set_alloc_info, 0, sizeof(set_alloc_info));
+  set_alloc_info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
+  set_alloc_info.descriptorPool = descriptor_pool;
+  set_alloc_info.descriptorSetCount = 1;
+  set_alloc_info.pSetLayouts = &set_layout;
+  vr = s.allocate_descriptor_sets(s.device, &set_alloc_info,
+                                   &descriptor_set);
+  if (vr != VK_SUCCESS) {
+    return fail("vkAllocateDescriptorSets", vr);
+  }
+
+  VkDescriptorBufferInfo buffer_infos[5];
+  VkWriteDescriptorSet writes[5];
+  std::memset(buffer_infos, 0, sizeof(buffer_infos));
+  std::memset(writes, 0, sizeof(writes));
+  for (int i = 0; i < 5; ++i) {
+    buffer_infos[i].buffer = buffers[i];
+    buffer_infos[i].offset = 0;
+    buffer_infos[i].range = VK_WHOLE_SIZE;
+    writes[i].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+    writes[i].dstSet = descriptor_set;
+    writes[i].dstBinding = static_cast<uint32_t>(i);
+    writes[i].descriptorCount = 1;
+    writes[i].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+    writes[i].pBufferInfo = &buffer_infos[i];
+  }
+  s.update_descriptor_sets(s.device, 5, writes, 0, nullptr);
+
+  VkCommandPoolCreateInfo cmd_pool_info;
+  std::memset(&cmd_pool_info, 0, sizeof(cmd_pool_info));
+  cmd_pool_info.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
+  cmd_pool_info.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
+  cmd_pool_info.queueFamilyIndex = s.queue_family;
+  vr = s.create_command_pool(s.device, &cmd_pool_info, nullptr,
+                              &command_pool);
+  if (vr != VK_SUCCESS) {
+    return fail("vkCreateCommandPool", vr);
+  }
+
+  VkCommandBufferAllocateInfo cmd_alloc_info;
+  std::memset(&cmd_alloc_info, 0, sizeof(cmd_alloc_info));
+  cmd_alloc_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
+  cmd_alloc_info.commandPool = command_pool;
+  cmd_alloc_info.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
+  cmd_alloc_info.commandBufferCount = 1;
+  vr = s.allocate_command_buffers(s.device, &cmd_alloc_info,
+                                   &command_buffer);
+  if (vr != VK_SUCCESS) {
+    return fail("vkAllocateCommandBuffers", vr);
+  }
+
+  VkCommandBufferBeginInfo begin_info;
+  std::memset(&begin_info, 0, sizeof(begin_info));
+  begin_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+  begin_info.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+  vr = s.begin_command_buffer(command_buffer, &begin_info);
+  if (vr != VK_SUCCESS) {
+    return fail("vkBeginCommandBuffer", vr);
+  }
+
+  s.cmd_bind_pipeline(command_buffer, VK_PIPELINE_BIND_POINT_COMPUTE,
+                       pipeline);
+  s.cmd_bind_descriptor_sets(command_buffer,
+                               VK_PIPELINE_BIND_POINT_COMPUTE,
+                               pipeline_layout, 0, 1, &descriptor_set, 0,
+                               nullptr);
+  QuantPushConstants pc;
+  pc.n_coeffs = n_coeffs;
+  pc.log_scale = log_scale;
+  pc.zbin0 = zbin[0];
+  pc.zbin1 = zbin[1];
+  pc.rnd0 = rnd[0];
+  pc.rnd1 = rnd[1];
+  pc.quant0 = quant[0];
+  pc.quant1 = quant[1];
+  pc.qshift0 = quant_shift[0];
+  pc.qshift1 = quant_shift[1];
+  pc.dequant0 = dequant[0];
+  pc.dequant1 = dequant[1];
+  s.cmd_push_constants(command_buffer, pipeline_layout,
+                        VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(pc), &pc);
+  s.cmd_dispatch(command_buffer, 1, 1, 1);
+
+  vr = s.end_command_buffer(command_buffer);
+  if (vr != VK_SUCCESS) {
+    return fail("vkEndCommandBuffer", vr);
+  }
+
+  VkSubmitInfo submit_info;
+  std::memset(&submit_info, 0, sizeof(submit_info));
+  submit_info.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+  submit_info.commandBufferCount = 1;
+  submit_info.pCommandBuffers = &command_buffer;
+  vr = s.queue_submit(s.queue, 1, &submit_info, VK_NULL_HANDLE);
+  if (vr != VK_SUCCESS) {
+    return fail("vkQueueSubmit", vr);
+  }
+  vr = s.queue_wait_idle(s.queue);
+  if (vr != VK_SUCCESS) {
+    return fail("vkQueueWaitIdle", vr);
+  }
+
+  const VkDeviceSize q_bytes =
+      static_cast<VkDeviceSize>(n) * sizeof(int32_t);
+  void *mapped = nullptr;
+  vr = s.map_memory(s.device, memories[2], 0, q_bytes, 0, &mapped);
+  if (vr != VK_SUCCESS) {
+    return fail("vkMapMemory (quantize qcoeff)", vr);
+  }
+  std::memcpy(q_out.data(), mapped, static_cast<size_t>(q_bytes));
+  s.unmap_memory(s.device, memories[2]);
+
+  mapped = nullptr;
+  vr = s.map_memory(s.device, memories[3], 0, q_bytes, 0, &mapped);
+  if (vr != VK_SUCCESS) {
+    return fail("vkMapMemory (quantize dqcoeff)", vr);
+  }
+  std::memcpy(dq_out.data(), mapped, static_cast<size_t>(q_bytes));
+  s.unmap_memory(s.device, memories[3]);
+
+  mapped = nullptr;
+  vr = s.map_memory(s.device, memories[4], 0, sizeof(int32_t), 0, &mapped);
+  if (vr != VK_SUCCESS) {
+    return fail("vkMapMemory (quantize eob)", vr);
+  }
+  int32_t gpu_eob = 0;
+  std::memcpy(&gpu_eob, mapped, sizeof(gpu_eob));
+  s.unmap_memory(s.device, memories[4]);
+
+  *qcoeff = q_out;
+  *dqcoeff = dq_out;
+  *eob = static_cast<uint16_t>(gpu_eob);
+
+  cleanup();
+  return true;
+}
+
 }  // namespace av2vk

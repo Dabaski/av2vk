@@ -244,7 +244,7 @@ the current test.**
   `tools/golden_gen/` contains the first committed generators
   (`avm_satd_golden.cpp`, `avm_sad_golden.cpp`, `avm_entropy_golden.cpp`,
   `avm_fdct4x4_golden.cpp`, `avm_dc_pred_golden.cpp`,
-  `avm_bitwriter_golden.cpp`).
+  `avm_bitwriter_golden.cpp`, `avm_quantize_golden.cpp`).
 - **Deviations and limitations are named in the slice report**, never silent.
   If a port intentionally differs from the reference, say so, with the reason.
 - **Range conditions are enumerated, never spot-checked** (audit rule,
@@ -310,8 +310,9 @@ record (`docs/avm_satd_golden_2026-12-27.md`), AVM SAD golden record
 (`docs/avm_sad_gpu_2026-12-27.md`), entropy writer record
 (`docs/avm_entropy_writer_2026-12-27.md`), FDCT4x4 record
 (`docs/avm_fdct4x4_gpu_2026-12-27.md`), DC predictor record
-(`docs/avm_dc_pred_gpu_2026-12-27.md`), and bitstream bit writer record
-(`docs/avm_bitwriter_2026-12-27.md`). `README.md` and the other docs named
+(`docs/avm_dc_pred_gpu_2026-12-27.md`), bitstream bit writer record
+(`docs/avm_bitwriter_2026-12-27.md`), and quantization record
+(`docs/avm_quantize_gpu_2026-12-27.md`). `README.md` and the other docs named
 below do not exist yet. When they are created, the tree follows the same
 scheme as the sister AV1 project:
 
@@ -509,9 +510,9 @@ gate a commit. Everything else is an instrument.
 | `tools/codegen/av2_spec_tables.py benchmark` | How fast is generation/verification? | EXISTS; 2026-12-27: generate median 664.86 ms, verify median 698.27 ms (5 iterations) |
 | `tools/parity_gap/parity_gap.py selftest` | Does the parity gap extractor/matcher work on synthetic fixtures? | EXISTS; PASS on 2026-12-27 |
 | `tools/parity_gap/parity_gap.py scan` | Which pinned AVM encoder/common functions have no name-matched counterpart in `src/`? | EXISTS; 2026-12-27 baseline: 3,377 definitions / 3,363 unique names, 0 matched, 3,363 unmatched unique names |
-| `tools/parity_gap/parity_gap.py benchmark` | How fast is a full reference scan? | EXISTS; 2026-12-27: median 5,950.13 ms (3 iterations) |
-| CTest suite | Does the project suite pass? | EXISTS; 26 tests on 2026-12-27, 26/26 passed (12.65 s) |
-| `tools/golden_gen/avm_*_golden.cpp` (SATD, SAD, entropy, FDCT4x4, DC pred, bitwriter) | Do goldens come from AVM and stay untampered? | EXIST; `--verify` and `--selftest` PASS 2026-12-27 (SATD 12,010 B/6; SAD 3,554 B/35; entropy 2,024 B/4; FDCT4x4 3,157 B/6; DC pred 294,144 B/75; bitwriter 3,509 B/6+29); full bitstream golden gate still planned |
+| `tools/parity_gap/parity_gap.py benchmark` | How fast is a full reference scan? | EXISTS; 2026-12-27: median 5,889.54 ms (3 iterations) |
+| CTest suite | Does the project suite pass? | EXISTS; 29 tests on 2026-12-27, 29/29 passed (12.85 s) |
+| `tools/golden_gen/avm_*_golden.cpp` (SATD, SAD, entropy, FDCT4x4, DC pred, bitwriter, quantize) | Do goldens come from AVM and stay untampered? | EXIST; `--verify` and `--selftest` PASS 2026-12-27 (SATD 12,010 B/6; SAD 3,554 B/35; entropy 2,024 B/4; FDCT4x4 3,157 B/6; DC pred 294,144 B/75; bitwriter 3,509 B/6+29; quantize 44,176 B/5); full bitstream golden gate still planned |
 | `tools/bench/` benchmark harness | Frame and per-kernel timings, before/after | Planned; does not exist |
 | `tools/cite_check.ps1` | Are `file:line` doc citations still true? | Planned; does not exist |
 
@@ -530,13 +531,13 @@ not a substitute for re-running the check. Counts are in the units named.
 ### 7.1 Project
 
 - **Project encoder source**: `src/l2_gpurt` (Vulkan loader, compute device
-  enumeration, SPIR-V fill/SATD/SAD/FDCT4x4/DC-pred dispatch), `src/l7_entropy`
-  (host entropy writer) and `src/l8_bitstream` (host bit writer). No AV2
-  encoder pipeline yet; the layer map is still a plan.
+  enumeration, SPIR-V fill/SATD/SAD/FDCT4x4/DC-pred/quantize dispatch),
+  `src/l7_entropy` (host entropy writer) and `src/l8_bitstream` (host bit
+  writer). No AV2 encoder pipeline yet; the layer map is still a plan.
 - **GPU code**: Vulkan compute in place (`av2vk_gpurt` static library;
   `shaders/fill.comp`, `satd.comp`, `sad.comp`, `fdct4x4.comp`, `dc_pred.comp`).
   No CUDA code. Target is Vulkan compute (see 7.4).
-- **Tests**: 26 CTest tests on 2026-12-27; 26/26 passed (12.65 s). Names are
+- **Tests**: 29 CTest tests on 2026-12-27; 29/29 passed (12.85 s). Names are
   in README.md and `docs/reference_tooling_2026-12-27.md`.
 - **First AV2 primitives on Vulkan**: `VulkanCompute::Satd` matches pinned AVM
   v1.0.0 `avm_satd_c` (`avm_dsp/avg.c:210`) bit-exactly on 6 golden cases in
@@ -555,6 +556,11 @@ not a substitute for re-running the check. Counts are in the units named.
   bit-exactly on all 25 sizes x bit depths 8/10/12 (75 golden cases in
   `generated/avm_dc_pred_golden.h`); generator:
   `tools/golden_gen/avm_dc_pred_golden.cpp`.
+- **First AV2 quantization on Vulkan**: `VulkanCompute::HighbdQuantizeB`
+  matches pinned AVM `avm_highbd_quantize_b_c` (`avm_dsp/quantize.c:204`) for
+  qcoeff, dqcoeff and eob on 5 golden cases in
+  `generated/avm_quantize_golden.h` (n=16/64/256/1024; log_scale 0/1/2);
+  generator: `tools/golden_gen/avm_quantize_golden.cpp`.
 - **Bitstream bit writer (host)**: `src/l8_bitstream` ports AVM
   `avm_write_bit_buffer` (`avm_wb_*`), OBU header, ULEB128 and trailing-bit
   helpers; 6 byte cases (99/25/2/1/8/14 bytes) and 29 count cases are bit-exact.
@@ -642,7 +648,7 @@ Measured with git and directory scans on `third_party/avm/`:
 
 ### 7.5 Gates
 
-- Test suite: EXISTS, CMake + CTest, 26/26 passed on 2026-12-27 (12.65 s).
+- Test suite: EXISTS, CMake + CTest, 29/29 passed on 2026-12-27 (12.85 s).
 - Golden gate: does not exist yet.
 - Benchmark baseline: encoder benchmark none recorded yet; code-generator and
   parity-gap tool timings are recorded in
@@ -791,7 +797,7 @@ useless. Do not conflate them.
 
 `src/l2_gpurt` exists with the Vulkan loader/device/compute bootstrap and the
 first AV2 primitives (`VulkanCompute::Satd`, `Sad`, `Fdct4x4`,
-`HighbdDcPredictor`); `src/l7_entropy` exists with the host entropy writer and
+`HighbdDcPredictor`, `HighbdQuantizeB`); `src/l7_entropy` exists with the host entropy writer and
 `src/l8_bitstream` with the bit writer. The remaining layers are still the
 PROPOSED starting plan carried over from the AV1 project and mapped to AVM
 concepts, not a description of existing code. When `docs/layers.md` is created
@@ -828,7 +834,7 @@ source and not counted as ported behavior.
 
 ### 11.2 The pinned reference tree (measured layout, 2026-12-27)
 
-`third_party/avm/` contains `av2/encoder/` (188 `.c`/`.h`/`.cc` files), `av2/common/` (138 files), `av2/decoder/` (26 files), the public interfaces `av2/av2_cx_iface.c`, `av2/av2_dx_iface.c`, `av2/arg_defs.c`, `avm_dsp/` (DSP/SIMD, 225 files), `avm_scale/`, `avm_mem/`, `avm_util/`, `avm_ports/`, `apps/` (`avmenc.c`, `avmdec.c`), `test/` (185 gtest files; `test/test.cmake`, `test/test_libavm.cc`), `examples/`, `tools/`, `ParaKit/`, `third_party/` (170 files), `cmake/`, and `doc/` (39 files: `av2_encoder.dox`, `av2_decoder.dox`, `doc/img/` diagrams). `docs/layers.md` and `docs/provenance.md` (planned) will be authoritative for layer and function mapping.
+`third_party/avm/` contains `av2/encoder/` (188 files), `av2/common/` (138), `av2/decoder/` (26), public interfaces (`av2/av2_cx_iface.c`, `av2_dx_iface.c`, `arg_defs.c`), `avm_dsp/` (225), other `avm_*` libraries, `apps/` (`avmenc.c`/`avmdec.c`), `test/` (gtest), `examples/`, `tools/`, `ParaKit/`, `third_party/` (170), `cmake/`, `doc/` (39). `docs/layers.md` and `docs/provenance.md` (planned) will be authoritative.
 
 ## 12. The evidence contract: the working directory, not git
 
@@ -1011,8 +1017,9 @@ specification under `spec/`, the pinned AVM checkout under
 `docs/reference_tooling_2026-12-27.md`,
 `docs/avm_satd_golden_2026-12-27.md`, `docs/avm_sad_gpu_2026-12-27.md`,
 `docs/avm_entropy_writer_2026-12-27.md`, `docs/avm_fdct4x4_gpu_2026-12-27.md`,
-`docs/avm_dc_pred_gpu_2026-12-27.md`, and `docs/avm_bitwriter_2026-12-27.md`.
-`docs/index.md` is the authoritative map of the docs tree.
+`docs/avm_dc_pred_gpu_2026-12-27.md`, `docs/avm_bitwriter_2026-12-27.md`, and
+`docs/avm_quantize_gpu_2026-12-27.md`. `docs/index.md` is the authoritative map
+of the docs tree.
 
 | Need | Read |
 |---|---|
@@ -1030,6 +1037,7 @@ specification under `spec/`, the pinned AVM checkout under
 | First AV2 transform (FDCT4x4) golden and Vulkan parity | `docs/avm_fdct4x4_gpu_2026-12-27.md` |
 | Intra DC prediction golden and Vulkan parity | `docs/avm_dc_pred_gpu_2026-12-27.md` |
 | Bitstream bit writer (l8_bitstream) golden and parity | `docs/avm_bitwriter_2026-12-27.md` |
+| Quantization golden and Vulkan parity | `docs/avm_quantize_gpu_2026-12-27.md` |
 | Current GPU API target | `AGENTS.md` sections 1 and 9: Vulkan compute on RTX 30 series and newer |
 | CUDA 12.9 vs CUDA 13.x compatibility investigation (historical; preceded the 2026-12-27 switch to Vulkan) | `docs/cuda_toolchain_compatibility_2026-12-27.md` |
 | Project status, layers, provenance, todo (planned) | `README.md`, `docs/project_status.md`, `docs/layers.md`, `docs/provenance.md`, `docs/todo.md` - none created yet; `docs/index.md` is the map |

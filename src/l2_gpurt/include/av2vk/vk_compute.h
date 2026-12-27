@@ -4,6 +4,7 @@
 #ifndef AV2VK_VK_COMPUTE_H_
 #define AV2VK_VK_COMPUTE_H_
 
+#include <array>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -58,6 +59,22 @@ class VulkanCompute {
   // avm_fdct4x4_c (avm_dsp/fwd_txfm.c). Returns false on failure.
   bool Fdct4x4(const std::vector<int16_t> &input, int stride,
                 std::vector<int32_t> *output);
+
+  // Dispatches the build-time SPIR-V shader shaders/quantize.comp.spv.
+  // Mirrors AVM v1.0.0 avm_highbd_quantize_b_c (avm_dsp/quantize.c:204) with
+  // qm_ptr/iqm_ptr = NULL. coeff and scan must hold at least n_coeffs entries;
+  // n_coeffs must be in [1, 4096], log_scale in [0, 2], and scan must be a
+  // permutation of [0, n_coeffs). qcoeff and dqcoeff are resized to n_coeffs.
+  // Returns false with last_error() set on failure.
+  bool HighbdQuantizeB(const std::vector<int32_t> &coeff,
+                         const std::vector<int32_t> &scan, int n_coeffs,
+                         const std::array<int32_t, 2> &zbin,
+                         const std::array<int32_t, 2> &rnd,
+                         const std::array<int32_t, 2> &quant,
+                         const std::array<int32_t, 2> &quant_shift,
+                         const std::array<int32_t, 2> &dequant,
+                         int log_scale, std::vector<int32_t> *qcoeff,
+                         std::vector<int32_t> *dqcoeff, uint16_t *eob);
 
   // Dispatches the build-time SPIR-V shader shaders/dc_pred.comp.spv.
   // above must hold at least width samples, left at least height samples,

@@ -31,6 +31,11 @@ target_link_libraries(dc_pred_gpu_test PRIVATE av2vk_gpurt)
 target_include_directories(dc_pred_gpu_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
 add_test(NAME dc_pred_gpu COMMAND dc_pred_gpu_test)
 
+add_executable(quantize_gpu_test quantize_gpu_test.cpp)
+target_link_libraries(quantize_gpu_test PRIVATE av2vk_gpurt)
+target_include_directories(quantize_gpu_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
+add_test(NAME quantize_gpu COMMAND quantize_gpu_test)
+
 add_executable(entropy_writer_test entropy_writer_test.cpp)
 target_link_libraries(entropy_writer_test PRIVATE av2vk_entropy)
 target_include_directories(entropy_writer_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
