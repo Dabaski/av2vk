@@ -1,0 +1,9 @@
+# Local build output (project build, reference build, generated staging)
+/build/
+
+# Pinned reference software checkout: working-directory evidence, not vendored in git.
+# Re-establish with: git clone --depth 1 --branch v1.0.0 https://github.com/AOMediaCodec/avm.git third_party/avm
+/third_party/avm/
+
+# Local scratch
+/_probe/
