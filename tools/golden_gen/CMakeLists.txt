@@ -89,6 +89,17 @@ if(EXISTS "${AVM_ORACLE_LIB}")
   add_test(NAME avm_quantize_adaptive_golden_selftest
     COMMAND avm_quantize_adaptive_golden --selftest)
 
+  add_executable(avm_idct4x4_golden avm_idct4x4_golden.cpp)
+  target_include_directories(avm_idct4x4_golden PRIVATE
+    "${CMAKE_SOURCE_DIR}/third_party/avm"
+    "${CMAKE_SOURCE_DIR}/build/avm_ref")
+  target_link_libraries(avm_idct4x4_golden PRIVATE
+    "${AVM_ORACLE_LIB}" ${AVM_LINK_LIBS})
+  add_test(NAME avm_idct4x4_golden_verify
+    COMMAND avm_idct4x4_golden --verify "${CMAKE_SOURCE_DIR}/generated/avm_idct4x4_golden.h")
+  add_test(NAME avm_idct4x4_golden_selftest
+    COMMAND avm_idct4x4_golden --selftest)
+
   add_executable(avm_iwht4x4_golden avm_iwht4x4_golden.cpp)
   target_link_libraries(avm_iwht4x4_golden PRIVATE "${AVM_ORACLE_LIB}")
   add_test(NAME avm_iwht4x4_golden_verify
