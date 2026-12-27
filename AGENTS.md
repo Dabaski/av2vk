@@ -11,9 +11,10 @@ adapted from the AV1 project's `AGENTS.md` (CuSV1, at
 and rewritten for AV2 / AVM v1.0.0 / CUDA 13 / RTX 30 series and newer.
 
 **Bootstrap state.** The reference material is captured. The project itself
-has no encoder source, no tests, no root build files, no `docs/` tree and no
-CUDA code yet. Anything described below as "planned" is a rule or a target for
-future work, NOT a claim that the file or tool exists.
+has no encoder source, no tests, no root build files and no CUDA code yet.
+`docs/` so far holds only `docs/index.md` and the CUDA toolchain compatibility
+report. Anything described below as "planned" is a rule or a target for future
+work, NOT a claim that the file or tool exists.
 
 ## 1. Project identity and strategy - READ THIS BEFORE ANY WORK
 
@@ -284,8 +285,11 @@ the current test.**
 Docs come in two classes, and the rule for each is different. Classifying the
 file is the FIRST step of every doc edit, before a single word is written.
 
-The project `docs/` tree does not exist yet. When it is created, it follows
-the same scheme as the sister AV1 project:
+The project `docs/` tree is at bootstrap: it contains `docs/index.md` and the
+CUDA toolchain compatibility report
+(`docs/cuda_toolchain_compatibility_2026-12-27.md`). `README.md` and the other
+docs named below do not exist yet. When they are created, the tree follows the
+same scheme as the sister AV1 project:
 
 - **Readable docs** are written for a person who is not a codec expert:
   `README.md` (the front door), `docs/index.md` (the map), the "At a glance"
@@ -880,9 +884,10 @@ tokenizer-calibrated estimate, not a measured request size.
 ## 16. Where the records live
 
 At bootstrap, the records are this file, `reference.lock.json`, the pinned
-specification under `spec/`, and the pinned AVM checkout under
-`third_party/avm/`. A `docs/` tree with `docs/index.md` as its authoritative
-map is planned and does not exist yet.
+specification under `spec/`, the pinned AVM checkout under
+`third_party/avm/`, and the first record document
+`docs/cuda_toolchain_compatibility_2026-12-27.md`. `docs/index.md` is the
+authoritative map of the docs tree.
 
 | Need | Read |
 |---|---|
@@ -892,7 +897,8 @@ map is planned and does not exist yet.
 | Reference tests | `third_party/avm/test/` |
 | What is pinned and whether it still matches | `reference.lock.json`, `tools/refpin/Test-ReferenceLock.ps1` |
 | Common Test Conditions | `spec/ctc/CWG-G082_AV2_CTC_v9.pdf` |
-| Project status, layers, provenance, todo (planned) | `README.md`, `docs/index.md`, `docs/project_status.md`, `docs/layers.md`, `docs/provenance.md`, `docs/todo.md` - none created yet |
+| CUDA 12.9 vs CUDA 13.x compatibility investigation | `docs/cuda_toolchain_compatibility_2026-12-27.md` |
+| Project status, layers, provenance, todo (planned) | `README.md`, `docs/project_status.md`, `docs/layers.md`, `docs/provenance.md`, `docs/todo.md` - none created yet; `docs/index.md` is the map |
 
 When a doc is added or removed, update `docs/index.md` in the same edit. When a
 dated record is superseded, write a new record; do not rewrite history.
