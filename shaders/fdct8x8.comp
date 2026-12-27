@@ -1,0 +1,139 @@
+#version 450
+#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require
+// AV2 8x8 forward DCT, 1:1 with AVM v1.0.0 avm_highbd_fdct8x8_c
+// (avm_dsp/fwd_txfm.c:141). Uses 64-bit intermediates like AVM tran_high_t.
+// Input: 8x8 int16 residual samples stored as int32 in a strided plane.
+// Output: 64 int32 coefficients; final_output[i] /= 2 (C truncation toward 0).
+layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
+
+layout(set = 0, binding = 0) readonly buffer In { int src[]; };
+layout(set = 0, binding = 1) buffer Out { int dst[]; };
+
+layout(push_constant) uniform Params { int stride; } p;
+
+const int64_t cospi_4_64 = 16069;
+const int64_t cospi_8_64 = 15137;
+const int64_t cospi_12_64 = 13623;
+const int64_t cospi_16_64 = 11585;
+const int64_t cospi_20_64 = 9102;
+const int64_t cospi_24_64 = 6270;
+const int64_t cospi_28_64 = 3196;
+
+int64_t fdct_round_shift(int64_t v) {
+  return (v + 8192) >> 14;
+}
+
+void main() {
+  const int stride = p.stride;
+  int intermediate[64];
+  int final_output[64];
+
+  for (int pass = 0; pass < 2; ++pass) {
+    for (int i = 0; i < 8; ++i) {
+      int64_t a0, a1, a2, a3, a4, a5, a6, a7;
+      if (pass == 0) {
+        a0 = int64_t(src[0 * stride + i]);
+        a1 = int64_t(src[1 * stride + i]);
+        a2 = int64_t(src[2 * stride + i]);
+        a3 = int64_t(src[3 * stride + i]);
+        a4 = int64_t(src[4 * stride + i]);
+        a5 = int64_t(src[5 * stride + i]);
+        a6 = int64_t(src[6 * stride + i]);
+        a7 = int64_t(src[7 * stride + i]);
+      } else {
+        a0 = int64_t(intermediate[0 * 8 + i]);
+        a1 = int64_t(intermediate[1 * 8 + i]);
+        a2 = int64_t(intermediate[2 * 8 + i]);
+        a3 = int64_t(intermediate[3 * 8 + i]);
+        a4 = int64_t(intermediate[4 * 8 + i]);
+        a5 = int64_t(intermediate[5 * 8 + i]);
+        a6 = int64_t(intermediate[6 * 8 + i]);
+        a7 = int64_t(intermediate[7 * 8 + i]);
+      }
+      int64_t s0, s1, s2, s3, s4, s5, s6, s7;
+      if (pass == 0) {
+        s0 = (a0 + a7) * 4;
+        s1 = (a1 + a6) * 4;
+        s2 = (a2 + a5) * 4;
+        s3 = (a3 + a4) * 4;
+        s4 = (a3 - a4) * 4;
+        s5 = (a2 - a5) * 4;
+        s6 = (a1 - a6) * 4;
+        s7 = (a0 - a7) * 4;
+      } else {
+        s0 = a0 + a7;
+        s1 = a1 + a6;
+        s2 = a2 + a5;
+        s3 = a3 + a4;
+        s4 = a3 - a4;
+        s5 = a2 - a5;
+        s6 = a1 - a6;
+        s7 = a0 - a7;
+      }
+
+      // fdct4(step, step)
+      int64_t x0 = s0 + s3;
+      int64_t x1 = s1 + s2;
+      int64_t x2 = s1 - s2;
+      int64_t x3 = s0 - s3;
+      int64_t t0 = (x0 + x1) * cospi_16_64;
+      int64_t t1 = (x0 - x1) * cospi_16_64;
+      int64_t t2 = x2 * cospi_24_64 + x3 * cospi_8_64;
+      int64_t t3 = -x2 * cospi_8_64 + x3 * cospi_24_64;
+      int o0 = int(fdct_round_shift(t0));
+      int o2 = int(fdct_round_shift(t2));
+      int o4 = int(fdct_round_shift(t1));
+      int o6 = int(fdct_round_shift(t3));
+
+      // Stage 2
+      t0 = (s6 - s5) * cospi_16_64;
+      t1 = (s6 + s5) * cospi_16_64;
+      t2 = fdct_round_shift(t0);
+      t3 = fdct_round_shift(t1);
+
+      // Stage 3
+      x0 = s4 + t2;
+      x1 = s4 - t2;
+      x2 = s7 - t3;
+      x3 = s7 + t3;
+
+      // Stage 4
+      t0 = x0 * cospi_28_64 + x3 * cospi_4_64;
+      t1 = x1 * cospi_12_64 + x2 * cospi_20_64;
+      t2 = x2 * cospi_12_64 + x1 * -cospi_20_64;
+      t3 = x3 * cospi_28_64 + x0 * -cospi_4_64;
+      int o1 = int(fdct_round_shift(t0));
+      int o3 = int(fdct_round_shift(t2));
+      int o5 = int(fdct_round_shift(t1));
+      int o7 = int(fdct_round_shift(t3));
+
+      if (pass == 0) {
+        intermediate[i * 8 + 0] = o0;
+        intermediate[i * 8 + 1] = o1;
+        intermediate[i * 8 + 2] = o2;
+        intermediate[i * 8 + 3] = o3;
+        intermediate[i * 8 + 4] = o4;
+        intermediate[i * 8 + 5] = o5;
+        intermediate[i * 8 + 6] = o6;
+        intermediate[i * 8 + 7] = o7;
+      } else {
+        final_output[i * 8 + 0] = o0;
+        final_output[i * 8 + 1] = o1;
+        final_output[i * 8 + 2] = o2;
+        final_output[i * 8 + 3] = o3;
+        final_output[i * 8 + 4] = o4;
+        final_output[i * 8 + 5] = o5;
+        final_output[i * 8 + 6] = o6;
+        final_output[i * 8 + 7] = o7;
+      }
+    }
+  }
+
+  for (int i = 0; i < 8; ++i) {
+    for (int j = 0; j < 8; ++j) {
+      // AVM uses final_output[j + i * 8] /= 2 (signed C division, truncates
+      // toward zero), which is GLSL's signed '/' as well.
+      dst[j + i * 8] = final_output[j + i * 8] / 2;
+    }
+  }
+}
