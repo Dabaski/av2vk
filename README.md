@@ -115,14 +115,19 @@ commands below to check them.
 
 | Input | Version | Location |
 |---|---|---|
-| AV2 specification | v1.0.0, "Current release", 28 May 2026 | `spec/av2_v1.0.0/` |
+| AV2 specification | [v1.0.0](https://github.com/AOMediaCodec/av2-spec/tree/main/v1.0.0), "Current release", 28 May 2026 | `spec/av2_v1.0.0/` |
 | AV2 Common Test Conditions | v9 | `spec/ctc/CWG-G082_AV2_CTC_v9.pdf` |
 | Reference software (AVM) | tag `v1.0.0`, commit `966a7d7cd6fcf60360caf5dc413b2aeeb65e144d` | `third_party/avm/` (not tracked in git) |
 | Machine-readable pin | schema `av2-cuda-refpin/1` | `reference.lock.json` |
 
-The specification snapshot under `spec/` is tracked in git. The AVM checkout
-under `third_party/avm/` is deliberately **not** tracked (it is a large
-upstream repository with its own `.git`); re-create it with:
+The AV2 specification is published upstream in
+[AOMediaCodec/av2-spec](https://github.com/AOMediaCodec/av2-spec). The tracked
+snapshot under `spec/av2_v1.0.0/` matches the upstream `v1.0.0/` directory
+file-for-file for the specification, PDF, syntax browser and Section 9
+attachments (upstream also carries browser assets such as CSS, JavaScript and
+images). The AVM checkout under `third_party/avm/` is deliberately **not**
+tracked (it is a large upstream repository with its own `.git`); re-create it
+with:
 
 ```powershell
 git clone --depth 1 --branch v1.0.0 https://github.com/AOMediaCodec/avm.git third_party/avm
@@ -230,4 +235,6 @@ notice line:
 The PolyForm license covers this project's own code. Reference material keeps
 its own terms: AVM is distributed under the BSD 3-Clause Clear License with
 the Alliance for Open Media Patent License 1.0, and `spec/` holds AOMedia's
-published AV2 specification documents.
+published AV2 specification documents from
+[AOMediaCodec/av2-spec](https://github.com/AOMediaCodec/av2-spec) (see that
+repository's [LICENSE](https://github.com/AOMediaCodec/av2-spec/blob/main/LICENSE)).
