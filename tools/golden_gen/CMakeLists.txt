@@ -1,0 +1,15 @@
+# Golden generator linked against the pinned AVM v1.0.0 CPU oracle.
+# The oracle library is produced by the reference build (see AGENTS.md 6.2)
+# and lives under build/ (gitignored). When it is not present, this target is
+# skipped; the committed golden header is still used by satd_test.
+set(AVM_ORACLE_LIB "${CMAKE_SOURCE_DIR}/build/avm_ref/Release/avm.lib")
+if(EXISTS "${AVM_ORACLE_LIB}")
+  add_executable(avm_satd_golden avm_satd_golden.cpp)
+  target_link_libraries(avm_satd_golden PRIVATE "${AVM_ORACLE_LIB}")
+  add_test(NAME avm_satd_golden_verify
+    COMMAND avm_satd_golden --verify "${CMAKE_SOURCE_DIR}/generated/avm_satd_golden.h")
+  add_test(NAME avm_satd_golden_selftest
+    COMMAND avm_satd_golden --selftest)
+else()
+  message(STATUS "AVM oracle library not found at ${AVM_ORACLE_LIB}; golden generator target skipped")
+endif()

@@ -36,6 +36,51 @@ Fn ResolveDeviceProc(PFN_vkGetDeviceProcAddr get_proc, VkDevice device,
   return reinterpret_cast<Fn>(get_proc(device, name));
 }
 
+bool ReadSpirvFile(const std::string &path, std::vector<uint32_t> *words,
+                     std::string *error) {
+  std::ifstream in(path, std::ios::binary | std::ios::ate);
+  if (!in) {
+    *error = "cannot open SPIR-V shader: " + path;
+    return false;
+  }
+  const std::streamsize bytes = in.tellg();
+  if (bytes <= 0 || (bytes % 4) != 0) {
+    *error = "invalid SPIR-V shader size: " + std::to_string(bytes);
+    return false;
+  }
+  words->resize(static_cast<size_t>(bytes) / sizeof(uint32_t));
+  in.seekg(0, std::ios::beg);
+  if (!in.read(reinterpret_cast<char *>(words->data()), bytes)) {
+    *error = "failed reading SPIR-V shader: " + path;
+    return false;
+  }
+  return true;
+}
+
+uint32_t FindHostVisibleCoherentMemoryType(
+    const VkPhysicalDeviceMemoryProperties &mem_props, uint32_t type_bits) {
+  uint32_t fallback_type = UINT32_MAX;
+  for (uint32_t i = 0; i < mem_props.memoryTypeCount; ++i) {
+    if ((type_bits & (1u << i)) == 0) {
+      continue;
+    }
+    const VkMemoryPropertyFlags flags = mem_props.memoryTypes[i].propertyFlags;
+    if ((flags & (VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT |
+                   VK_MEMORY_PROPERTY_HOST_COHERENT_BIT)) !=
+        (VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT |
+         VK_MEMORY_PROPERTY_HOST_COHERENT_BIT)) {
+      continue;
+    }
+    if ((flags & VK_MEMORY_PROPERTY_HOST_CACHED_BIT) != 0) {
+      return i;
+    }
+    if (fallback_type == UINT32_MAX) {
+      fallback_type = i;
+    }
+  }
+  return fallback_type;
+}
+
 }  // namespace
 
 struct VulkanCompute::Impl {
@@ -80,12 +125,14 @@ struct VulkanCompute::Impl {
   PFN_vkCmdDispatch cmd_dispatch = nullptr;
   PFN_vkQueueSubmit queue_submit = nullptr;
   PFN_vkQueueWaitIdle queue_wait_idle = nullptr;
+  PFN_vkGetPhysicalDeviceMemoryProperties get_memory_properties = nullptr;
 
   VkInstance instance = VK_NULL_HANDLE;
   VkPhysicalDevice physical_device = VK_NULL_HANDLE;
   VkDevice device = VK_NULL_HANDLE;
   VkQueue queue = VK_NULL_HANDLE;
   uint32_t queue_family = 0;
+  VkPhysicalDeviceMemoryProperties memory_properties = {};
 };
 
 VulkanCompute::VulkanCompute() : impl_(new Impl()) {}
@@ -331,6 +378,8 @@ bool VulkanCompute::Initialize() {
   AV2VK_RESOLVE_DEVICE(queue_wait_idle, "vkQueueWaitIdle")
 #undef AV2VK_RESOLVE_DEVICE
 
+  s.get_memory_properties = get_memory_properties;
+  get_memory_properties(s.physical_device, &s.memory_properties);
   s.get_device_queue(s.device, s.queue_family, 0, &s.queue);
   s.initialized = true;
   return true;
@@ -363,23 +412,8 @@ bool VulkanCompute::FillInt32(int32_t base, std::vector<int32_t> *values) {
   const std::string shader_path =
       std::string(AV2VK_SHADER_DIR) + "/fill.comp.spv";
   std::vector<uint32_t> words;
-  {
-    std::ifstream in(shader_path, std::ios::binary | std::ios::ate);
-    if (!in) {
-      s.last_error = "cannot open SPIR-V shader: " + shader_path;
-      return false;
-    }
-    const std::streamsize bytes = in.tellg();
-    if (bytes <= 0 || (bytes % 4) != 0) {
-      s.last_error = "invalid SPIR-V shader size: " + std::to_string(bytes);
-      return false;
-    }
-    words.resize(static_cast<size_t>(bytes) / sizeof(uint32_t));
-    in.seekg(0, std::ios::beg);
-    if (!in.read(reinterpret_cast<char *>(words.data()), bytes)) {
-      s.last_error = "failed reading SPIR-V shader: " + shader_path;
-      return false;
-    }
+  if (!ReadSpirvFile(shader_path, &words, &s.last_error)) {
+    return false;
   }
 
   VkShaderModule shader_module = VK_NULL_HANDLE;
@@ -504,39 +538,8 @@ bool VulkanCompute::FillInt32(int32_t base, std::vector<int32_t> *values) {
   VkMemoryRequirements requirements;
   s.get_buffer_memory_requirements(s.device, buffer, &requirements);
 
-  VkPhysicalDeviceMemoryProperties mem_props = {};
-  auto get_mem_props = ResolveInstanceProc<PFN_vkGetPhysicalDeviceMemoryProperties>(
-      s.get_instance_proc_addr, s.instance, "vkGetPhysicalDeviceMemoryProperties");
-  if (get_mem_props == nullptr) {
-    s.last_error = "missing vkGetPhysicalDeviceMemoryProperties";
-    cleanup();
-    return false;
-  }
-  get_mem_props(s.physical_device, &mem_props);
-
-  uint32_t fallback_type = UINT32_MAX;
-  uint32_t cached_type = UINT32_MAX;
-  for (uint32_t i = 0; i < mem_props.memoryTypeCount; ++i) {
-    if ((requirements.memoryTypeBits & (1u << i)) == 0) {
-      continue;
-    }
-    const VkMemoryPropertyFlags flags = mem_props.memoryTypes[i].propertyFlags;
-    if ((flags & (VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT |
-                   VK_MEMORY_PROPERTY_HOST_COHERENT_BIT)) !=
-        (VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT |
-         VK_MEMORY_PROPERTY_HOST_COHERENT_BIT)) {
-      continue;
-    }
-    if ((flags & VK_MEMORY_PROPERTY_HOST_CACHED_BIT) != 0) {
-      cached_type = i;
-      break;
-    }
-    if (fallback_type == UINT32_MAX) {
-      fallback_type = i;
-    }
-  }
-  const uint32_t memory_type =
-      cached_type != UINT32_MAX ? cached_type : fallback_type;
+  const uint32_t memory_type = FindHostVisibleCoherentMemoryType(
+      s.memory_properties, requirements.memoryTypeBits);
   if (memory_type == UINT32_MAX) {
     s.last_error = "no host-visible coherent memory type for storage buffer";
     cleanup();
@@ -682,6 +685,334 @@ bool VulkanCompute::FillInt32(int32_t base, std::vector<int32_t> *values) {
   }
   std::memcpy(values->data(), mapped, values->size() * sizeof(int32_t));
   s.unmap_memory(s.device, memory);
+
+  cleanup();
+  return true;
+}
+
+bool VulkanCompute::Satd(const std::vector<int32_t> &coeff, int32_t *result) {
+  Impl &s = *impl_;
+  if (!s.initialized) {
+    s.last_error = "VulkanCompute is not initialized";
+    return false;
+  }
+  if (result == nullptr) {
+    s.last_error = "result is null";
+    return false;
+  }
+  if (coeff.empty()) {
+    s.last_error = "coeff must not be empty";
+    return false;
+  }
+
+  const std::string shader_path =
+      std::string(AV2VK_SHADER_DIR) + "/satd.comp.spv";
+  std::vector<uint32_t> words;
+  if (!ReadSpirvFile(shader_path, &words, &s.last_error)) {
+    return false;
+  }
+
+  VkShaderModule shader_module = VK_NULL_HANDLE;
+  VkDescriptorSetLayout set_layout = VK_NULL_HANDLE;
+  VkPipelineLayout pipeline_layout = VK_NULL_HANDLE;
+  VkPipeline pipeline = VK_NULL_HANDLE;
+  VkDescriptorPool descriptor_pool = VK_NULL_HANDLE;
+  VkDescriptorSet descriptor_set = VK_NULL_HANDLE;
+  VkBuffer in_buffer = VK_NULL_HANDLE;
+  VkBuffer out_buffer = VK_NULL_HANDLE;
+  VkDeviceMemory in_memory = VK_NULL_HANDLE;
+  VkDeviceMemory out_memory = VK_NULL_HANDLE;
+  VkCommandPool command_pool = VK_NULL_HANDLE;
+  VkCommandBuffer command_buffer = VK_NULL_HANDLE;
+
+  auto cleanup = [&]() {
+    if (descriptor_pool != VK_NULL_HANDLE) {
+      s.destroy_descriptor_pool(s.device, descriptor_pool, nullptr);
+    }
+    if (command_pool != VK_NULL_HANDLE) {
+      s.destroy_command_pool(s.device, command_pool, nullptr);
+    }
+    if (pipeline != VK_NULL_HANDLE) {
+      s.destroy_pipeline(s.device, pipeline, nullptr);
+    }
+    if (pipeline_layout != VK_NULL_HANDLE) {
+      s.destroy_pipeline_layout(s.device, pipeline_layout, nullptr);
+    }
+    if (set_layout != VK_NULL_HANDLE) {
+      s.destroy_descriptor_set_layout(s.device, set_layout, nullptr);
+    }
+    if (shader_module != VK_NULL_HANDLE) {
+      s.destroy_shader_module(s.device, shader_module, nullptr);
+    }
+    if (in_buffer != VK_NULL_HANDLE) {
+      s.destroy_buffer(s.device, in_buffer, nullptr);
+    }
+    if (out_buffer != VK_NULL_HANDLE) {
+      s.destroy_buffer(s.device, out_buffer, nullptr);
+    }
+    if (in_memory != VK_NULL_HANDLE) {
+      s.free_memory(s.device, in_memory, nullptr);
+    }
+    if (out_memory != VK_NULL_HANDLE) {
+      s.free_memory(s.device, out_memory, nullptr);
+    }
+  };
+  auto fail = [&](const char *what, VkResult vr) {
+    s.last_error = std::string(what) + " failed, VkResult=" + std::to_string(vr);
+    cleanup();
+    return false;
+  };
+
+  VkShaderModuleCreateInfo shader_info;
+  std::memset(&shader_info, 0, sizeof(shader_info));
+  shader_info.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
+  shader_info.codeSize = words.size() * sizeof(uint32_t);
+  shader_info.pCode = words.data();
+  VkResult vr = s.create_shader_module(s.device, &shader_info, nullptr,
+                                        &shader_module);
+  if (vr != VK_SUCCESS) {
+    return fail("vkCreateShaderModule", vr);
+  }
+
+  VkDescriptorSetLayoutBinding bindings[2];
+  std::memset(bindings, 0, sizeof(bindings));
+  for (uint32_t i = 0; i < 2; ++i) {
+    bindings[i].binding = i;
+    bindings[i].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+    bindings[i].descriptorCount = 1;
+    bindings[i].stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
+  }
+
+  VkDescriptorSetLayoutCreateInfo set_layout_info;
+  std::memset(&set_layout_info, 0, sizeof(set_layout_info));
+  set_layout_info.sType =
+      VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
+  set_layout_info.bindingCount = 2;
+  set_layout_info.pBindings = bindings;
+  vr = s.create_descriptor_set_layout(s.device, &set_layout_info, nullptr,
+                                       &set_layout);
+  if (vr != VK_SUCCESS) {
+    return fail("vkCreateDescriptorSetLayout", vr);
+  }
+
+  VkPipelineLayoutCreateInfo pipeline_layout_info;
+  std::memset(&pipeline_layout_info, 0, sizeof(pipeline_layout_info));
+  pipeline_layout_info.sType =
+      VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
+  pipeline_layout_info.setLayoutCount = 1;
+  pipeline_layout_info.pSetLayouts = &set_layout;
+  vr = s.create_pipeline_layout(s.device, &pipeline_layout_info, nullptr,
+                                 &pipeline_layout);
+  if (vr != VK_SUCCESS) {
+    return fail("vkCreatePipelineLayout", vr);
+  }
+
+  VkComputePipelineCreateInfo pipeline_info;
+  std::memset(&pipeline_info, 0, sizeof(pipeline_info));
+  pipeline_info.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
+  pipeline_info.stage.sType =
+      VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+  pipeline_info.stage.stage = VK_SHADER_STAGE_COMPUTE_BIT;
+  pipeline_info.stage.module = shader_module;
+  pipeline_info.stage.pName = "main";
+  pipeline_info.layout = pipeline_layout;
+  vr = s.create_compute_pipelines(s.device, VK_NULL_HANDLE, 1,
+                                   &pipeline_info, nullptr, &pipeline);
+  if (vr != VK_SUCCESS) {
+    return fail("vkCreateComputePipelines", vr);
+  }
+
+  const VkDeviceSize coeff_bytes =
+      static_cast<VkDeviceSize>(coeff.size()) * sizeof(int32_t);
+  const VkDeviceSize out_bytes = static_cast<VkDeviceSize>(sizeof(int32_t));
+
+  VkBufferCreateInfo buffer_info;
+  std::memset(&buffer_info, 0, sizeof(buffer_info));
+  buffer_info.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
+  buffer_info.size = coeff_bytes;
+  buffer_info.usage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
+  buffer_info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+  vr = s.create_buffer(s.device, &buffer_info, nullptr, &in_buffer);
+  if (vr != VK_SUCCESS) {
+    return fail("vkCreateBuffer (coeff)", vr);
+  }
+  buffer_info.size = out_bytes;
+  vr = s.create_buffer(s.device, &buffer_info, nullptr, &out_buffer);
+  if (vr != VK_SUCCESS) {
+    return fail("vkCreateBuffer (result)", vr);
+  }
+
+  VkMemoryRequirements in_req;
+  VkMemoryRequirements out_req;
+  s.get_buffer_memory_requirements(s.device, in_buffer, &in_req);
+  s.get_buffer_memory_requirements(s.device, out_buffer, &out_req);
+  const uint32_t in_type = FindHostVisibleCoherentMemoryType(
+      s.memory_properties, in_req.memoryTypeBits);
+  const uint32_t out_type = FindHostVisibleCoherentMemoryType(
+      s.memory_properties, out_req.memoryTypeBits);
+  if (in_type == UINT32_MAX || out_type == UINT32_MAX) {
+    s.last_error = "no host-visible coherent memory type for SATD buffers";
+    cleanup();
+    return false;
+  }
+
+  VkMemoryAllocateInfo alloc_info;
+  std::memset(&alloc_info, 0, sizeof(alloc_info));
+  alloc_info.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
+  alloc_info.allocationSize = in_req.size;
+  alloc_info.memoryTypeIndex = in_type;
+  vr = s.allocate_memory(s.device, &alloc_info, nullptr, &in_memory);
+  if (vr != VK_SUCCESS) {
+    return fail("vkAllocateMemory (coeff)", vr);
+  }
+  vr = s.bind_buffer_memory(s.device, in_buffer, in_memory, 0);
+  if (vr != VK_SUCCESS) {
+    return fail("vkBindBufferMemory (coeff)", vr);
+  }
+  alloc_info.allocationSize = out_req.size;
+  alloc_info.memoryTypeIndex = out_type;
+  vr = s.allocate_memory(s.device, &alloc_info, nullptr, &out_memory);
+  if (vr != VK_SUCCESS) {
+    return fail("vkAllocateMemory (result)", vr);
+  }
+  vr = s.bind_buffer_memory(s.device, out_buffer, out_memory, 0);
+  if (vr != VK_SUCCESS) {
+    return fail("vkBindBufferMemory (result)", vr);
+  }
+
+  void *mapped = nullptr;
+  vr = s.map_memory(s.device, in_memory, 0, coeff_bytes, 0, &mapped);
+  if (vr != VK_SUCCESS) {
+    return fail("vkMapMemory (coeff)", vr);
+  }
+  std::memcpy(mapped, coeff.data(), static_cast<size_t>(coeff_bytes));
+  s.unmap_memory(s.device, in_memory);
+
+  int32_t zero = 0;
+  mapped = nullptr;
+  vr = s.map_memory(s.device, out_memory, 0, out_bytes, 0, &mapped);
+  if (vr != VK_SUCCESS) {
+    return fail("vkMapMemory (result init)", vr);
+  }
+  std::memcpy(mapped, &zero, sizeof(zero));
+  s.unmap_memory(s.device, out_memory);
+
+  VkDescriptorPoolSize pool_size;
+  pool_size.type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+  pool_size.descriptorCount = 2;
+  VkDescriptorPoolCreateInfo pool_info;
+  std::memset(&pool_info, 0, sizeof(pool_info));
+  pool_info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
+  pool_info.maxSets = 1;
+  pool_info.poolSizeCount = 1;
+  pool_info.pPoolSizes = &pool_size;
+  vr = s.create_descriptor_pool(s.device, &pool_info, nullptr,
+                                 &descriptor_pool);
+  if (vr != VK_SUCCESS) {
+    return fail("vkCreateDescriptorPool", vr);
+  }
+
+  VkDescriptorSetAllocateInfo set_alloc_info;
+  std::memset(&set_alloc_info, 0, sizeof(set_alloc_info));
+  set_alloc_info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
+  set_alloc_info.descriptorPool = descriptor_pool;
+  set_alloc_info.descriptorSetCount = 1;
+  set_alloc_info.pSetLayouts = &set_layout;
+  vr = s.allocate_descriptor_sets(s.device, &set_alloc_info,
+                                   &descriptor_set);
+  if (vr != VK_SUCCESS) {
+    return fail("vkAllocateDescriptorSets", vr);
+  }
+
+  VkDescriptorBufferInfo buffer_infos[2];
+  buffer_infos[0].buffer = in_buffer;
+  buffer_infos[0].offset = 0;
+  buffer_infos[0].range = VK_WHOLE_SIZE;
+  buffer_infos[1].buffer = out_buffer;
+  buffer_infos[1].offset = 0;
+  buffer_infos[1].range = VK_WHOLE_SIZE;
+  VkWriteDescriptorSet writes[2];
+  std::memset(writes, 0, sizeof(writes));
+  for (uint32_t i = 0; i < 2; ++i) {
+    writes[i].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+    writes[i].dstSet = descriptor_set;
+    writes[i].dstBinding = i;
+    writes[i].descriptorCount = 1;
+    writes[i].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+    writes[i].pBufferInfo = &buffer_infos[i];
+  }
+  s.update_descriptor_sets(s.device, 2, writes, 0, nullptr);
+
+  VkCommandPoolCreateInfo cmd_pool_info;
+  std::memset(&cmd_pool_info, 0, sizeof(cmd_pool_info));
+  cmd_pool_info.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
+  cmd_pool_info.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
+  cmd_pool_info.queueFamilyIndex = s.queue_family;
+  vr = s.create_command_pool(s.device, &cmd_pool_info, nullptr,
+                              &command_pool);
+  if (vr != VK_SUCCESS) {
+    return fail("vkCreateCommandPool", vr);
+  }
+
+  VkCommandBufferAllocateInfo cmd_alloc_info;
+  std::memset(&cmd_alloc_info, 0, sizeof(cmd_alloc_info));
+  cmd_alloc_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
+  cmd_alloc_info.commandPool = command_pool;
+  cmd_alloc_info.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
+  cmd_alloc_info.commandBufferCount = 1;
+  vr = s.allocate_command_buffers(s.device, &cmd_alloc_info,
+                                   &command_buffer);
+  if (vr != VK_SUCCESS) {
+    return fail("vkAllocateCommandBuffers", vr);
+  }
+
+  VkCommandBufferBeginInfo begin_info;
+  std::memset(&begin_info, 0, sizeof(begin_info));
+  begin_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+  begin_info.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+  vr = s.begin_command_buffer(command_buffer, &begin_info);
+  if (vr != VK_SUCCESS) {
+    return fail("vkBeginCommandBuffer", vr);
+  }
+
+  s.cmd_bind_pipeline(command_buffer, VK_PIPELINE_BIND_POINT_COMPUTE,
+                       pipeline);
+  s.cmd_bind_descriptor_sets(command_buffer,
+                               VK_PIPELINE_BIND_POINT_COMPUTE,
+                               pipeline_layout, 0, 1, &descriptor_set, 0,
+                               nullptr);
+  const uint32_t groups =
+      static_cast<uint32_t>((coeff.size() + 255) / 256);
+  s.cmd_dispatch(command_buffer, groups, 1, 1);
+
+  vr = s.end_command_buffer(command_buffer);
+  if (vr != VK_SUCCESS) {
+    return fail("vkEndCommandBuffer", vr);
+  }
+
+  VkSubmitInfo submit_info;
+  std::memset(&submit_info, 0, sizeof(submit_info));
+  submit_info.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+  submit_info.commandBufferCount = 1;
+  submit_info.pCommandBuffers = &command_buffer;
+  vr = s.queue_submit(s.queue, 1, &submit_info, VK_NULL_HANDLE);
+  if (vr != VK_SUCCESS) {
+    return fail("vkQueueSubmit", vr);
+  }
+  vr = s.queue_wait_idle(s.queue);
+  if (vr != VK_SUCCESS) {
+    return fail("vkQueueWaitIdle", vr);
+  }
+
+  mapped = nullptr;
+  vr = s.map_memory(s.device, out_memory, 0, out_bytes, 0, &mapped);
+  if (vr != VK_SUCCESS) {
+    return fail("vkMapMemory (result read)", vr);
+  }
+  int32_t gpu_result = 0;
+  std::memcpy(&gpu_result, mapped, sizeof(gpu_result));
+  s.unmap_memory(s.device, out_memory);
+  *result = gpu_result;
 
   cleanup();
   return true;

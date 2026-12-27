@@ -16,11 +16,11 @@ earlier CUDA 13+ target.
 root CMake/CTest harness, a first Vulkan compute slice in `src/l2_gpurt`
 (dynamic loader, device enumeration, build-time SPIR-V shader, synchronous
 compute dispatch), a spec-table code generator (`tools/codegen/`) with
-generated output in `generated/`, and a parity gap locator
-(`tools/parity_gap/`). There is no AV2 encoder pipeline yet. `docs/` holds
-`docs/index.md`, the historical CUDA toolchain compatibility report, and the
-reference-tooling record. Anything described below as "planned" is a rule or a
-target for future work, NOT a claim that the file or tool exists.
+generated output in `generated/`, a parity gap locator (`tools/parity_gap/`),
+and a first AVM-parity SATD primitive (`VulkanCompute::Satd`). There is no AV2
+encoder pipeline yet. `docs/` holds `docs/index.md` and the record documents
+listed there. Anything described below as "planned" is a rule or a target for
+future work, NOT a claim that the file or tool exists.
 
 ## 1. Project identity and strategy - READ THIS BEFORE ANY WORK
 
@@ -237,9 +237,8 @@ the current test.**
   pinned reference provenance. Hand-traces are commentary, never expected
   values. Never hand-write or hand-edit a golden, and never regenerate a
   committed expected file to make a failing comparison pass. The first oracle
-  is AVM v1.0.0 itself (CPU `avmenc`/`avmdec` built from the pin); a project
-  golden generator under `tools/golden_gen/` is planned and does not exist
-  yet.
+  is AVM v1.0.0 itself (CPU `avmenc`/`avmdec` built from the pin);
+  `tools/golden_gen/avm_satd_golden.cpp` is the first committed generator.
 - **Deviations and limitations are named in the slice report**, never silent.
   If a port intentionally differs from the reference, say so, with the reason.
 - **Range conditions are enumerated, never spot-checked** (audit rule,
@@ -299,10 +298,11 @@ file is the FIRST step of every doc edit, before a single word is written.
 
 The project `docs/` tree is at bootstrap: it contains `docs/index.md`, the
 historical CUDA toolchain compatibility report
-(`docs/cuda_toolchain_compatibility_2026-12-27.md`), and the reference-tooling
-record (`docs/reference_tooling_2026-12-27.md`). `README.md` and the other
-docs named below do not exist yet. When they are created, the tree follows the
-same scheme as the sister AV1 project:
+(`docs/cuda_toolchain_compatibility_2026-12-27.md`), the reference-tooling
+record (`docs/reference_tooling_2026-12-27.md`), and the AVM SATD golden
+record (`docs/avm_satd_golden_2026-12-27.md`). `README.md` and the other docs
+named below do not exist yet. When they are created, the tree follows the same
+scheme as the sister AV1 project:
 
 - **Readable docs** are written for a person who is not a codec expert:
   `README.md` (the front door), `docs/index.md` (the map), the "At a glance"
@@ -466,15 +466,14 @@ Results:
   `ec3afe0f862af1f565752aeff0a70ea42d384c4c795b3d911c8934ef490da0cb` (byte-identical).
 - Decode exit 0; `decoded.yuv` is 6,144 bytes.
 
-**Historical first attempts (2026-12-27, kept as a record).**
-
-- Direct configure with `cmake -S third_party/avm -B build/avm_ref -G "Visual Studio 17 2022" -A x64 -DAVM_TARGET_CPU=generic` failed (exit 1) at
-  `CMake Error at CMakeLists.txt:673 (add_subdirectory): add_subdirectory given source "third_party/tensorflow/tensorflow/lite/c" which is not an existing directory.`
-  AVM's CMake forces `CONFIG_TENSORFLOW_LITE` on (`cmake/avm_experiment_deps.cmake:46,50` when `CONFIG_ML_PART_SPLIT` / `CONFIG_DIP_EXT_PRUNING`, both default 1). Because `bash`/`patch` were not on PATH, the unchecked `execute_process` extraction silently did nothing.
-- Adding Git's `usr\bin` to PATH on the space-containing path then produced
-  `bash: line 1: cd: too many arguments` and
-  `patch: **** Can't open patch file 13/third_party/avm/third_party/abseil-cpp-add-include.patch : No such file or directory`.
-  The no-space junction solved it without editing any file in `third_party/avm/`.
+**Historical first attempts (2026-12-27, kept as a record).** Direct configure
+failed (exit 1) at `CMakeLists.txt:673` because AVM forces
+`CONFIG_TENSORFLOW_LITE` on (`cmake/avm_experiment_deps.cmake:46,50`) and
+its unchecked `execute_process` extraction silently did nothing without
+`bash`/`patch` on PATH. With Git's tools on PATH it then failed on the
+space-containing path with `bash: line 1: cd: too many arguments` and
+`patch: **** Can't open patch file 13/third_party/avm/third_party/...`.
+The no-space junction solved it without editing `third_party/avm/`.
 
 ### 6.3 The golden gate (planned; does not exist yet)
 
@@ -503,8 +502,8 @@ gate a commit. Everything else is an instrument.
 | `tools/parity_gap/parity_gap.py selftest` | Does the parity gap extractor/matcher work on synthetic fixtures? | EXISTS; PASS on 2026-12-27 |
 | `tools/parity_gap/parity_gap.py scan` | Which pinned AVM encoder/common functions have no name-matched counterpart in `src/`? | EXISTS; 2026-12-27 baseline: 3,377 definitions / 3,363 unique names, 0 matched, 3,363 unmatched unique names |
 | `tools/parity_gap/parity_gap.py benchmark` | How fast is a full reference scan? | EXISTS; 2026-12-27: median 5,935.73 ms (3 iterations) |
-| CTest suite | Does the project suite pass? | EXISTS; 8 tests on 2026-12-27, 8/8 passed (11.37 s) |
-| project golden generator + expected diff | Is primitive/bitstream output byte-identical to the reference? | Planned; no `tools/golden_gen` yet |
+| CTest suite | Does the project suite pass? | EXISTS; 11 tests on 2026-12-27, 11/11 passed (11.40 s) |
+| `tools/golden_gen/avm_satd_golden.cpp` | Do SATD goldens come from AVM and stay untampered? | EXISTS; `--verify` PASS (12,010 bytes, 6 cases), `--selftest` PASS 2026-12-27; full bitstream golden gate still planned |
 | `tools/bench/` benchmark harness | Frame and per-kernel timings, before/after | Planned; does not exist |
 | `tools/cite_check.ps1` | Are `file:line` doc citations still true? | Planned; does not exist |
 
@@ -528,10 +527,15 @@ not a substitute for re-running the check. Counts are in the units named.
 - **GPU code**: Vulkan compute bootstrap in place (`av2vk_gpurt` static
   library and `shaders/fill.comp`). No CUDA code. The project target is
   Vulkan compute (see 7.4).
-- **Tests**: 8 CTest tests on 2026-12-27 - `bootstrap`, `vk_device`,
-  `vk_compute`, `spec_tables_compile`, `codegen_spec_tables_verify`,
-  `codegen_spec_tables_selftest`, `parity_gap_selftest`, `parity_gap_scan`;
-  8/8 passed (11.37 s total).
+- **Tests**: 11 CTest tests on 2026-12-27 - `bootstrap`, `vk_device`,
+  `vk_compute`, `satd_gpu`, `spec_tables_compile`, `codegen_spec_tables_verify`,
+  `codegen_spec_tables_selftest`, `parity_gap_selftest`, `parity_gap_scan`,
+  `avm_satd_golden_verify`, `avm_satd_golden_selftest`; 11/11 passed (11.40 s).
+- **First AV2 primitive on Vulkan**: `VulkanCompute::Satd` matches pinned AVM
+  v1.0.0 `avm_satd_c` (`avm_dsp/avg.c:210`) bit-exactly on 6 golden cases in
+  `generated/avm_satd_golden.h` (lengths 16/64/256/1024; expected 64, 990311,
+  4293562, 16361516, 2088960, 0). Generator:
+  `tools/golden_gen/avm_satd_golden.cpp`.
 
 ### 7.2 AV2 specification snapshot
 
@@ -618,7 +622,7 @@ Measured with git and directory scans on `third_party/avm/`:
 
 ### 7.5 Gates
 
-- Test suite: EXISTS, CMake + CTest, 8/8 passed on 2026-12-27 (11.37 s).
+- Test suite: EXISTS, CMake + CTest, 11/11 passed on 2026-12-27 (11.40 s).
 - Golden gate: does not exist yet.
 - Benchmark baseline: encoder benchmark none recorded yet; code-generator and
   parity-gap tool timings are recorded in
@@ -767,10 +771,11 @@ useless. Do not conflate them.
 
 ### 11.1 Project source (l2_gpurt bootstrap exists; other layers planned)
 
-`src/l2_gpurt` exists with the first Vulkan compute slice; the remaining layers
-are still the PROPOSED starting plan carried over from the AV1 project and
-mapped to AVM concepts, not a description of existing code. When `docs/layers.md`
-is created (planned) it becomes the authoritative layer reference.
+`src/l2_gpurt` exists with the Vulkan loader/device/compute bootstrap and the
+first AV2 primitive (`VulkanCompute::Satd`); the remaining layers are still
+the PROPOSED starting plan carried over from the AV1 project and mapped to AVM
+concepts, not a description of existing code. When `docs/layers.md` is created
+(planned) it becomes the authoritative layer reference.
 
 `generated/` holds generated AV2 Section 9 reference tables
 (`generated/av2_spec_tables.h`, `generated/av2_spec_tables_manifest.json`) from
@@ -1003,9 +1008,10 @@ tokenizer-calibrated estimate, not a measured request size.
 At bootstrap, the records are this file, `reference.lock.json`, the pinned
 specification under `spec/`, the pinned AVM checkout under
 `third_party/avm/`, the historical
-`docs/cuda_toolchain_compatibility_2026-12-27.md`, and
-`docs/reference_tooling_2026-12-27.md`. `docs/index.md` is the authoritative
-map of the docs tree.
+`docs/cuda_toolchain_compatibility_2026-12-27.md`,
+`docs/reference_tooling_2026-12-27.md`, and
+`docs/avm_satd_golden_2026-12-27.md`. `docs/index.md` is the authoritative map
+of the docs tree.
 
 | Need | Read |
 |---|---|
@@ -1017,6 +1023,7 @@ map of the docs tree.
 | Common Test Conditions | `spec/ctc/CWG-G082_AV2_CTC_v9.pdf` |
 | Generated AV2 Section 9 tables (reference data) | `generated/av2_spec_tables.h`, `generated/av2_spec_tables_manifest.json` |
 | Code generator / parity gap tool usage and measured results | `docs/reference_tooling_2026-12-27.md` |
+| First AV2 primitive golden and Vulkan parity | `docs/avm_satd_golden_2026-12-27.md` |
 | Current GPU API target | `AGENTS.md` sections 1 and 9: Vulkan compute on RTX 30 series and newer |
 | CUDA 12.9 vs CUDA 13.x compatibility investigation (historical; preceded the 2026-12-27 switch to Vulkan) | `docs/cuda_toolchain_compatibility_2026-12-27.md` |
 | Project status, layers, provenance, todo (planned) | `README.md`, `docs/project_status.md`, `docs/layers.md`, `docs/provenance.md`, `docs/todo.md` - none created yet; `docs/index.md` is the map |

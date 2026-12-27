@@ -20,16 +20,20 @@ endif()
 set(AV2VK_SHADER_DIR "${CMAKE_BINARY_DIR}/shaders")
 file(MAKE_DIRECTORY "${AV2VK_SHADER_DIR}")
 set(AV2VK_FILL_SHADER "${AV2VK_SHADER_DIR}/fill.comp.spv")
+set(AV2VK_SATD_SHADER "${AV2VK_SHADER_DIR}/satd.comp.spv")
 
-add_custom_command(
-  OUTPUT "${AV2VK_FILL_SHADER}"
-  COMMAND "${Vulkan_GLSLC_EXECUTABLE}" --target-env=vulkan1.1 -O -o
-          "${AV2VK_FILL_SHADER}" "${CMAKE_SOURCE_DIR}/shaders/fill.comp"
-  DEPENDS "${CMAKE_SOURCE_DIR}/shaders/fill.comp"
-  COMMENT "Compiling Vulkan compute shader fill.comp to SPIR-V"
-  VERBATIM)
+foreach(_shader IN ITEMS fill satd)
+  add_custom_command(
+    OUTPUT "${AV2VK_SHADER_DIR}/${_shader}.comp.spv"
+    COMMAND "${Vulkan_GLSLC_EXECUTABLE}" --target-env=vulkan1.1 -O -o
+            "${AV2VK_SHADER_DIR}/${_shader}.comp.spv"
+            "${CMAKE_SOURCE_DIR}/shaders/${_shader}.comp"
+    DEPENDS "${CMAKE_SOURCE_DIR}/shaders/${_shader}.comp"
+    COMMENT "Compiling Vulkan compute shader ${_shader}.comp to SPIR-V"
+    VERBATIM)
+endforeach()
 
-add_custom_target(av2vk_shaders ALL DEPENDS "${AV2VK_FILL_SHADER}")
+add_custom_target(av2vk_shaders ALL DEPENDS "${AV2VK_FILL_SHADER}" "${AV2VK_SATD_SHADER}")
 
 add_library(av2vk_gpurt STATIC vk_runtime.cpp vk_loader.cpp vk_compute.cpp)
 add_dependencies(av2vk_gpurt av2vk_shaders)

@@ -11,6 +11,11 @@ add_executable(vk_compute_test vk_compute_test.cpp)
 target_link_libraries(vk_compute_test PRIVATE av2vk_gpurt)
 add_test(NAME vk_compute COMMAND vk_compute_test)
 
+add_executable(satd_gpu_test satd_gpu_test.cpp)
+target_link_libraries(satd_gpu_test PRIVATE av2vk_gpurt)
+target_include_directories(satd_gpu_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
+add_test(NAME satd_gpu COMMAND satd_gpu_test)
+
 # Generated AV2 specification tables: compile/use check.
 add_executable(spec_tables_test spec_tables_test.cpp)
 target_include_directories(spec_tables_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")

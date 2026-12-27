@@ -37,6 +37,12 @@ class VulkanCompute {
   // Returns false with last_error() set on any failure.
   bool FillInt32(int32_t base, std::vector<int32_t> *values);
 
+  // Dispatches the build-time SPIR-V shader shaders/satd.comp.spv over coeff
+  // and writes sum(abs(coeff[i])) to *result. coeff must be non-empty and
+  // *result must be non-null. Mirrors AVM v1.0.0 avm_satd_c. Returns false
+  // with last_error() set on any failure.
+  bool Satd(const std::vector<int32_t> &coeff, int32_t *result);
+
  private:
   struct Impl;
   Impl *impl_;

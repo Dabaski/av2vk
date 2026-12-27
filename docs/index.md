@@ -1,8 +1,8 @@
 # Documentation index
 
 Every project doc gets exactly one one-line description here, per `AGENTS.md`.
-At bootstrap this tree contains the root `README.md` (the front door) and two
-record documents; the other readable docs (`docs/development.md`,
+At bootstrap this tree contains the root `README.md` (the front door) and the
+record documents below; the other readable docs (`docs/development.md`,
 `docs/project_status.md`) and the remaining record docs are planned and do not
 exist yet.
 
@@ -11,3 +11,4 @@ exist yet.
 | [README.md](../README.md) | The front door: what av2vk is, where it stands today, and how to build and test it. |
 | [cuda_toolchain_compatibility_2026-12-27.md](cuda_toolchain_compatibility_2026-12-27.md) | Historical: evidence-based investigation of CUDA 12.9 vs CUDA 13.x, preceding the owner's 2026-12-27 decision to target Vulkan. It records what CUDA the project actually used (none), measured CUDA 12.9.41 runtime/driver probes on the RTX 3090, documented CUDA 13.x differences, and whether CUDA 13+ was a technical dependency or a chosen minimum toolchain. The current GPU API target is Vulkan compute (see `AGENTS.md` sections 1 and 9). |
 | [reference_tooling_2026-12-27.md](reference_tooling_2026-12-27.md) | Record for the spec-table code generator (`tools/codegen/av2_spec_tables.py`) and parity gap locator (`tools/parity_gap/parity_gap.py`): what they generate/inventory, how completeness and tamper detection are verified, and measured generation/scan speeds. |
+| [avm_satd_golden_2026-12-27.md](avm_satd_golden_2026-12-27.md) | First real AV2 primitive on Vulkan: `avm_satd_c` bit-exact parity, AVM-linked golden generator, 6 golden cases, RED/GREEN evidence and limits. |
