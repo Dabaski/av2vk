@@ -1,0 +1,47 @@
+// Vulkan compute execution (l2_gpurt) for the AV2 Vulkan encoder.
+// First compute slice: create a logical device and run the build-time-compiled
+// SPIR-V fill shader over an int32 buffer.
+#ifndef AV2VK_VK_COMPUTE_H_
+#define AV2VK_VK_COMPUTE_H_
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+#include "av2vk/vk_runtime.h"
+
+namespace av2vk {
+
+class VulkanCompute {
+ public:
+  VulkanCompute();
+  ~VulkanCompute();
+
+  VulkanCompute(const VulkanCompute &) = delete;
+  VulkanCompute &operator=(const VulkanCompute &) = delete;
+
+  // Creates a Vulkan instance, selects the first suitable compute device
+  // (preferring a discrete GPU), and creates a logical device and queue.
+  // Returns false with last_error() set when Vulkan is unavailable or fails.
+  bool Initialize();
+
+  bool is_initialized() const;
+
+  // Valid after Initialize() returns true.
+  const VulkanDeviceInfo &device() const;
+
+  const std::string &last_error() const;
+
+  // Dispatches the build-time SPIR-V shader shaders/fill.comp.spv over
+  // values->size() int32 elements. On success values[i] == base + i.
+  // Returns false with last_error() set on any failure.
+  bool FillInt32(int32_t base, std::vector<int32_t> *values);
+
+ private:
+  struct Impl;
+  Impl *impl_;
+};
+
+}  // namespace av2vk
+
+#endif  // AV2VK_VK_COMPUTE_H_

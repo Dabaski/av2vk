@@ -9,45 +9,10 @@
 #include <cstring>
 #include <vector>
 
-#ifdef _WIN32
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#include <windows.h>
-#else
-#include <dlfcn.h>
-#endif
+#include "vk_loader.h"
 
 namespace av2vk {
 namespace {
-
-void *LoadVulkanLoader() {
-#ifdef _WIN32
-  static HMODULE loader = nullptr;
-  if (loader == nullptr) {
-    loader = LoadLibraryA("vulkan-1.dll");
-  }
-  return static_cast<void *>(loader);
-#else
-  static void *loader = nullptr;
-  if (loader == nullptr) {
-    loader = dlopen("libvulkan.so.1", RTLD_NOW | RTLD_LOCAL);
-    if (loader == nullptr) {
-      loader = dlopen("libvulkan.so", RTLD_NOW | RTLD_LOCAL);
-    }
-  }
-  return loader;
-#endif
-}
-
-void *LoadSymbol(void *loader, const char *name) {
-#ifdef _WIN32
-  return reinterpret_cast<void *>(
-      GetProcAddress(static_cast<HMODULE>(loader), name));
-#else
-  return dlsym(loader, name);
-#endif
-}
 
 template <typename Fn>
 Fn ResolveInstanceProc(PFN_vkGetInstanceProcAddr get_proc, VkInstance instance,
@@ -58,22 +23,20 @@ Fn ResolveInstanceProc(PFN_vkGetInstanceProcAddr get_proc, VkInstance instance,
 }  // namespace
 
 bool IsVulkanLoaderAvailable() {
-  void *loader = LoadVulkanLoader();
-  if (loader == nullptr) {
+  if (internal::LoadVulkanLibrary() == nullptr) {
     return false;
   }
-  return LoadSymbol(loader, "vkGetInstanceProcAddr") != nullptr;
+  return internal::LoadVulkanSymbol("vkGetInstanceProcAddr") != nullptr;
 }
 
 std::vector<VulkanDeviceInfo> EnumerateVulkanComputeDevices() {
   std::vector<VulkanDeviceInfo> result;
-  void *loader = LoadVulkanLoader();
-  if (loader == nullptr) {
+  if (internal::LoadVulkanLibrary() == nullptr) {
     return result;
   }
   auto get_instance_proc_addr =
       reinterpret_cast<PFN_vkGetInstanceProcAddr>(
-          LoadSymbol(loader, "vkGetInstanceProcAddr"));
+          internal::LoadVulkanSymbol("vkGetInstanceProcAddr"));
   if (get_instance_proc_addr == nullptr) {
     return result;
   }

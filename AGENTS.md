@@ -12,11 +12,13 @@ and rewritten for AV2 / AVM v1.0.0 / Vulkan compute / RTX 30 series and newer.
 On 2026-12-27 the owner set the GPU target to **Vulkan**, superseding the
 earlier CUDA 13+ target.
 
-**Bootstrap state.** The reference material is captured. The project itself
-has no encoder source, no tests, no root build files and no GPU code yet.
-`docs/` so far holds only `docs/index.md` and the historical CUDA toolchain
-compatibility report. Anything described below as "planned" is a rule or a
-target for future work, NOT a claim that the file or tool exists.
+**Bootstrap state.** The reference material is captured. The project has a
+root CMake/CTest harness and a first Vulkan compute slice in `src/l2_gpurt`
+(dynamic loader, device enumeration, build-time SPIR-V shader, synchronous
+compute dispatch). There is no AV2 encoder pipeline yet. `docs/` so far holds
+only `docs/index.md` and the historical CUDA toolchain compatibility report.
+Anything described below as "planned" is a rule or a target for future work,
+NOT a claim that the file or tool exists.
 
 ## 1. Project identity and strategy - READ THIS BEFORE ANY WORK
 
@@ -381,19 +383,18 @@ trivial passing test".
 
 ### 6.1 This project's commands (current state)
 
-There is no root `CMakeLists.txt`, no test target and no build directory for
-the project yet, so there is no project build/test command to record. When the
-first project CMake/test harness lands, its exact commands replace this
-paragraph. The intended shape is:
+Measured working on 2026-12-27 with CMake 4.3.2 and Visual Studio 2022
+(17.14.33), Vulkan SDK 1.4.370.0:
 
 ```powershell
-cmake -S . -B build
+cmake -S . -B build -G "Visual Studio 17 2022" -A x64
 cmake --build build --config Release
-ctest --test-dir build -C Release
+ctest --test-dir build -C Release --output-on-failure
 ```
 
 Run the full suite before every commit. Run a single test by name only while
-iterating on one RED/GREEN step, then always re-run the full suite.
+iterating on one RED/GREEN step (`ctest --test-dir build -C Release -R
+vk_compute --output-on-failure`), then always re-run the full suite.
 
 ### 6.2 The reference-software build (upstream AVM v1.0.0; NOT YET VERIFIED HERE)
 
@@ -467,7 +468,7 @@ gate a commit. Everything else is an instrument.
 | `tools/refpin/Test-ReferenceLock.ps1` | Do the working-directory spec files and AVM checkout match `reference.lock.json`? | EXISTS, PASS on 2026-12-27; reference audit, not a build input |
 | `tools/refpin/Test-ReferenceLock.ps1 -SelfTest` | Does the pin verifier reject a tampered lock? | EXISTS, PASS on 2026-12-27 |
 | `tools/refpin/New-ReferenceLock.ps1` | Regenerates the pin (generator). | EXISTS; run only on a legitimate pin change |
-| CTest suite | Does the project suite pass? | Planned; no tests yet |
+| CTest suite | Does the project suite pass? | EXISTS; 3 tests on 2026-12-27, 3/3 passed (bootstrap, vk_device, vk_compute) |
 | project golden generator + expected diff | Is primitive/bitstream output byte-identical to the reference? | Planned; no `tools/golden_gen` yet |
 | `tools/bench/` benchmark harness | Frame and per-kernel timings, before/after | Planned; does not exist |
 | `tools/cite_check.ps1` | Are `file:line` doc citations still true? | Planned; does not exist |
@@ -486,9 +487,14 @@ not a substitute for re-running the check. Counts are in the units named.
 
 ### 7.1 Project
 
-- **Project encoder source**: none. 0 slices, 0 tests, 0 build targets.
-- **GPU code**: none. The project target is Vulkan compute; no Vulkan (or CUDA)
-  code exists yet (see 7.4).
+- **Project encoder source**: `src/l2_gpurt` only (Vulkan loader, compute
+  device enumeration, SPIR-V fill shader dispatch). No AV2 encoder layers yet;
+  the layer map in section 11.1 is still a plan.
+- **GPU code**: Vulkan compute bootstrap in place (`av2vk_gpurt` static
+  library and `shaders/fill.comp`). No CUDA code. The project target is
+  Vulkan compute (see 7.4).
+- **Tests**: 3 CTest tests on 2026-12-27 - `bootstrap`, `vk_device`,
+  `vk_compute`; 3/3 passed (0.61 s total).
 
 ### 7.2 AV2 specification snapshot
 
@@ -550,11 +556,13 @@ Measured with git and directory scans on `third_party/avm/`:
   Instance Version: 1.4.321`, `GPU0: apiVersion = 1.4.325`,
   `driverVersion = 591.86.0.0`, `driverInfo = 591.86`, `deviceType =
   PHYSICAL_DEVICE_TYPE_DISCRETE_GPU`, `deviceName = NVIDIA GeForce RTX 3090`.
-- Vulkan build tools: NOT installed. `VULKAN_SDK` is unset, no Vulkan SDK
-  directory exists under `C:\VulkanSDK` or `C:\Program Files\VulkanSDK`, and
-  `glslc`, `glslangValidator` and `dxc` are not on PATH. The first Vulkan
-  slice needs Vulkan headers and a SPIR-V shader compiler (Vulkan SDK or
-  equivalent).
+- Vulkan build tools: **Vulkan SDK 1.4.370.0 installed on 2026-12-27 at
+  `C:\VulkanSDK\1.4.370.0`** via winget (`KhronosGroup.VulkanSDK`): headers
+  `VK_HEADER_VERSION 370`, `glslc` (shaderc v2026.5-rc1, spirv-tools 2026.5),
+  `glslangValidator` 16.7.0, `Lib\vulkan-1.lib`, and the
+  `VK_LAYER_KHRONOS_validation` layer. Existing shell processes may not
+  inherit `VULKAN_SDK` or the SDK `Bin` PATH entry; `src/l2_gpurt/CMakeLists.txt`
+  falls back to the newest `C:/VulkanSDK/*` directory.
 - CMake 4.3.2, Git 2.53.0, Python 3.12.10, Node.js present, Ninja present.
 - Visual Studio Community 2022, version 17.14.33.
 - CUDA toolkits remain installed under
@@ -569,7 +577,7 @@ Measured with git and directory scans on `third_party/avm/`:
 
 ### 7.5 Gates
 
-- Test suite: does not exist yet.
+- Test suite: EXISTS, CMake + CTest, 3/3 passed on 2026-12-27.
 - Golden gate: does not exist yet.
 - Benchmark baseline: none recorded yet.
 
@@ -635,11 +643,10 @@ useless. Do not conflate them.
   Vulkan loader (`vulkan-1.dll` 1.4.321.0 measured) and the NVIDIA driver's
   Vulkan implementation are already present, so end users do not need the
   Vulkan SDK. Developers need Vulkan headers and a SPIR-V shader compiler
-  (Vulkan SDK or equivalent). As of 2026-12-27 `VULKAN_SDK` is unset, no
-  Vulkan SDK directory exists under `C:\VulkanSDK` or
-  `C:\Program Files\VulkanSDK`, and `glslc`, `glslangValidator` and `dxc` are
-  not on PATH. This is an environment gap to resolve before the first Vulkan
-  slice; do not silently substitute CUDA.
+  (Vulkan SDK or equivalent). Vulkan SDK 1.4.370.0 is installed at
+  `C:\VulkanSDK\1.4.370.0` (2026-12-27); `src/l2_gpurt/CMakeLists.txt` uses it
+  when `VULKAN_SDK` is not inherited by the shell. If no SDK or shader compiler
+  is found, the build must fail clearly; do not silently substitute CUDA.
 - **Correctness-green is not performance-acceptable.** A passing shader test
   only claims "produces correct output," never "is fast enough to ship." Do not
   mark a slice done on the strength of a passing correctness test if the task
@@ -715,13 +722,12 @@ useless. Do not conflate them.
 
 ## 11. Reference map and where the code lives
 
-### 11.1 Project source (planned; nothing exists yet)
+### 11.1 Project source (l2_gpurt bootstrap exists; other layers planned)
 
-There is no `src/` directory yet. The project will follow the sister project's
-layered layout. The table below is the PROPOSED starting plan carried over
-from the AV1 project and mapped to AVM concepts, not a description of existing
-code. The first slices will create it; when they do, `docs/layers.md` (planned)
-becomes the authoritative layer reference.
+`src/l2_gpurt` exists with the first Vulkan compute slice; the remaining layers
+are still the PROPOSED starting plan carried over from the AV1 project and
+mapped to AVM concepts, not a description of existing code. When `docs/layers.md`
+is created (planned) it becomes the authoritative layer reference.
 
 | Layer (planned) | Responsibility | AVM reference area |
 |---|---|---|

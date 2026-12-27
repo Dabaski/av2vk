@@ -1,0 +1,690 @@
+// Vulkan compute execution (l2_gpurt) for the AV2 Vulkan encoder.
+#include "av2vk/vk_compute.h"
+
+#include <vulkan/vulkan.h>
+
+#include <cstdint>
+#include <cstring>
+#include <fstream>
+#include <string>
+#include <vector>
+
+#include "vk_loader.h"
+
+#ifndef AV2VK_SHADER_DIR
+#define AV2VK_SHADER_DIR "."
+#endif
+
+namespace av2vk {
+namespace {
+
+struct PushConstants {
+  int32_t count;
+  int32_t base;
+};
+static_assert(sizeof(PushConstants) == 8, "push constants must be 8 bytes");
+
+template <typename Fn>
+Fn ResolveInstanceProc(PFN_vkGetInstanceProcAddr get_proc, VkInstance instance,
+                         const char *name) {
+  return reinterpret_cast<Fn>(get_proc(instance, name));
+}
+
+template <typename Fn>
+Fn ResolveDeviceProc(PFN_vkGetDeviceProcAddr get_proc, VkDevice device,
+                       const char *name) {
+  return reinterpret_cast<Fn>(get_proc(device, name));
+}
+
+}  // namespace
+
+struct VulkanCompute::Impl {
+  bool initialized = false;
+  std::string last_error;
+  VulkanDeviceInfo device_info;
+
+  PFN_vkGetInstanceProcAddr get_instance_proc_addr = nullptr;
+  PFN_vkGetDeviceProcAddr get_device_proc_addr = nullptr;
+  PFN_vkDestroyInstance destroy_instance = nullptr;
+  PFN_vkDestroyDevice destroy_device = nullptr;
+  PFN_vkGetDeviceQueue get_device_queue = nullptr;
+  PFN_vkCreateBuffer create_buffer = nullptr;
+  PFN_vkDestroyBuffer destroy_buffer = nullptr;
+  PFN_vkGetBufferMemoryRequirements get_buffer_memory_requirements = nullptr;
+  PFN_vkAllocateMemory allocate_memory = nullptr;
+  PFN_vkFreeMemory free_memory = nullptr;
+  PFN_vkBindBufferMemory bind_buffer_memory = nullptr;
+  PFN_vkMapMemory map_memory = nullptr;
+  PFN_vkUnmapMemory unmap_memory = nullptr;
+  PFN_vkCreateShaderModule create_shader_module = nullptr;
+  PFN_vkDestroyShaderModule destroy_shader_module = nullptr;
+  PFN_vkCreateDescriptorSetLayout create_descriptor_set_layout = nullptr;
+  PFN_vkDestroyDescriptorSetLayout destroy_descriptor_set_layout = nullptr;
+  PFN_vkCreatePipelineLayout create_pipeline_layout = nullptr;
+  PFN_vkDestroyPipelineLayout destroy_pipeline_layout = nullptr;
+  PFN_vkCreateComputePipelines create_compute_pipelines = nullptr;
+  PFN_vkDestroyPipeline destroy_pipeline = nullptr;
+  PFN_vkCreateDescriptorPool create_descriptor_pool = nullptr;
+  PFN_vkDestroyDescriptorPool destroy_descriptor_pool = nullptr;
+  PFN_vkAllocateDescriptorSets allocate_descriptor_sets = nullptr;
+  PFN_vkUpdateDescriptorSets update_descriptor_sets = nullptr;
+  PFN_vkCreateCommandPool create_command_pool = nullptr;
+  PFN_vkDestroyCommandPool destroy_command_pool = nullptr;
+  PFN_vkAllocateCommandBuffers allocate_command_buffers = nullptr;
+  PFN_vkFreeCommandBuffers free_command_buffers = nullptr;
+  PFN_vkBeginCommandBuffer begin_command_buffer = nullptr;
+  PFN_vkEndCommandBuffer end_command_buffer = nullptr;
+  PFN_vkCmdBindPipeline cmd_bind_pipeline = nullptr;
+  PFN_vkCmdBindDescriptorSets cmd_bind_descriptor_sets = nullptr;
+  PFN_vkCmdPushConstants cmd_push_constants = nullptr;
+  PFN_vkCmdDispatch cmd_dispatch = nullptr;
+  PFN_vkQueueSubmit queue_submit = nullptr;
+  PFN_vkQueueWaitIdle queue_wait_idle = nullptr;
+
+  VkInstance instance = VK_NULL_HANDLE;
+  VkPhysicalDevice physical_device = VK_NULL_HANDLE;
+  VkDevice device = VK_NULL_HANDLE;
+  VkQueue queue = VK_NULL_HANDLE;
+  uint32_t queue_family = 0;
+};
+
+VulkanCompute::VulkanCompute() : impl_(new Impl()) {}
+
+VulkanCompute::~VulkanCompute() {
+  if (impl_ != nullptr) {
+    if (impl_->device != VK_NULL_HANDLE && impl_->destroy_device != nullptr) {
+      impl_->destroy_device(impl_->device, nullptr);
+    }
+    if (impl_->instance != VK_NULL_HANDLE && impl_->destroy_instance != nullptr) {
+      impl_->destroy_instance(impl_->instance, nullptr);
+    }
+    delete impl_;
+    impl_ = nullptr;
+  }
+}
+
+bool VulkanCompute::Initialize() {
+  Impl &s = *impl_;
+  s.last_error.clear();
+  if (s.initialized) {
+    return true;
+  }
+
+  if (internal::LoadVulkanLibrary() == nullptr) {
+    s.last_error = "Vulkan loader not available";
+    return false;
+  }
+  auto get_proc = reinterpret_cast<PFN_vkGetInstanceProcAddr>(
+      internal::LoadVulkanSymbol("vkGetInstanceProcAddr"));
+  if (get_proc == nullptr) {
+    s.last_error = "vkGetInstanceProcAddr not found";
+    return false;
+  }
+  s.get_instance_proc_addr = get_proc;
+
+  auto create_instance = ResolveInstanceProc<PFN_vkCreateInstance>(
+      get_proc, VK_NULL_HANDLE, "vkCreateInstance");
+  if (create_instance == nullptr) {
+    s.last_error = "vkCreateInstance not found";
+    return false;
+  }
+
+  VkApplicationInfo app_info;
+  std::memset(&app_info, 0, sizeof(app_info));
+  app_info.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
+  app_info.pApplicationName = "av2vk";
+  app_info.applicationVersion = VK_MAKE_VERSION(0, 0, 1);
+  app_info.pEngineName = "av2vk";
+  app_info.engineVersion = VK_MAKE_VERSION(0, 0, 1);
+  app_info.apiVersion = VK_API_VERSION_1_1;
+
+  VkInstanceCreateInfo create_info;
+  std::memset(&create_info, 0, sizeof(create_info));
+  create_info.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
+  create_info.pApplicationInfo = &app_info;
+
+  VkResult vr = create_instance(&create_info, nullptr, &s.instance);
+  if (vr != VK_SUCCESS || s.instance == VK_NULL_HANDLE) {
+    s.instance = VK_NULL_HANDLE;
+    s.last_error = "vkCreateInstance failed, VkResult=" + std::to_string(vr);
+    return false;
+  }
+
+  s.destroy_instance = ResolveInstanceProc<PFN_vkDestroyInstance>(
+      get_proc, s.instance, "vkDestroyInstance");
+  auto enumerate_physical_devices =
+      ResolveInstanceProc<PFN_vkEnumeratePhysicalDevices>(
+          get_proc, s.instance, "vkEnumeratePhysicalDevices");
+  auto get_physical_device_properties =
+      ResolveInstanceProc<PFN_vkGetPhysicalDeviceProperties>(
+          get_proc, s.instance, "vkGetPhysicalDeviceProperties");
+  auto get_queue_family_properties =
+      ResolveInstanceProc<PFN_vkGetPhysicalDeviceQueueFamilyProperties>(
+          get_proc, s.instance, "vkGetPhysicalDeviceQueueFamilyProperties");
+  auto get_memory_properties =
+      ResolveInstanceProc<PFN_vkGetPhysicalDeviceMemoryProperties>(
+          get_proc, s.instance, "vkGetPhysicalDeviceMemoryProperties");
+  auto create_device = ResolveInstanceProc<PFN_vkCreateDevice>(
+      get_proc, s.instance, "vkCreateDevice");
+  s.get_device_proc_addr = ResolveInstanceProc<PFN_vkGetDeviceProcAddr>(
+      get_proc, s.instance, "vkGetDeviceProcAddr");
+
+  if (!s.destroy_instance || !enumerate_physical_devices ||
+      !get_physical_device_properties || !get_queue_family_properties ||
+      !get_memory_properties || !create_device || !s.get_device_proc_addr) {
+    s.last_error = "required Vulkan instance functions are missing";
+    s.destroy_instance(s.instance, nullptr);
+    s.instance = VK_NULL_HANDLE;
+    return false;
+  }
+
+  uint32_t device_count = 0;
+  vr = enumerate_physical_devices(s.instance, &device_count, nullptr);
+  if (vr != VK_SUCCESS || device_count == 0) {
+    s.last_error = "no Vulkan physical devices, VkResult=" + std::to_string(vr);
+    s.destroy_instance(s.instance, nullptr);
+    s.instance = VK_NULL_HANDLE;
+    return false;
+  }
+  std::vector<VkPhysicalDevice> physical_devices(device_count);
+  vr = enumerate_physical_devices(s.instance, &device_count,
+                                   physical_devices.data());
+  if (vr != VK_SUCCESS) {
+    s.last_error = "vkEnumeratePhysicalDevices failed, VkResult=" +
+                    std::to_string(vr);
+    s.destroy_instance(s.instance, nullptr);
+    s.instance = VK_NULL_HANDLE;
+    return false;
+  }
+
+  // Choose a discrete GPU with a compute queue and the most device-local
+  // memory; otherwise the first compute-capable device.
+  uint64_t best_score = 0;
+  bool found = false;
+  for (VkPhysicalDevice phys : physical_devices) {
+    VkPhysicalDeviceProperties props;
+    get_physical_device_properties(phys, &props);
+    uint32_t family_count = 0;
+    get_queue_family_properties(phys, &family_count, nullptr);
+    std::vector<VkQueueFamilyProperties> families(family_count);
+    if (family_count > 0) {
+      get_queue_family_properties(phys, &family_count, families.data());
+    }
+    uint32_t compute_family = UINT32_MAX;
+    for (uint32_t i = 0; i < family_count; ++i) {
+      if (families[i].queueCount > 0 &&
+          (families[i].queueFlags & VK_QUEUE_COMPUTE_BIT) != 0) {
+        compute_family = i;
+        break;
+      }
+    }
+    if (compute_family == UINT32_MAX) {
+      continue;
+    }
+    VkPhysicalDeviceMemoryProperties mem_props;
+    get_memory_properties(phys, &mem_props);
+    uint64_t device_local = 0;
+    for (uint32_t i = 0; i < mem_props.memoryHeapCount; ++i) {
+      if ((mem_props.memoryHeaps[i].flags &
+           VK_MEMORY_HEAP_DEVICE_LOCAL_BIT) != 0) {
+        device_local += static_cast<uint64_t>(mem_props.memoryHeaps[i].size);
+      }
+    }
+    bool discrete = props.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU;
+    uint64_t score = device_local + (discrete ? (1ull << 62) : 0);
+    if (!found || score > best_score) {
+      found = true;
+      best_score = score;
+      s.physical_device = phys;
+      s.queue_family = compute_family;
+      s.device_info.name = std::string(props.deviceName);
+      s.device_info.api_version = props.apiVersion;
+      s.device_info.driver_version = props.driverVersion;
+      s.device_info.vendor_id = props.vendorID;
+      s.device_info.device_id = props.deviceID;
+      s.device_info.discrete_gpu = discrete;
+      s.device_info.compute_queue_family = compute_family;
+      s.device_info.device_local_bytes = device_local;
+    }
+  }
+  if (!found) {
+    s.last_error = "no Vulkan compute-capable physical device";
+    s.destroy_instance(s.instance, nullptr);
+    s.instance = VK_NULL_HANDLE;
+    return false;
+  }
+
+  float priority = 1.0f;
+  VkDeviceQueueCreateInfo queue_info;
+  std::memset(&queue_info, 0, sizeof(queue_info));
+  queue_info.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
+  queue_info.queueFamilyIndex = s.queue_family;
+  queue_info.queueCount = 1;
+  queue_info.pQueuePriorities = &priority;
+
+  VkDeviceCreateInfo device_info;
+  std::memset(&device_info, 0, sizeof(device_info));
+  device_info.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
+  device_info.queueCreateInfoCount = 1;
+  device_info.pQueueCreateInfos = &queue_info;
+
+  vr = create_device(s.physical_device, &device_info, nullptr, &s.device);
+  if (vr != VK_SUCCESS || s.device == VK_NULL_HANDLE) {
+    s.device = VK_NULL_HANDLE;
+    s.last_error = "vkCreateDevice failed, VkResult=" + std::to_string(vr);
+    s.destroy_instance(s.instance, nullptr);
+    s.instance = VK_NULL_HANDLE;
+    return false;
+  }
+
+#define AV2VK_RESOLVE_DEVICE(member, name)                                  \
+  s.member = ResolveDeviceProc<decltype(s.member)>(                         \
+      s.get_device_proc_addr, s.device, name);                              \
+  if (s.member == nullptr) {                                               \
+    s.last_error = std::string("missing Vulkan device function: ") + name; \
+    s.destroy_device(s.device, nullptr);                                   \
+    s.device = VK_NULL_HANDLE;                                             \
+    s.destroy_instance(s.instance, nullptr);                               \
+    s.instance = VK_NULL_HANDLE;                                           \
+    return false;                                                           \
+  }
+  AV2VK_RESOLVE_DEVICE(destroy_device, "vkDestroyDevice")
+  AV2VK_RESOLVE_DEVICE(get_device_queue, "vkGetDeviceQueue")
+  AV2VK_RESOLVE_DEVICE(create_buffer, "vkCreateBuffer")
+  AV2VK_RESOLVE_DEVICE(destroy_buffer, "vkDestroyBuffer")
+  AV2VK_RESOLVE_DEVICE(get_buffer_memory_requirements,
+                        "vkGetBufferMemoryRequirements")
+  AV2VK_RESOLVE_DEVICE(allocate_memory, "vkAllocateMemory")
+  AV2VK_RESOLVE_DEVICE(free_memory, "vkFreeMemory")
+  AV2VK_RESOLVE_DEVICE(bind_buffer_memory, "vkBindBufferMemory")
+  AV2VK_RESOLVE_DEVICE(map_memory, "vkMapMemory")
+  AV2VK_RESOLVE_DEVICE(unmap_memory, "vkUnmapMemory")
+  AV2VK_RESOLVE_DEVICE(create_shader_module, "vkCreateShaderModule")
+  AV2VK_RESOLVE_DEVICE(destroy_shader_module, "vkDestroyShaderModule")
+  AV2VK_RESOLVE_DEVICE(create_descriptor_set_layout,
+                        "vkCreateDescriptorSetLayout")
+  AV2VK_RESOLVE_DEVICE(destroy_descriptor_set_layout,
+                        "vkDestroyDescriptorSetLayout")
+  AV2VK_RESOLVE_DEVICE(create_pipeline_layout, "vkCreatePipelineLayout")
+  AV2VK_RESOLVE_DEVICE(destroy_pipeline_layout, "vkDestroyPipelineLayout")
+  AV2VK_RESOLVE_DEVICE(create_compute_pipelines,
+                        "vkCreateComputePipelines")
+  AV2VK_RESOLVE_DEVICE(destroy_pipeline, "vkDestroyPipeline")
+  AV2VK_RESOLVE_DEVICE(create_descriptor_pool, "vkCreateDescriptorPool")
+  AV2VK_RESOLVE_DEVICE(destroy_descriptor_pool, "vkDestroyDescriptorPool")
+  AV2VK_RESOLVE_DEVICE(allocate_descriptor_sets,
+                        "vkAllocateDescriptorSets")
+  AV2VK_RESOLVE_DEVICE(update_descriptor_sets, "vkUpdateDescriptorSets")
+  AV2VK_RESOLVE_DEVICE(create_command_pool, "vkCreateCommandPool")
+  AV2VK_RESOLVE_DEVICE(destroy_command_pool, "vkDestroyCommandPool")
+  AV2VK_RESOLVE_DEVICE(allocate_command_buffers,
+                        "vkAllocateCommandBuffers")
+  AV2VK_RESOLVE_DEVICE(free_command_buffers, "vkFreeCommandBuffers")
+  AV2VK_RESOLVE_DEVICE(begin_command_buffer, "vkBeginCommandBuffer")
+  AV2VK_RESOLVE_DEVICE(end_command_buffer, "vkEndCommandBuffer")
+  AV2VK_RESOLVE_DEVICE(cmd_bind_pipeline, "vkCmdBindPipeline")
+  AV2VK_RESOLVE_DEVICE(cmd_bind_descriptor_sets,
+                        "vkCmdBindDescriptorSets")
+  AV2VK_RESOLVE_DEVICE(cmd_push_constants, "vkCmdPushConstants")
+  AV2VK_RESOLVE_DEVICE(cmd_dispatch, "vkCmdDispatch")
+  AV2VK_RESOLVE_DEVICE(queue_submit, "vkQueueSubmit")
+  AV2VK_RESOLVE_DEVICE(queue_wait_idle, "vkQueueWaitIdle")
+#undef AV2VK_RESOLVE_DEVICE
+
+  s.get_device_queue(s.device, s.queue_family, 0, &s.queue);
+  s.initialized = true;
+  return true;
+}
+
+bool VulkanCompute::is_initialized() const { return impl_->initialized; }
+
+const VulkanDeviceInfo &VulkanCompute::device() const {
+  return impl_->device_info;
+}
+
+const std::string &VulkanCompute::last_error() const {
+  return impl_->last_error;
+}
+
+bool VulkanCompute::FillInt32(int32_t base, std::vector<int32_t> *values) {
+  Impl &s = *impl_;
+  if (!s.initialized) {
+    s.last_error = "VulkanCompute is not initialized";
+    return false;
+  }
+  if (values == nullptr) {
+    s.last_error = "values is null";
+    return false;
+  }
+  if (values->empty()) {
+    return true;
+  }
+
+  const std::string shader_path =
+      std::string(AV2VK_SHADER_DIR) + "/fill.comp.spv";
+  std::vector<uint32_t> words;
+  {
+    std::ifstream in(shader_path, std::ios::binary | std::ios::ate);
+    if (!in) {
+      s.last_error = "cannot open SPIR-V shader: " + shader_path;
+      return false;
+    }
+    const std::streamsize bytes = in.tellg();
+    if (bytes <= 0 || (bytes % 4) != 0) {
+      s.last_error = "invalid SPIR-V shader size: " + std::to_string(bytes);
+      return false;
+    }
+    words.resize(static_cast<size_t>(bytes) / sizeof(uint32_t));
+    in.seekg(0, std::ios::beg);
+    if (!in.read(reinterpret_cast<char *>(words.data()), bytes)) {
+      s.last_error = "failed reading SPIR-V shader: " + shader_path;
+      return false;
+    }
+  }
+
+  VkShaderModule shader_module = VK_NULL_HANDLE;
+  VkDescriptorSetLayout set_layout = VK_NULL_HANDLE;
+  VkPipelineLayout pipeline_layout = VK_NULL_HANDLE;
+  VkPipeline pipeline = VK_NULL_HANDLE;
+  VkDescriptorPool descriptor_pool = VK_NULL_HANDLE;
+  VkDescriptorSet descriptor_set = VK_NULL_HANDLE;
+  VkBuffer buffer = VK_NULL_HANDLE;
+  VkDeviceMemory memory = VK_NULL_HANDLE;
+  VkCommandPool command_pool = VK_NULL_HANDLE;
+  VkCommandBuffer command_buffer = VK_NULL_HANDLE;
+
+  auto cleanup = [&]() {
+    if (descriptor_pool != VK_NULL_HANDLE) {
+      s.destroy_descriptor_pool(s.device, descriptor_pool, nullptr);
+    }
+    if (command_pool != VK_NULL_HANDLE) {
+      s.destroy_command_pool(s.device, command_pool, nullptr);
+    }
+    if (pipeline != VK_NULL_HANDLE) {
+      s.destroy_pipeline(s.device, pipeline, nullptr);
+    }
+    if (pipeline_layout != VK_NULL_HANDLE) {
+      s.destroy_pipeline_layout(s.device, pipeline_layout, nullptr);
+    }
+    if (set_layout != VK_NULL_HANDLE) {
+      s.destroy_descriptor_set_layout(s.device, set_layout, nullptr);
+    }
+    if (shader_module != VK_NULL_HANDLE) {
+      s.destroy_shader_module(s.device, shader_module, nullptr);
+    }
+    if (buffer != VK_NULL_HANDLE) {
+      s.destroy_buffer(s.device, buffer, nullptr);
+    }
+    if (memory != VK_NULL_HANDLE) {
+      s.free_memory(s.device, memory, nullptr);
+    }
+  };
+  auto fail = [&](const char *what, VkResult vr) {
+    s.last_error = std::string(what) + " failed, VkResult=" + std::to_string(vr);
+    cleanup();
+    return false;
+  };
+
+  VkShaderModuleCreateInfo shader_info;
+  std::memset(&shader_info, 0, sizeof(shader_info));
+  shader_info.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
+  shader_info.codeSize = words.size() * sizeof(uint32_t);
+  shader_info.pCode = words.data();
+  VkResult vr = s.create_shader_module(s.device, &shader_info, nullptr,
+                                        &shader_module);
+  if (vr != VK_SUCCESS) {
+    return fail("vkCreateShaderModule", vr);
+  }
+
+  VkDescriptorSetLayoutBinding binding;
+  std::memset(&binding, 0, sizeof(binding));
+  binding.binding = 0;
+  binding.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+  binding.descriptorCount = 1;
+  binding.stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
+
+  VkDescriptorSetLayoutCreateInfo set_layout_info;
+  std::memset(&set_layout_info, 0, sizeof(set_layout_info));
+  set_layout_info.sType =
+      VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
+  set_layout_info.bindingCount = 1;
+  set_layout_info.pBindings = &binding;
+  vr = s.create_descriptor_set_layout(s.device, &set_layout_info, nullptr,
+                                       &set_layout);
+  if (vr != VK_SUCCESS) {
+    return fail("vkCreateDescriptorSetLayout", vr);
+  }
+
+  VkPushConstantRange push_range;
+  push_range.stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
+  push_range.offset = 0;
+  push_range.size = sizeof(PushConstants);
+
+  VkPipelineLayoutCreateInfo pipeline_layout_info;
+  std::memset(&pipeline_layout_info, 0, sizeof(pipeline_layout_info));
+  pipeline_layout_info.sType =
+      VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
+  pipeline_layout_info.setLayoutCount = 1;
+  pipeline_layout_info.pSetLayouts = &set_layout;
+  pipeline_layout_info.pushConstantRangeCount = 1;
+  pipeline_layout_info.pPushConstantRanges = &push_range;
+  vr = s.create_pipeline_layout(s.device, &pipeline_layout_info, nullptr,
+                                 &pipeline_layout);
+  if (vr != VK_SUCCESS) {
+    return fail("vkCreatePipelineLayout", vr);
+  }
+
+  VkComputePipelineCreateInfo pipeline_info;
+  std::memset(&pipeline_info, 0, sizeof(pipeline_info));
+  pipeline_info.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
+  pipeline_info.stage.sType =
+      VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+  pipeline_info.stage.stage = VK_SHADER_STAGE_COMPUTE_BIT;
+  pipeline_info.stage.module = shader_module;
+  pipeline_info.stage.pName = "main";
+  pipeline_info.layout = pipeline_layout;
+  vr = s.create_compute_pipelines(s.device, VK_NULL_HANDLE, 1,
+                                   &pipeline_info, nullptr, &pipeline);
+  if (vr != VK_SUCCESS) {
+    return fail("vkCreateComputePipelines", vr);
+  }
+
+  // Storage buffer, host-visible and coherent for the first synchronous slice.
+  VkBufferCreateInfo buffer_info;
+  std::memset(&buffer_info, 0, sizeof(buffer_info));
+  buffer_info.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
+  buffer_info.size = values->size() * sizeof(int32_t);
+  buffer_info.usage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
+  buffer_info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+  vr = s.create_buffer(s.device, &buffer_info, nullptr, &buffer);
+  if (vr != VK_SUCCESS) {
+    return fail("vkCreateBuffer", vr);
+  }
+
+  VkMemoryRequirements requirements;
+  s.get_buffer_memory_requirements(s.device, buffer, &requirements);
+
+  VkPhysicalDeviceMemoryProperties mem_props = {};
+  auto get_mem_props = ResolveInstanceProc<PFN_vkGetPhysicalDeviceMemoryProperties>(
+      s.get_instance_proc_addr, s.instance, "vkGetPhysicalDeviceMemoryProperties");
+  if (get_mem_props == nullptr) {
+    s.last_error = "missing vkGetPhysicalDeviceMemoryProperties";
+    cleanup();
+    return false;
+  }
+  get_mem_props(s.physical_device, &mem_props);
+
+  uint32_t fallback_type = UINT32_MAX;
+  uint32_t cached_type = UINT32_MAX;
+  for (uint32_t i = 0; i < mem_props.memoryTypeCount; ++i) {
+    if ((requirements.memoryTypeBits & (1u << i)) == 0) {
+      continue;
+    }
+    const VkMemoryPropertyFlags flags = mem_props.memoryTypes[i].propertyFlags;
+    if ((flags & (VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT |
+                   VK_MEMORY_PROPERTY_HOST_COHERENT_BIT)) !=
+        (VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT |
+         VK_MEMORY_PROPERTY_HOST_COHERENT_BIT)) {
+      continue;
+    }
+    if ((flags & VK_MEMORY_PROPERTY_HOST_CACHED_BIT) != 0) {
+      cached_type = i;
+      break;
+    }
+    if (fallback_type == UINT32_MAX) {
+      fallback_type = i;
+    }
+  }
+  const uint32_t memory_type =
+      cached_type != UINT32_MAX ? cached_type : fallback_type;
+  if (memory_type == UINT32_MAX) {
+    s.last_error = "no host-visible coherent memory type for storage buffer";
+    cleanup();
+    return false;
+  }
+
+  VkMemoryAllocateInfo alloc_info;
+  std::memset(&alloc_info, 0, sizeof(alloc_info));
+  alloc_info.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
+  alloc_info.allocationSize = requirements.size;
+  alloc_info.memoryTypeIndex = memory_type;
+  vr = s.allocate_memory(s.device, &alloc_info, nullptr, &memory);
+  if (vr != VK_SUCCESS) {
+    return fail("vkAllocateMemory", vr);
+  }
+  vr = s.bind_buffer_memory(s.device, buffer, memory, 0);
+  if (vr != VK_SUCCESS) {
+    return fail("vkBindBufferMemory", vr);
+  }
+
+  void *mapped = nullptr;
+  vr = s.map_memory(s.device, memory, 0, values->size() * sizeof(int32_t), 0,
+                     &mapped);
+  if (vr != VK_SUCCESS) {
+    return fail("vkMapMemory (host write)", vr);
+  }
+  std::memcpy(mapped, values->data(), values->size() * sizeof(int32_t));
+  s.unmap_memory(s.device, memory);
+
+  VkDescriptorPoolSize pool_size;
+  pool_size.type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+  pool_size.descriptorCount = 1;
+  VkDescriptorPoolCreateInfo pool_info;
+  std::memset(&pool_info, 0, sizeof(pool_info));
+  pool_info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
+  pool_info.maxSets = 1;
+  pool_info.poolSizeCount = 1;
+  pool_info.pPoolSizes = &pool_size;
+  vr = s.create_descriptor_pool(s.device, &pool_info, nullptr,
+                                 &descriptor_pool);
+  if (vr != VK_SUCCESS) {
+    return fail("vkCreateDescriptorPool", vr);
+  }
+
+  VkDescriptorSetAllocateInfo set_alloc_info;
+  std::memset(&set_alloc_info, 0, sizeof(set_alloc_info));
+  set_alloc_info.sType =
+      VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
+  set_alloc_info.descriptorPool = descriptor_pool;
+  set_alloc_info.descriptorSetCount = 1;
+  set_alloc_info.pSetLayouts = &set_layout;
+  vr = s.allocate_descriptor_sets(s.device, &set_alloc_info,
+                                   &descriptor_set);
+  if (vr != VK_SUCCESS) {
+    return fail("vkAllocateDescriptorSets", vr);
+  }
+
+  VkDescriptorBufferInfo descriptor_buffer_info;
+  descriptor_buffer_info.buffer = buffer;
+  descriptor_buffer_info.offset = 0;
+  descriptor_buffer_info.range = VK_WHOLE_SIZE;
+  VkWriteDescriptorSet write;
+  std::memset(&write, 0, sizeof(write));
+  write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+  write.dstSet = descriptor_set;
+  write.dstBinding = 0;
+  write.descriptorCount = 1;
+  write.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+  write.pBufferInfo = &descriptor_buffer_info;
+  s.update_descriptor_sets(s.device, 1, &write, 0, nullptr);
+
+  VkCommandPoolCreateInfo cmd_pool_info;
+  std::memset(&cmd_pool_info, 0, sizeof(cmd_pool_info));
+  cmd_pool_info.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
+  cmd_pool_info.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
+  cmd_pool_info.queueFamilyIndex = s.queue_family;
+  vr = s.create_command_pool(s.device, &cmd_pool_info, nullptr,
+                              &command_pool);
+  if (vr != VK_SUCCESS) {
+    return fail("vkCreateCommandPool", vr);
+  }
+
+  VkCommandBufferAllocateInfo cmd_alloc_info;
+  std::memset(&cmd_alloc_info, 0, sizeof(cmd_alloc_info));
+  cmd_alloc_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
+  cmd_alloc_info.commandPool = command_pool;
+  cmd_alloc_info.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
+  cmd_alloc_info.commandBufferCount = 1;
+  vr = s.allocate_command_buffers(s.device, &cmd_alloc_info,
+                                   &command_buffer);
+  if (vr != VK_SUCCESS) {
+    return fail("vkAllocateCommandBuffers", vr);
+  }
+
+  VkCommandBufferBeginInfo begin_info;
+  std::memset(&begin_info, 0, sizeof(begin_info));
+  begin_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+  begin_info.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+  vr = s.begin_command_buffer(command_buffer, &begin_info);
+  if (vr != VK_SUCCESS) {
+    return fail("vkBeginCommandBuffer", vr);
+  }
+
+  s.cmd_bind_pipeline(command_buffer, VK_PIPELINE_BIND_POINT_COMPUTE,
+                       pipeline);
+  s.cmd_bind_descriptor_sets(command_buffer,
+                               VK_PIPELINE_BIND_POINT_COMPUTE,
+                               pipeline_layout, 0, 1, &descriptor_set, 0,
+                               nullptr);
+  PushConstants pc;
+  pc.count = static_cast<int32_t>(values->size());
+  pc.base = base;
+  s.cmd_push_constants(command_buffer, pipeline_layout,
+                        VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(pc), &pc);
+  const uint32_t groups =
+      static_cast<uint32_t>((values->size() + 63) / 64);
+  s.cmd_dispatch(command_buffer, groups, 1, 1);
+
+  vr = s.end_command_buffer(command_buffer);
+  if (vr != VK_SUCCESS) {
+    return fail("vkEndCommandBuffer", vr);
+  }
+
+  VkSubmitInfo submit_info;
+  std::memset(&submit_info, 0, sizeof(submit_info));
+  submit_info.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+  submit_info.commandBufferCount = 1;
+  submit_info.pCommandBuffers = &command_buffer;
+  vr = s.queue_submit(s.queue, 1, &submit_info, VK_NULL_HANDLE);
+  if (vr != VK_SUCCESS) {
+    return fail("vkQueueSubmit", vr);
+  }
+  vr = s.queue_wait_idle(s.queue);
+  if (vr != VK_SUCCESS) {
+    return fail("vkQueueWaitIdle", vr);
+  }
+
+  mapped = nullptr;
+  vr = s.map_memory(s.device, memory, 0, values->size() * sizeof(int32_t), 0,
+                     &mapped);
+  if (vr != VK_SUCCESS) {
+    return fail("vkMapMemory (host read)", vr);
+  }
+  std::memcpy(values->data(), mapped, values->size() * sizeof(int32_t));
+  s.unmap_memory(s.device, memory);
+
+  cleanup();
+  return true;
+}
+
+}  // namespace av2vk
