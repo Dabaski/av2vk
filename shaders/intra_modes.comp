@@ -1,0 +1,123 @@
+#version 450
+// AV2 additional intra predictors, 1:1 with AVM v1.0.0 avm_dsp/intrapred.c:
+//   mode 0: highbd_paeth_predictor    (:262)
+//   mode 1: highbd_smooth_predictor   (:283)
+//   mode 2: highbd_smooth_v_predictor (:318)
+//   mode 3: highbd_smooth_h_predictor (:350)
+// Edge layout:
+//   above[0]=top-left, above[1..width]=above pixels, above[width+1]=top-right
+//   left[0]=top-left, left[1..height]=left pixels, left[height+1]=bottom-left
+// blk_size_log2[65] is from avm_dsp/intrapred.c:277.
+layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
+
+layout(set = 0, binding = 0) readonly buffer Above { uint above[]; };
+layout(set = 0, binding = 1) readonly buffer Left { uint left[]; };
+layout(set = 0, binding = 2) buffer Dst { uint dst[]; };
+
+layout(push_constant) uniform Params {
+  int width;
+  int height;
+  int mode;
+  int dst_stride;
+} p;
+
+const int blk_size_log2[65] = int[65](
+  0, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4,
+  4, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5,
+  5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 6, 6);
+
+int to_i16(int v) {
+  int u = v & 0xFFFF;
+  return ((u & 0x8000) != 0) ? (u - 0x10000) : u;
+}
+
+int divide_round(int value, int bits) {
+  return (value + (1 << (bits - 1))) >> bits;
+}
+
+int paeth_single(int left_v, int top_v, int top_left) {
+  const int base = top_v + left_v - top_left;
+  const int p_left = abs(base - left_v);
+  const int p_top = abs(base - top_v);
+  const int p_top_left = abs(base - top_left);
+  if (p_left <= p_top && p_left <= p_top_left) {
+    return left_v;
+  } else if (p_top <= p_top_left) {
+    return top_v;
+  }
+  return top_left;
+}
+
+void main() {
+  const int w = p.width;
+  const int h = p.height;
+  const int stride = p.dst_stride;
+  const int blend_max_log2 = blk_size_log2[32];
+
+  if (p.mode == 0) {
+    // Paeth
+    const int tl = int(above[0]);
+    for (int r = 0; r < h; ++r) {
+      const int l = int(left[1 + r]);
+      for (int c = 0; c < w; ++c) {
+        dst[r * stride + c] = uint(paeth_single(l, int(above[1 + c]), tl));
+      }
+    }
+  } else if (p.mode == 1) {
+    // Smooth
+    const int bl = int(left[h + 1]);
+    const int tr = int(above[w + 1]);
+    const int scale = ((blk_size_log2[h] - 2 + blk_size_log2[w] - 2) + 2) >> 2;
+    for (int r = 0; r < h; ++r) {
+      const int s_top =
+          32 >> min(blk_size_log2[64], (r << 1) >> scale);
+      const int l = int(left[1 + r]);
+      for (int c = 0; c < w; ++c) {
+        const int s_left =
+            32 >> min(blk_size_log2[64], (c << 1) >> scale);
+        const int top = int(above[1 + c]);
+        int predv = bl + divide_round((to_i16(top) - to_i16(bl)) * (h - 1 - r),
+                                       blk_size_log2[h]);
+        int predh = tr + divide_round((to_i16(l) - to_i16(tr)) * (w - 1 - c),
+                                       blk_size_log2[w]);
+        predv = predv + divide_round((to_i16(top) - to_i16(predv)) * s_top,
+                                      blend_max_log2 + 1);
+        predh = predh + divide_round((to_i16(l) - to_i16(predh)) * s_left,
+                                      blend_max_log2 + 1);
+        dst[r * stride + c] = uint(divide_round(predv + predh, 1));
+      }
+    }
+  } else if (p.mode == 2) {
+    // Smooth-V
+    const int bl = int(left[h + 1]);
+    const int scale = ((blk_size_log2[h] - 2 + blk_size_log2[w] - 2) + 2) >> 2;
+    for (int r = 0; r < h; ++r) {
+      const int s_top =
+          32 >> min(blk_size_log2[64], (r << 1) >> scale);
+      for (int c = 0; c < w; ++c) {
+        const int top = int(above[1 + c]);
+        int predv = bl + divide_round((to_i16(top) - to_i16(bl)) * (h - 1 - r),
+                                       blk_size_log2[h]);
+        dst[r * stride + c] =
+            uint(predv + divide_round((to_i16(top) - to_i16(predv)) * s_top,
+                                       blend_max_log2 + 1));
+      }
+    }
+  } else {
+    // Smooth-H
+    const int tr = int(above[w + 1]);
+    const int scale = ((blk_size_log2[h] - 2 + blk_size_log2[w] - 2) + 2) >> 2;
+    for (int r = 0; r < h; ++r) {
+      const int l = int(left[1 + r]);
+      for (int c = 0; c < w; ++c) {
+        const int s_left =
+            32 >> min(blk_size_log2[64], (c << 1) >> scale);
+        int predh = tr + divide_round((to_i16(l) - to_i16(tr)) * (w - 1 - c),
+                                       blk_size_log2[w]);
+        dst[r * stride + c] =
+            uint(predh + divide_round((to_i16(l) - to_i16(predh)) * s_left,
+                                       blend_max_log2 + 1));
+      }
+    }
+  }
+}

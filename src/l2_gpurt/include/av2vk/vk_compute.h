@@ -13,6 +13,14 @@
 
 namespace av2vk {
 
+// Intra prediction modes implemented by HighbdIntraPredictor.
+enum class IntraPredictorMode : int32_t {
+  kPaeth = 0,    // avm_highbd_paeth_predictor_<W>x<H>_c
+  kSmooth = 1,   // avm_highbd_smooth_predictor_<W>x<H>_c
+  kSmoothV = 2,  // avm_highbd_smooth_v_predictor_<W>x<H>_c
+  kSmoothH = 3,  // avm_highbd_smooth_h_predictor_<W>x<H>_c
+};
+
 class VulkanCompute {
  public:
   VulkanCompute();
@@ -69,6 +77,24 @@ class VulkanCompute {
   // false with last_error() set on failure.
   bool HighbdIwht4x4(const std::vector<int32_t> &input, int eob, int bit_depth,
                       int dst_stride, std::vector<uint16_t> *dest);
+
+  // Dispatches the build-time SPIR-V shader shaders/intra_modes.comp.spv.
+  // above_ext layout (at least width + 2 samples):
+  //   above_ext[0] = top-left (above[-1]),
+  //   above_ext[1..width] = above[0..width-1],
+  //   above_ext[width+1] = top-right (above[width], used by Smooth/Smooth-H).
+  // left_ext layout (at least height + 2 samples):
+  //   left_ext[0] = top-left (left[-1]),
+  //   left_ext[1..height] = left[0..height-1],
+  //   left_ext[height+1] = bottom-left (left[height], used by Smooth/Smooth-V).
+  // dst holds height * dst_stride samples; active width x height
+  // pixels are overwritten, padding is preserved. Mirrors AVM v1.0.0
+  // avm_dsp/intrapred.c highbd Paeth/Smooth/Smooth-V/Smooth-H predictors.
+  bool HighbdIntraPredictor(IntraPredictorMode mode,
+                              const std::vector<uint16_t> &above_ext,
+                              const std::vector<uint16_t> &left_ext, int width,
+                              int height, int dst_stride,
+                              std::vector<uint16_t> *dst);
 
   // Dispatches the build-time SPIR-V shader shaders/quantize.comp.spv.
   // Mirrors AVM v1.0.0 avm_highbd_quantize_b_c (avm_dsp/quantize.c:204) with

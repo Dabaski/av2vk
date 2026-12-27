@@ -31,6 +31,11 @@ target_link_libraries(dc_pred_gpu_test PRIVATE av2vk_gpurt)
 target_include_directories(dc_pred_gpu_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
 add_test(NAME dc_pred_gpu COMMAND dc_pred_gpu_test)
 
+add_executable(intra_modes_gpu_test intra_modes_gpu_test.cpp)
+target_link_libraries(intra_modes_gpu_test PRIVATE av2vk_gpurt)
+target_include_directories(intra_modes_gpu_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
+add_test(NAME intra_modes_gpu COMMAND intra_modes_gpu_test)
+
 add_executable(block_encode_gpu_test block_encode_gpu_test.cpp)
 target_link_libraries(block_encode_gpu_test PRIVATE av2vk_pipeline)
 target_include_directories(block_encode_gpu_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")

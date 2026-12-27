@@ -68,6 +68,11 @@ What exists as of 2026-12-27:
   for all 25 exported sizes at bit depths 8, 10 and 12 (75 golden cases), including
   the unclipped square path and the reciprocal-LUT clipped rectangular path.
   Golden generator: `tools/golden_gen/avm_dc_pred_golden.cpp`.
+- Additional AV2 intra predictors on Vulkan: `VulkanCompute::HighbdIntraPredictor`
+  (`shaders/intra_modes.comp`) implements Paeth, Smooth, Smooth-V and Smooth-H
+  for all 25 AVM sizes. All 100 AVM golden cases match bit-exactly, including
+  top-left/top-right/bottom-left edge samples and destination padding.
+  Golden generator: `tools/golden_gen/avm_intra_modes_golden.cpp`.
 - First AV2 quantization primitive on Vulkan: `VulkanCompute::HighbdQuantizeB`
   (`shaders/quantize.comp`) matches pinned AVM v1.0.0 `avm_highbd_quantize_b_c`
   bit-exactly for qcoeff, dqcoeff and eob on 5 golden cases (16-1024 coefficients,
@@ -90,8 +95,8 @@ docs.
 
 Measured on 2026-12-27:
 
-- **Tests:** 36 CTest tests (`bootstrap`, `vk_device`, `vk_compute`, `satd_gpu`,
-  `sad_gpu`, `fdct4x4_gpu`, `dc_pred_gpu`, `quantize_gpu`, `iwht4x4_gpu`, `block_encode_gpu`, `entropy_writer`, `bit_writer`,
+- **Tests:** 39 CTest tests (`bootstrap`, `vk_device`, `vk_compute`, `satd_gpu`,
+  `sad_gpu`, `fdct4x4_gpu`, `dc_pred_gpu`, `intra_modes_gpu`, `quantize_gpu`, `iwht4x4_gpu`, `block_encode_gpu`, `entropy_writer`, `bit_writer`,
   `bitstream_container`,
   `spec_tables_compile`, `codegen_spec_tables_verify`,
   `codegen_spec_tables_selftest`, `parity_gap_selftest`, `parity_gap_scan`,
@@ -103,8 +108,9 @@ Measured on 2026-12-27:
   `avm_bitwriter_golden_verify`, `avm_bitwriter_golden_selftest`,
   `avm_quantize_golden_verify`, `avm_quantize_golden_selftest`,
   `avm_iwht4x4_golden_verify`, `avm_iwht4x4_golden_selftest`,
-  `avm_block_encode_golden_verify`, `avm_block_encode_golden_selftest`),
-  36/36 passed in 12.95 s.
+  `avm_block_encode_golden_verify`, `avm_block_encode_golden_selftest`,
+  `avm_intra_modes_golden_verify`, `avm_intra_modes_golden_selftest`),
+  39/39 passed in 13.56 s.
 - **First AV2 primitive parity:** all 6 AVM golden SATD cases matched bit-exactly
   on the RTX 3090 (`len16_ramp` 64, `len64_lcg` 990311, `len256_lcg`
   4293562, `len1024_lcg` 16361516, `len64_extreme` 2088960, `len16_zeros` 0).
@@ -123,6 +129,9 @@ Measured on 2026-12-27:
 - **DC predictor parity:** all 75 AVM golden cases matched bit-exactly, e.g.
   `dc_64x4_bd8` expected/got 255, `dc_64x4_bd10` 1023, `dc_64x4_bd12` 2040;
   padding sentinel `0xBEEF` was preserved in every case.
+- **Intra modes parity:** all 100 AVM golden cases (Paeth, Smooth, Smooth-V,
+  Smooth-H x 25 sizes) matched bit-exactly, e.g. `paeth_64x4` expected/got 171,
+  `smooth_v_64x4` 3289, `smooth_h_64x4` 180.
 - **Quantization parity:** all 5 AVM golden cases matched bit-exactly for qcoeff,
   dqcoeff and eob, e.g. `n16_log0_rand` eob 16, `n1024_log2_perm` eob 1024 with
   q[0]=204642 and dq[0]=1637136.
@@ -142,7 +151,7 @@ Measured on 2026-12-27:
   verify median 698.27 ms over 5 iterations.
 - **Parity gap:** 268 AVM files, 3,377 function definitions / 3,363 unique
   names; 0 matched; 3,363 unmatched unique names at baseline; `selftest` PASS;
-  median scan 5,730.13 ms over 3 iterations.
+  median scan 5,805.42 ms over 3 iterations.
 - **Reference pin:** `tools/refpin/Test-ReferenceLock.ps1` reported
   `RESULT PASS` (AVM v1.0.0 commit `966a7d7cd6fcf60360caf5dc413b2aeeb65e144d`,
   250 spec files, 14,922,187 bytes). Its `-SelfTest` also passed.
@@ -208,8 +217,8 @@ cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
 ```
 
-The last command measured `100% tests passed, 0 tests failed out of 36`
-(12.95 s) on 2026-12-27.
+The last command measured `100% tests passed, 0 tests failed out of 39`
+(13.56 s) on 2026-12-27.
 
 ## Repository layout
 
@@ -223,11 +232,11 @@ The last command measured `100% tests passed, 0 tests failed out of 36`
 | `src/l6_pipeline/` | First composed encoder path: `EncodeIntraBlock4x4` (predict, transform, quantize, reconstruct) |
 | `src/l7_entropy/`, `src/l8_bitstream/` | Host-side entropy writer (`od_ec`/CDF) and bitstream bit writer + OBU/ULEB helpers |
 | `shaders/fill.comp` | First compute shader (GLSL, compiled to SPIR-V at build time) |
-| `tests/` | CTest tests: `bootstrap`, `vk_device`, `vk_compute`, `satd_gpu`, `sad_gpu`, `fdct4x4_gpu`, `dc_pred_gpu`, `quantize_gpu`, `iwht4x4_gpu`, `block_encode_gpu`, `entropy_writer`, `bit_writer`, `bitstream_container`, `spec_tables_compile`, `codegen_spec_tables_verify`, `codegen_spec_tables_selftest`, `parity_gap_selftest`, `parity_gap_scan`, `avm_satd_golden_verify`, `avm_satd_golden_selftest`, `avm_sad_golden_verify`, `avm_sad_golden_selftest`, `avm_entropy_golden_verify`, `avm_entropy_golden_selftest`, `avm_fdct4x4_golden_verify`, `avm_fdct4x4_golden_selftest`, `avm_dc_pred_golden_verify`, `avm_dc_pred_golden_selftest`, `avm_bitwriter_golden_verify`, `avm_bitwriter_golden_selftest`, `avm_quantize_golden_verify`, `avm_quantize_golden_selftest`, `avm_iwht4x4_golden_verify`, `avm_iwht4x4_golden_selftest`, `avm_block_encode_golden_verify`, `avm_block_encode_golden_selftest` |
-| `generated/` | Generated AV2 Section 9 reference tables (`av2_spec_tables.h`, `av2_spec_tables_manifest.json`) and AVM-generated SATD/SAD/entropy/FDCT4x4/DC-predictor/bitwriter/quantize/IWHT4x4 goldens (`avm_satd_golden.h`, `avm_sad_golden.h`, `avm_entropy_golden.h`, `avm_fdct4x4_golden.h`, `avm_dc_pred_golden.h`, `avm_bitwriter_golden.h`, `avm_quantize_golden.h`, `avm_iwht4x4_golden.h`, `avm_block_encode_golden.h`); reference data only |
+| `tests/` | CTest tests: `bootstrap`, `vk_device`, `vk_compute`, `satd_gpu`, `sad_gpu`, `fdct4x4_gpu`, `dc_pred_gpu`, `intra_modes_gpu`, `quantize_gpu`, `iwht4x4_gpu`, `block_encode_gpu`, `entropy_writer`, `bit_writer`, `bitstream_container`, `spec_tables_compile`, `codegen_spec_tables_verify`, `codegen_spec_tables_selftest`, `parity_gap_selftest`, `parity_gap_scan`, `avm_satd_golden_verify`, `avm_satd_golden_selftest`, `avm_sad_golden_verify`, `avm_sad_golden_selftest`, `avm_entropy_golden_verify`, `avm_entropy_golden_selftest`, `avm_fdct4x4_golden_verify`, `avm_fdct4x4_golden_selftest`, `avm_dc_pred_golden_verify`, `avm_dc_pred_golden_selftest`, `avm_bitwriter_golden_verify`, `avm_bitwriter_golden_selftest`, `avm_quantize_golden_verify`, `avm_quantize_golden_selftest`, `avm_iwht4x4_golden_verify`, `avm_iwht4x4_golden_selftest`, `avm_block_encode_golden_verify`, `avm_block_encode_golden_selftest`, `avm_intra_modes_golden_verify`, `avm_intra_modes_golden_selftest` |
+| `generated/` | Generated AV2 Section 9 reference tables (`av2_spec_tables.h`, `av2_spec_tables_manifest.json`) and AVM-generated SATD/SAD/entropy/FDCT4x4/DC-predictor/bitwriter/quantize/IWHT4x4 goldens (`avm_satd_golden.h`, `avm_sad_golden.h`, `avm_entropy_golden.h`, `avm_fdct4x4_golden.h`, `avm_dc_pred_golden.h`, `avm_bitwriter_golden.h`, `avm_quantize_golden.h`, `avm_iwht4x4_golden.h`, `avm_block_encode_golden.h`, `avm_intra_modes_golden.h`); reference data only |
 | `tools/codegen/` | Spec-table code generator |
 | `tools/parity_gap/` | AVM-to-project parity gap locator |
-| `tools/golden_gen/` | AVM-linked golden generators (`avm_satd_golden.cpp`, `avm_sad_golden.cpp`, `avm_entropy_golden.cpp`, `avm_fdct4x4_golden.cpp`, `avm_dc_pred_golden.cpp`, `avm_bitwriter_golden.cpp`, `avm_quantize_golden.cpp`, `avm_iwht4x4_golden.cpp`, `avm_block_encode_golden.cpp`) |
+| `tools/golden_gen/` | AVM-linked golden generators (`avm_satd_golden.cpp`, `avm_sad_golden.cpp`, `avm_entropy_golden.cpp`, `avm_fdct4x4_golden.cpp`, `avm_dc_pred_golden.cpp`, `avm_bitwriter_golden.cpp`, `avm_quantize_golden.cpp`, `avm_iwht4x4_golden.cpp`, `avm_block_encode_golden.cpp`, `avm_intra_modes_golden.cpp`) |
 | `tools/refpin/` | Reference pin generator and verifier |
 | `spec/` | Pinned AV2 specification v1.0.0 and CTC v9 documents |
 | `third_party/avm/` | Pinned AVM v1.0.0 checkout (not tracked, gitignored) |
@@ -277,6 +286,9 @@ The last command measured `100% tests passed, 0 tests failed out of 36`
 - [docs/avm_block_encode_2026-12-27.md](docs/avm_block_encode_2026-12-27.md)
   - first composed Vulkan encoder path (`l6_pipeline` 4x4 intra block) and its
   AVM-composed golden evidence.
+- [docs/avm_intra_modes_gpu_2026-12-27.md](docs/avm_intra_modes_gpu_2026-12-27.md)
+  - Paeth/Smooth/Smooth-V/Smooth-H intra predictors on Vulkan: 100 AVM golden
+  cases bit-exact with edge-layout and padding evidence.
 
 ## License
 
