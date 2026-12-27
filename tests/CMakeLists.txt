@@ -21,6 +21,11 @@ target_link_libraries(sad_gpu_test PRIVATE av2vk_gpurt)
 target_include_directories(sad_gpu_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
 add_test(NAME sad_gpu COMMAND sad_gpu_test)
 
+add_executable(entropy_writer_test entropy_writer_test.cpp)
+target_link_libraries(entropy_writer_test PRIVATE av2vk_entropy)
+target_include_directories(entropy_writer_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
+add_test(NAME entropy_writer COMMAND entropy_writer_test)
+
 # Generated AV2 specification tables: compile/use check.
 add_executable(spec_tables_test spec_tables_test.cpp)
 target_include_directories(spec_tables_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")

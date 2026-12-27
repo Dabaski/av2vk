@@ -83,13 +83,13 @@ python tools\parity_gap\parity_gap.py benchmark --iterations 3
   - `area av2/encoder  files=162 functions=1911 unique_names=1902`
   - `area av2/common   files=106 functions=1466 unique_names=1464`
   - `reference: files=268 functions=3377 unique_names=3363`
-  - `project:   files=6 functions=18 unique_names=16` (re-measured after the SATD and SAD slices added `Satd`, `Sad`, `FindHostVisibleCoherentMemoryType`, `ReadSpirvFile`)
+  - `project:   files=8 functions=41 unique_names=39` (re-measured after the SATD, SAD and l7_entropy slices)
   - `matched unique names=0; unmatched unique names=3363`
-  - `elapsed_ms=5851.52`
-  - JSON report written to `build/reports/parity_gap.json` (459,628 bytes at this run; `build/` is gitignored).
-- **Project function names found in `src/`:** `EnumerateVulkanComputeDevices`, `FillInt32`, `FindHostVisibleCoherentMemoryType`, `Initialize`, `IsVulkanLoaderAvailable`, `LoadVulkanLibrary`, `LoadVulkanSymbol`, `ReadSpirvFile`, `ResolveDeviceProc`, `ResolveInstanceProc`, `Sad`, `Satd`, `VulkanCompute`, `device`, `is_initialized`, `last_error`.
+  - `elapsed_ms=5841.72`
+  - JSON report written to `build/reports/parity_gap.json` (460,081 bytes at this run; `build/` is gitignored).
+- **Project function names found in `src/`:** 39 unique names from `src/l2_gpurt` and `src/l7_entropy`; the full list is in the JSON report. It includes `VulkanCompute`, `Satd`, `Sad`, `EntropyWriter`, `Start`, `Stop`, `WriteBit`, `WriteLiteral`, `WriteProbBit`, `WriteCdf`, `WriteSymbol`, `UpdateCdf`, `GetProb`, `OdEcProbScale`, `GetAdjustedProb` and internal helpers.
 - **Live anchor check:** the reference names `avm_strcmp`, `avm_write_one_yuv_frame`, `avm_band_search`, `get_ref_frame`, `frame_is_intra_only` are all present in the inventory.
-- **Speed (3 iterations of a full live scan, after the SAD slice):** min 5,713.41 ms, median 5,785.09 ms, max 5,822.74 ms, mean 5,773.75 ms; samples `[5822.74, 5785.09, 5713.41]` ms. (First measurement before SATD: median 5,935.73 ms; after SATD: median 5,862.83 ms.)
+- **Speed (3 iterations of a full live scan, after the l7_entropy slice):** min 5,762.81 ms, median 5,784.24 ms, max 5,841.40 ms, mean 5,796.15 ms; samples `[5762.81, 5784.24, 5841.4]` ms. (Earlier measurements: before SATD median 5,935.73 ms; after SATD 5,862.83 ms; after SAD 5,785.09 ms.)
 
 ### CTest integration
 - `parity_gap_selftest`: synthetic fixture test (prototypes, comments, strings, inline functions, multiline signatures, `extern "C"` blocks, excluded `x86` directory, namespace-wrapped project code, tamper check).

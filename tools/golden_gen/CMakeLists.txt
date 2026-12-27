@@ -17,6 +17,18 @@ if(EXISTS "${AVM_ORACLE_LIB}")
     COMMAND avm_sad_golden --verify "${CMAKE_SOURCE_DIR}/generated/avm_sad_golden.h")
   add_test(NAME avm_sad_golden_selftest
     COMMAND avm_sad_golden --selftest)
+
+  # Entropy writer golden: includes AVM's real bitwriter.h, so add the pinned
+  # source root and the reference build dir (generated config headers).
+  add_executable(avm_entropy_golden avm_entropy_golden.cpp)
+  target_include_directories(avm_entropy_golden PRIVATE
+    "${CMAKE_SOURCE_DIR}/third_party/avm"
+    "${CMAKE_SOURCE_DIR}/build/avm_ref")
+  target_link_libraries(avm_entropy_golden PRIVATE "${AVM_ORACLE_LIB}")
+  add_test(NAME avm_entropy_golden_verify
+    COMMAND avm_entropy_golden --verify "${CMAKE_SOURCE_DIR}/generated/avm_entropy_golden.h")
+  add_test(NAME avm_entropy_golden_selftest
+    COMMAND avm_entropy_golden --selftest)
 else()
   message(STATUS "AVM oracle library not found at ${AVM_ORACLE_LIB}; golden generator target skipped")
 endif()
