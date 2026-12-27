@@ -118,11 +118,18 @@ What exists as of 2026-12-27:
   and feeds reconstructed pixels back into later predictions. Both 16x16 AVM-composed
   golden frames match bit-exactly (lossless bd8 non-adaptive and IDCT+adaptive bd10).
   Golden generator: `tools/golden_gen/avm_frame_encode_golden.cpp`.
+- Benchmark harness (`tools/bench/av2vk_bench.cpp`, target `av2vk_bench`, not a CTest
+  target): prints GPU/Vulkan/nvidia-smi identity, verifies every timed path against
+  its AVM golden before timing, and reports min/median/mean/max per call. First run:
+  15/15 benchmarks PASS (2026-12-27), e.g. `vk_fill_1024` median 0.6863 ms,
+  `vk_fdct4x4` 1.1903 ms, `vk_idct8x8_add` 1.1279 ms, `pipeline_encode_block_4x4`
+  5.4373 ms, `pipeline_encode_frame_16x16` 87.0292 ms. These are Phase-1 per-call
+  latencies including Vulkan pipeline/buffer creation and synchronous wait.
 - Pinned reference inputs: the AV2 specification v1.0.0 and AVM v1.0.0.
 
 What does **not** exist yet (planned, described in [AGENTS.md](AGENTS.md)):
 the AV2 encoder layers (`l0_core`, `l1_pixels`, `l3_transforms` onward), the
-full bitstream/conformance gate, the encoder benchmark harness, the CLI, and the remaining
+full bitstream/conformance gate, a bitstream-level encoder benchmark, the CLI, and the remaining
 docs.
 
 Measured on 2026-12-27:
@@ -376,6 +383,9 @@ The last command measured `100% tests passed, 0 tests failed out of 60`
 - [docs/avm_idct8x8_gpu_2026-12-27.md](docs/avm_idct8x8_gpu_2026-12-27.md)
   - general 8x8 inverse DCT_DCT + add on Vulkan: 6 AVM golden cases bit-exact,
   including clipping and all-zero input.
+- [docs/benchmark_harness_2026-12-27.md](docs/benchmark_harness_2026-12-27.md)
+  - `tools/bench/av2vk_bench`: first measured Phase-1 per-call baseline across 15
+  Vulkan kernels and pipelines, with golden verification and nvidia-smi identity.
 
 ## License
 

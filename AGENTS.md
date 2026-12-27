@@ -198,7 +198,7 @@ the current test.**
   bit counts, hashes and timings quoted in a commit message come from an
   actual run, never from memory or estimation. Reports follow the same rule.
 - **NEVER make a performance change without a before/after bench measurement**
-  (the project benchmark harness, planned under `tools/bench/`; same config,
+(the project benchmark harness `tools/bench/av2vk_bench`; same config,
   same machine, both numbers in the commit message). A perf claim without
   paired bench lines is not done.
 - **Citation rule: existence and negative-existence claims are grep-verified
@@ -452,7 +452,7 @@ gate a commit. Everything else is an instrument.
 | `tools/parity_gap/parity_gap.py benchmark` | How fast is a full reference scan? | EXISTS; 2026-12-27: median 5,981.29 ms (3 iterations) |
 | CTest suite | Does the project suite pass? | EXISTS; 60 tests on 2026-12-27, 60/60 passed (16.87 s) |
 | `tools/golden_gen/avm_*_golden.cpp` (SATD, SAD, entropy, FDCT4x4, FDCT8x8, FWHT4x4, DC pred, DC edge, bitwriter, quantize, adaptive quantize, IWHT4x4, IDCT4x4, IDCT8x8, block encode, frame encode, intra modes) | Do goldens come from AVM and stay untampered? | EXIST; `--verify` and `--selftest` PASS 2026-12-27 (SATD 12,010 B/6; SAD 3,554 B/35; entropy 2,024 B/4; FDCT4x4 3,157 B/6; FDCT8x8 6,287 B/6; FWHT4x4 3,189 B/6; DC pred 294,144 B/75; DC edge 8,854 B/125; bitwriter 3,509 B/6+29; quantize 44,176 B/5; adaptive quantize 166,158 B/7; IWHT4x4 8,299 B/12; IDCT4x4 4,495 B/6; IDCT8x8 9,137 B/6; block encode 14,105 B/10; frame encode 9,524 B/2; intra modes 388,821 B/100); full bitstream golden gate still planned |
-| `tools/bench/` benchmark harness | Frame and per-kernel timings, before/after | Planned; does not exist |
+| `tools/bench/av2vk_bench` | Kernel/pipeline latencies, before/after | EXISTS (non-CTest); 15/15 benchmarks PASS 2026-12-27 after AVM-golden verification; baseline in `docs/benchmark_harness_2026-12-27.md` |
 | `tools/cite_check.ps1` | Are `file:line` doc citations still true? | Planned; does not exist |
 
 Treat "looks like it worked" as the review question, not "looks like it
@@ -600,36 +600,24 @@ Measured with git and directory scans on `third_party/avm/`:
 
 ### 7.4 Environment (this machine)
 
-- OS: Windows. GPU: NVIDIA GeForce RTX 3090, 24,576 MiB, driver 591.86
-  (`nvidia-smi`).
-- Vulkan runtime: `vulkan-1.dll` version 1.4.321.0 and `vulkaninfo.exe`
-  version 1.4.321.0 are present. `vulkaninfo --summary` reports `Vulkan
-  Instance Version: 1.4.321`, `GPU0: apiVersion = 1.4.325`,
-  `driverVersion = 591.86.0.0`, `driverInfo = 591.86`, `deviceType =
-  PHYSICAL_DEVICE_TYPE_DISCRETE_GPU`, `deviceName = NVIDIA GeForce RTX 3090`.
-- Vulkan build tools: Vulkan SDK 1.4.370.0 at `C:\VulkanSDK\1.4.370.0`
-  (installed 2026-12-27 via winget): `glslc`, `glslangValidator`,
-  `Lib\vulkan-1.lib`, `VK_LAYER_KHRONOS_validation`. If `VULKAN_SDK` is not
-  inherited, `src/l2_gpurt/CMakeLists.txt` falls back to newest `C:/VulkanSDK/*`.
-- CMake 4.3.2, Git 2.53.0, Python 3.12.10, Node.js present, Ninja present.
-- Visual Studio Community 2022, version 17.14.33.
-- CUDA 12.2 and 12.9 remain installed under
-  `C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\` but are not the project
-  target; CUDA 13.x is not installed and `nvcc` is not on PATH. Historical only.
-- Reference AVM build: BUILT on 2026-12-27 (configure and build exit 0).
-  `build/avm_ref/Release/avmenc.exe` and `avmdec.exe` run; a 64x64 one-frame
-  encode produced 182 bytes, identical across two runs
-  (SHA-256 `ec3afe0f862af1f565752aeff0a70ea42d384c4c795b3d911c8934ef490da0cb`),
-  and `avmdec` decoded it to 6,144 bytes (exit 0). See section 6.2.
-- Persistent memory store: `D:\qwen4\memory\memory.cmd` is present.
+- Windows; NVIDIA GeForce RTX 3090, 24,576 MiB, driver 591.86. Vulkan loader `vulkan-1.dll` 1.4.321.0; `vulkaninfo --summary`: Instance 1.4.321, GPU0 apiVersion 1.4.325, driverVersion 591.86.0.0, discrete GPU.
+- Vulkan SDK 1.4.370.0 at `C:\VulkanSDK\1.4.370.0` (`glslc`, `glslangValidator`, `VK_LAYER_KHRONOS_validation`); `src/l2_gpurt/CMakeLists.txt` falls back to newest `C:/VulkanSDK/*` if `VULKAN_SDK` is unset.
+- CMake 4.3.2, Git 2.53.0, Python 3.12.10, Node.js, Ninja; Visual Studio Community 2022 17.14.33.
+- CUDA 12.2/12.9 remain installed but are not the project target; CUDA 13.x is not installed and `nvcc` is not on PATH.
+- Reference AVM build: BUILT 2026-12-27 (exit 0); smoke encode/decode output in `tests/goldens/` and `docs/avm_reference_build_2026-12-27.md`.
+- Persistent memory store: `D:\qwen4\memory\memory.cmd`.
 
 ### 7.5 Gates
 
 - Test suite: EXISTS, CMake + CTest, 60/60 passed on 2026-12-27 (16.87 s).
 - Golden gate: does not exist yet.
-- Benchmark baseline: encoder benchmark none recorded yet; code-generator and
-  parity-gap tool timings are recorded in
-  `docs/reference_tooling_2026-12-27.md`.
+- Benchmark baseline: EXISTS, `tools/bench/av2vk_bench`, 15/15 PASS on
+  2026-12-27; Phase-1 per-call medians include Vulkan setup/wait (e.g.
+  `vk_fill_1024` 0.6863 ms, `vk_fdct4x4` 1.1903 ms, `vk_idct8x8_add`
+  1.1279 ms, `pipeline_encode_block_4x4` 5.4373 ms,
+  `pipeline_encode_frame_16x16` 87.0292 ms); full record in
+  `docs/benchmark_harness_2026-12-27.md`. No bitstream-level encoder
+  benchmark exists yet.
 
 ## 8. General dev environment guidance
 
@@ -746,10 +734,15 @@ useless. Do not conflate them.
 
 ## 10. Benchmarks
 
-- There is no project benchmark tool yet. The sister project's convention is a
-  non-CTest CMake target built in Release and run from `build/`, reporting GPU
-  name/driver/clocks at run time, host vs GPU timings with warmup and
-  median/min, and a bit-exactness check before any timing is trusted.
+- `tools/bench/av2vk_bench` is the project benchmark harness (non-CTest):
+  prints GPU/Vulkan/nvidia-smi identity, verifies every timed path against its
+  AVM golden, runs warmup + trials, and reports min/median/mean/max per-call
+  ms. Options: `--iterations N`, `--warmup W`, `--filter substring`, `--list`.
+  First run (2026-12-27): 15/15 PASS; e.g. `vk_fill_1024` 0.6863 ms,
+  `vk_fdct4x4` 1.1903 ms, `pipeline_encode_block_4x4` 5.4373 ms,
+  `pipeline_encode_frame_16x16` 87.0292 ms median (Phase-1 per-call latencies
+  include Vulkan setup + synchronous wait). Full output and methodology:
+  `docs/benchmark_harness_2026-12-27.md`.
 - **Rule: perf-relevant slices must quote before/after bench lines** (same
   config, same machine, clocks as recorded at run time). A perf slice without
   bench lines is not done.
