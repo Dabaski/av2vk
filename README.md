@@ -52,6 +52,10 @@ What exists as of 2026-12-27:
   `od_ec` range encoder, `update_cdf` and `avm_writer` helpers. It is verified
   byte- and bit-exact against AVM's real `avm_writer` on 4 golden cases
   (adaptive and fixed CDFs, literal bypass and probability bits).
+- `src/l8_bitstream/`: host-side bit writer (`av2vk::BitWriter`) porting all of
+  AVM's `avm_wb_*` bit-buffer API plus OBU/ULEB helpers
+  (`WriteObuHeader`, `WriteUlebObuSize`, `AddTrailingBits`), verified against
+  AVM's real bit writer on 6 byte cases and 29 `CountPrimitiveRefsubexpfin` cases.
 - First AV2 transform on Vulkan: `VulkanCompute::Fdct4x4` (`shaders/fdct4x4.comp`)
   matches pinned AVM v1.0.0 `avm_fdct4x4_c` bit-exactly on 6 golden cases
   using 64-bit shader arithmetic (`shaderInt64`). Golden generator:
@@ -70,15 +74,17 @@ docs.
 
 Measured on 2026-12-27:
 
-- **Tests:** 23 CTest tests (`bootstrap`, `vk_device`, `vk_compute`, `satd_gpu`,
-  `sad_gpu`, `fdct4x4_gpu`, `dc_pred_gpu`, `entropy_writer`, `spec_tables_compile`, `codegen_spec_tables_verify`,
+- **Tests:** 26 CTest tests (`bootstrap`, `vk_device`, `vk_compute`, `satd_gpu`,
+  `sad_gpu`, `fdct4x4_gpu`, `dc_pred_gpu`, `entropy_writer`, `bit_writer`,
+  `spec_tables_compile`, `codegen_spec_tables_verify`,
   `codegen_spec_tables_selftest`, `parity_gap_selftest`, `parity_gap_scan`,
   `avm_satd_golden_verify`, `avm_satd_golden_selftest`,
   `avm_sad_golden_verify`, `avm_sad_golden_selftest`,
   `avm_entropy_golden_verify`, `avm_entropy_golden_selftest`,
   `avm_fdct4x4_golden_verify`, `avm_fdct4x4_golden_selftest`,
-  `avm_dc_pred_golden_verify`, `avm_dc_pred_golden_selftest`), 23/23 passed in
-  12.23 s.
+  `avm_dc_pred_golden_verify`, `avm_dc_pred_golden_selftest`,
+  `avm_bitwriter_golden_verify`, `avm_bitwriter_golden_selftest`), 26/26 passed in
+  12.65 s.
 - **First AV2 primitive parity:** all 6 AVM golden SATD cases matched bit-exactly
   on the RTX 3090 (`len16_ramp` 64, `len64_lcg` 990311, `len256_lcg`
   4293562, `len1024_lcg` 16361516, `len64_extreme` 2088960, `len16_zeros` 0).
@@ -88,6 +94,9 @@ Measured on 2026-12-27:
   in bit count: `uniform4_adaptive_100` 26 bytes / 207 bits, `uniform4_fixed_100`
   26 bytes / 201 bits, `uniform8_adaptive_80` 32 bytes / 253 bits,
   `literal_and_prob` 16 bytes / 124 bits.
+- **Bit writer parity:** all 6 AVM byte cases (bit ops, ULEB, trailing bits,
+  OBU headers, ULEB OBU sizes) matched exactly, plus 29/29
+  `CountPrimitiveRefsubexpfin` cases; `bit_ops` 99 bytes / 791 bits.
 - **FDCT4x4 parity:** all 6 AVM golden cases matched bit-exactly with strides
   5-8 and 8/10/12-bit residuals, e.g. `dc_impulse_1024` `expected[0]=2048
   got[0]=2048`, `flat_minus_1337` `expected[0]=-42782 got[0]=-42782`.
@@ -99,7 +108,7 @@ Measured on 2026-12-27:
   verify median 698.27 ms over 5 iterations.
 - **Parity gap:** 268 AVM files, 3,377 function definitions / 3,363 unique
   names; 0 matched; 3,363 unmatched unique names at baseline; `selftest` PASS;
-  median scan 5,915.67 ms over 3 iterations.
+  median scan 5,950.13 ms over 3 iterations.
 - **Reference pin:** `tools/refpin/Test-ReferenceLock.ps1` reported
   `RESULT PASS` (AVM v1.0.0 commit `966a7d7cd6fcf60360caf5dc413b2aeeb65e144d`,
   250 spec files, 14,922,187 bytes). Its `-SelfTest` also passed.
@@ -165,8 +174,8 @@ cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
 ```
 
-The last command measured `100% tests passed, 0 tests failed out of 23`
-(12.23 s) on 2026-12-27.
+The last command measured `100% tests passed, 0 tests failed out of 26`
+(12.65 s) on 2026-12-27.
 
 ## Repository layout
 
@@ -177,12 +186,13 @@ The last command measured `100% tests passed, 0 tests failed out of 23`
 | `LICENSE` | PolyForm Noncommercial License 1.0.0: free for noncommercial use, no selling |
 | `CMakeLists.txt` | Root build configuration |
 | `src/l2_gpurt/` | Vulkan compute runtime: loader, device enumeration, SPIR-V dispatch |
+| `src/l7_entropy/`, `src/l8_bitstream/` | Host-side entropy writer (`od_ec`/CDF) and bitstream bit writer + OBU/ULEB helpers |
 | `shaders/fill.comp` | First compute shader (GLSL, compiled to SPIR-V at build time) |
-| `tests/` | CTest tests: `bootstrap`, `vk_device`, `vk_compute`, `satd_gpu`, `sad_gpu`, `fdct4x4_gpu`, `entropy_writer`, `spec_tables_compile`, `codegen_spec_tables_verify`, `codegen_spec_tables_selftest`, `parity_gap_selftest`, `parity_gap_scan`, `avm_satd_golden_verify`, `avm_satd_golden_selftest`, `avm_sad_golden_verify`, `avm_sad_golden_selftest`, `avm_entropy_golden_verify`, `avm_entropy_golden_selftest`, `avm_fdct4x4_golden_verify`, `avm_fdct4x4_golden_selftest` |
-| `generated/` | Generated AV2 Section 9 reference tables (`av2_spec_tables.h`, `av2_spec_tables_manifest.json`) and AVM-generated SATD/SAD/entropy/FDCT4x4/DC-predictor goldens (`avm_satd_golden.h`, `avm_sad_golden.h`, `avm_entropy_golden.h`, `avm_fdct4x4_golden.h`, `avm_dc_pred_golden.h`); reference data only |
+| `tests/` | CTest tests: `bootstrap`, `vk_device`, `vk_compute`, `satd_gpu`, `sad_gpu`, `fdct4x4_gpu`, `dc_pred_gpu`, `entropy_writer`, `bit_writer`, `spec_tables_compile`, `codegen_spec_tables_verify`, `codegen_spec_tables_selftest`, `parity_gap_selftest`, `parity_gap_scan`, `avm_satd_golden_verify`, `avm_satd_golden_selftest`, `avm_sad_golden_verify`, `avm_sad_golden_selftest`, `avm_entropy_golden_verify`, `avm_entropy_golden_selftest`, `avm_fdct4x4_golden_verify`, `avm_fdct4x4_golden_selftest`, `avm_dc_pred_golden_verify`, `avm_dc_pred_golden_selftest`, `avm_bitwriter_golden_verify`, `avm_bitwriter_golden_selftest` |
+| `generated/` | Generated AV2 Section 9 reference tables (`av2_spec_tables.h`, `av2_spec_tables_manifest.json`) and AVM-generated SATD/SAD/entropy/FDCT4x4/DC-predictor/bitwriter goldens (`avm_satd_golden.h`, `avm_sad_golden.h`, `avm_entropy_golden.h`, `avm_fdct4x4_golden.h`, `avm_dc_pred_golden.h`, `avm_bitwriter_golden.h`); reference data only |
 | `tools/codegen/` | Spec-table code generator |
 | `tools/parity_gap/` | AVM-to-project parity gap locator |
-| `tools/golden_gen/` | AVM-linked golden generators (`avm_satd_golden.cpp`, `avm_sad_golden.cpp`, `avm_entropy_golden.cpp`, `avm_fdct4x4_golden.cpp`, `avm_dc_pred_golden.cpp`) |
+| `tools/golden_gen/` | AVM-linked golden generators (`avm_satd_golden.cpp`, `avm_sad_golden.cpp`, `avm_entropy_golden.cpp`, `avm_fdct4x4_golden.cpp`, `avm_dc_pred_golden.cpp`, `avm_bitwriter_golden.cpp`) |
 | `tools/refpin/` | Reference pin generator and verifier |
 | `spec/` | Pinned AV2 specification v1.0.0 and CTC v9 documents |
 | `third_party/avm/` | Pinned AVM v1.0.0 checkout (not tracked, gitignored) |
@@ -215,6 +225,9 @@ The last command measured `100% tests passed, 0 tests failed out of 23`
 - [docs/avm_dc_pred_gpu_2026-12-27.md](docs/avm_dc_pred_gpu_2026-12-27.md)
   - DC intra prediction on Vulkan: all 25 AVM sizes x bit depths 8/10/12
   bit-exact, golden generator, RED/GREEN evidence and limits.
+- [docs/avm_bitwriter_2026-12-27.md](docs/avm_bitwriter_2026-12-27.md)
+  - `l8_bitstream` bit writer, OBU header/ULEB helpers, AVM golden generator and
+  bit-exact verification.
 
 ## License
 

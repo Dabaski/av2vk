@@ -43,6 +43,37 @@ if(EXISTS "${AVM_ORACLE_LIB}")
     COMMAND avm_dc_pred_golden --verify "${CMAKE_SOURCE_DIR}/generated/avm_dc_pred_golden.h")
   add_test(NAME avm_dc_pred_golden_selftest
     COMMAND avm_dc_pred_golden --selftest)
+
+  add_executable(avm_bitwriter_golden avm_bitwriter_golden.cpp)
+  target_include_directories(avm_bitwriter_golden PRIVATE
+    "${CMAKE_SOURCE_DIR}/third_party/avm"
+    "${CMAKE_SOURCE_DIR}/build/avm_ref")
+  # bitstream.obj (which holds the OBU helpers) references TFLite/absl/ruy/...
+  # Reuse the exact link list of the reference build's avmenc.vcxproj.
+  set(AVM_LINK_LIBS "")
+  if(EXISTS "${CMAKE_SOURCE_DIR}/build/avm_ref/avmenc.vcxproj")
+    file(READ "${CMAKE_SOURCE_DIR}/build/avm_ref/avmenc.vcxproj" _avmenc_vcxproj)
+    string(REGEX MATCH "<AdditionalDependencies>Release\\\\avm\\.lib;([^<]+)</AdditionalDependencies>" _avm_deps_match "${_avmenc_vcxproj}")
+    if(_avm_deps_match)
+      string(REGEX REPLACE "^<AdditionalDependencies>Release\\\\avm\\.lib;" "" _avm_deps "${_avm_deps_match}")
+      string(REPLACE ";" "|" _avm_deps "${_avm_deps}")
+      string(REPLACE "\\" "/" _avm_deps "${_avm_deps}")
+      string(REPLACE "|" ";" _avm_deps "${_avm_deps}")
+      foreach(_d IN LISTS _avm_deps)
+        if(_d MATCHES "\\.lib$" AND NOT _d MATCHES "^(kernel32|user32|gdi32|winspool|shell32|ole32|oleaut32|uuid|comdlg32|advapi32)\\.lib$")
+          list(APPEND AVM_LINK_LIBS "${CMAKE_SOURCE_DIR}/build/avm_ref/${_d}")
+        endif()
+      endforeach()
+      list(LENGTH AVM_LINK_LIBS _avm_link_count)
+      message(STATUS "AVM golden link: ${_avm_link_count} extra reference libraries from avmenc.vcxproj")
+    endif()
+  endif()
+  target_link_libraries(avm_bitwriter_golden PRIVATE
+    "${AVM_ORACLE_LIB}" ${AVM_LINK_LIBS})
+  add_test(NAME avm_bitwriter_golden_verify
+    COMMAND avm_bitwriter_golden --verify "${CMAKE_SOURCE_DIR}/generated/avm_bitwriter_golden.h")
+  add_test(NAME avm_bitwriter_golden_selftest
+    COMMAND avm_bitwriter_golden --selftest)
 else()
   message(STATUS "AVM oracle library not found at ${AVM_ORACLE_LIB}; golden generator target skipped")
 endif()
