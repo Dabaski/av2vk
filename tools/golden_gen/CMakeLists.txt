@@ -36,6 +36,13 @@ if(EXISTS "${AVM_ORACLE_LIB}")
     COMMAND avm_fdct4x4_golden --verify "${CMAKE_SOURCE_DIR}/generated/avm_fdct4x4_golden.h")
   add_test(NAME avm_fdct4x4_golden_selftest
     COMMAND avm_fdct4x4_golden --selftest)
+
+  add_executable(avm_dc_pred_golden avm_dc_pred_golden.cpp)
+  target_link_libraries(avm_dc_pred_golden PRIVATE "${AVM_ORACLE_LIB}")
+  add_test(NAME avm_dc_pred_golden_verify
+    COMMAND avm_dc_pred_golden --verify "${CMAKE_SOURCE_DIR}/generated/avm_dc_pred_golden.h")
+  add_test(NAME avm_dc_pred_golden_selftest
+    COMMAND avm_dc_pred_golden --selftest)
 else()
   message(STATUS "AVM oracle library not found at ${AVM_ORACLE_LIB}; golden generator target skipped")
 endif()

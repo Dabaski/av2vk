@@ -59,6 +59,17 @@ class VulkanCompute {
   bool Fdct4x4(const std::vector<int16_t> &input, int stride,
                 std::vector<int32_t> *output);
 
+  // Dispatches the build-time SPIR-V shader shaders/dc_pred.comp.spv.
+  // above must hold at least width samples, left at least height samples,
+  // dst_stride >= width, bit_depth in {8, 10, 12}, and dst at least
+  // height * dst_stride samples (it is grown if smaller). Active pixels are
+  // overwritten; padding columns are preserved. Mirrors AVM v1.0.0
+  // avm_highbd_dc_predictor_<W>x<H>_c (avm_dsp/intrapred.c).
+  bool HighbdDcPredictor(const std::vector<uint16_t> &above,
+                          const std::vector<uint16_t> &left, int width,
+                          int height, int bit_depth, int dst_stride,
+                          std::vector<uint16_t> *dst);
+
  private:
   struct Impl;
   Impl *impl_;

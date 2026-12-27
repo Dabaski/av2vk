@@ -26,6 +26,11 @@ target_link_libraries(fdct4x4_gpu_test PRIVATE av2vk_gpurt)
 target_include_directories(fdct4x4_gpu_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
 add_test(NAME fdct4x4_gpu COMMAND fdct4x4_gpu_test)
 
+add_executable(dc_pred_gpu_test dc_pred_gpu_test.cpp)
+target_link_libraries(dc_pred_gpu_test PRIVATE av2vk_gpurt)
+target_include_directories(dc_pred_gpu_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
+add_test(NAME dc_pred_gpu COMMAND dc_pred_gpu_test)
+
 add_executable(entropy_writer_test entropy_writer_test.cpp)
 target_link_libraries(entropy_writer_test PRIVATE av2vk_entropy)
 target_include_directories(entropy_writer_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
