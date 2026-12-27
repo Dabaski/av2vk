@@ -342,4 +342,70 @@ bool WriteUlebObuSize(size_t obu_header_size, size_t obu_payload_size,
   return true;
 }
 
+bool AppendObu(int obu_type, int obu_temporal, int obu_layer,
+                const uint8_t *payload, size_t payload_size,
+                std::vector<uint8_t> *out) {
+  if (out == nullptr) return false;
+  if (payload_size > 0 && payload == nullptr) return false;
+  BitWriter header;
+  const uint32_t header_size =
+      WriteObuHeader(obu_type, obu_temporal, obu_layer, &header);
+  const uint64_t total_size =
+      static_cast<uint64_t>(header_size) + static_cast<uint64_t>(payload_size);
+  if (total_size > std::numeric_limits<uint32_t>::max()) return false;
+
+  // ULEB128 size field, then header, then payload.
+  uint64_t value = total_size;
+  const size_t leb_size = UlebSizeInBytes(value);
+  for (size_t i = 0; i < leb_size; ++i) {
+    uint8_t byte = static_cast<uint8_t>(value & 0x7f);
+    value >>= 7;
+    if (value != 0) byte |= 0x80;
+    out->push_back(byte);
+  }
+  out->insert(out->end(), header.buffer().begin(), header.buffer().end());
+  if (payload_size > 0) {
+    out->insert(out->end(), payload, payload + payload_size);
+  }
+  return true;
+}
+
+std::vector<uint8_t> MakeIvfHeader(uint16_t width, uint16_t height,
+                                    uint32_t rate, uint32_t scale,
+                                    uint32_t frame_count) {
+  std::vector<uint8_t> h(32, 0);
+  h[0] = 'D';
+  h[1] = 'K';
+  h[2] = 'I';
+  h[3] = 'F';
+  // version = 0 at offset 4, header size = 32 at offset 6
+  h[6] = 0x20;
+  h[8] = 'A';
+  h[9] = 'V';
+  h[10] = '0';
+  h[11] = '2';
+  h[12] = static_cast<uint8_t>(width & 0xff);
+  h[13] = static_cast<uint8_t>((width >> 8) & 0xff);
+  h[14] = static_cast<uint8_t>(height & 0xff);
+  h[15] = static_cast<uint8_t>((height >> 8) & 0xff);
+  for (int i = 0; i < 4; ++i) {
+    h[16 + i] = static_cast<uint8_t>((rate >> (8 * i)) & 0xff);
+    h[20 + i] = static_cast<uint8_t>((scale >> (8 * i)) & 0xff);
+    h[24 + i] = static_cast<uint8_t>((frame_count >> (8 * i)) & 0xff);
+  }
+  return h;
+}
+
+void AppendIvfFrame(const uint8_t *data, size_t size, uint64_t pts,
+                      std::vector<uint8_t> *out) {
+  if (out == nullptr) return;
+  const uint32_t sz = static_cast<uint32_t>(size);
+  const uint32_t lo = static_cast<uint32_t>(pts & 0xffffffffull);
+  const uint32_t hi = static_cast<uint32_t>((pts >> 32) & 0xffffffffull);
+  for (int i = 0; i < 4; ++i) out->push_back(static_cast<uint8_t>((sz >> (8 * i)) & 0xff));
+  for (int i = 0; i < 4; ++i) out->push_back(static_cast<uint8_t>((lo >> (8 * i)) & 0xff));
+  for (int i = 0; i < 4; ++i) out->push_back(static_cast<uint8_t>((hi >> (8 * i)) & 0xff));
+  if (size > 0 && data != nullptr) out->insert(out->end(), data, data + size);
+}
+
 }  // namespace av2vk

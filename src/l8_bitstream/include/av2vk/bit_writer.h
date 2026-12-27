@@ -66,6 +66,27 @@ uint32_t WriteObuHeader(int obu_type, int obu_temporal, int obu_layer,
 bool WriteUlebObuSize(size_t obu_header_size, size_t obu_payload_size,
                        std::vector<uint8_t> *dest);
 
+// Appends one AV2 OBU in the layout read by AVM's
+// avm_read_obu_header_and_size: ULEB128 size (bytes of header + payload),
+// then the OBU header (WriteObuHeader semantics), then the payload bytes.
+// Returns false for null buffers or when the total size exceeds uint32_t.
+bool AppendObu(int obu_type, int obu_temporal, int obu_layer,
+                const uint8_t *payload, size_t payload_size,
+                std::vector<uint8_t> *out);
+
+// Builds the 32-byte IVF file header produced by AVM's ivf_write_file_header
+// (third_party/avm/common/ivfenc.c). fourcc is "AV02". rate is stored at
+// offset 16 (cfg->g_timebase.den), scale at offset 20 (g_timebase.num).
+std::vector<uint8_t> MakeIvfHeader(uint16_t width, uint16_t height,
+                                    uint32_t rate, uint32_t scale,
+                                    uint32_t frame_count);
+
+// Appends a 12-byte IVF frame header (little-endian frame size, then pts
+// low/high 32 bits) followed by the frame bytes, matching AVM's
+// ivf_write_frame_header + fwrite of the packet payload.
+void AppendIvfFrame(const uint8_t *data, size_t size, uint64_t pts,
+                      std::vector<uint8_t> *out);
+
 }  // namespace av2vk
 
 #endif  // AV2VK_BIT_WRITER_H_

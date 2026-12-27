@@ -56,6 +56,9 @@ What exists as of 2026-12-27:
   AVM's `avm_wb_*` bit-buffer API plus OBU/ULEB helpers
   (`WriteObuHeader`, `WriteUlebObuSize`, `AddTrailingBits`), verified against
   AVM's real bit writer on 6 byte cases and 29 `CountPrimitiveRefsubexpfin` cases.
+  It also provides OBU framing (`AppendObu`) and IVF container writing
+  (`MakeIvfHeader`, `AppendIvfFrame`), verified by exactly reproducing the
+  pinned AVM 182-byte IVF smoke output and its 3-OBU 138-byte AV2 payload.
 - First AV2 transform on Vulkan: `VulkanCompute::Fdct4x4` (`shaders/fdct4x4.comp`)
   matches pinned AVM v1.0.0 `avm_fdct4x4_c` bit-exactly on 6 golden cases
   using 64-bit shader arithmetic (`shaderInt64`). Golden generator:
@@ -82,8 +85,9 @@ docs.
 
 Measured on 2026-12-27:
 
-- **Tests:** 32 CTest tests (`bootstrap`, `vk_device`, `vk_compute`, `satd_gpu`,
+- **Tests:** 33 CTest tests (`bootstrap`, `vk_device`, `vk_compute`, `satd_gpu`,
   `sad_gpu`, `fdct4x4_gpu`, `dc_pred_gpu`, `quantize_gpu`, `iwht4x4_gpu`, `entropy_writer`, `bit_writer`,
+  `bitstream_container`,
   `spec_tables_compile`, `codegen_spec_tables_verify`,
   `codegen_spec_tables_selftest`, `parity_gap_selftest`, `parity_gap_scan`,
   `avm_satd_golden_verify`, `avm_satd_golden_selftest`,
@@ -93,8 +97,8 @@ Measured on 2026-12-27:
   `avm_dc_pred_golden_verify`, `avm_dc_pred_golden_selftest`,
   `avm_bitwriter_golden_verify`, `avm_bitwriter_golden_selftest`,
   `avm_quantize_golden_verify`, `avm_quantize_golden_selftest`,
-  `avm_iwht4x4_golden_verify`, `avm_iwht4x4_golden_selftest`), 32/32 passed in
-  12.64 s.
+  `avm_iwht4x4_golden_verify`, `avm_iwht4x4_golden_selftest`), 33/33 passed in
+  12.79 s.
 - **First AV2 primitive parity:** all 6 AVM golden SATD cases matched bit-exactly
   on the RTX 3090 (`len16_ramp` 64, `len64_lcg` 990311, `len256_lcg`
   4293562, `len1024_lcg` 16361516, `len64_extreme` 2088960, `len16_zeros` 0).
@@ -119,12 +123,16 @@ Measured on 2026-12-27:
 - **IWHT4x4 parity:** all 12 AVM golden cases matched bit-exactly (full strided
   destination buffer), e.g. `iwht_eob0_bd10` expected/got 375, `iwht_eob16_bd12`
   expected/got 3393.
+- **OBU/IVF container parity:** reproduces AVM's 182-byte IVF file exactly
+  (32-byte IVF header + 12-byte frame header + 138-byte payload), and rebuilds
+  its 3 OBUs exactly: temporal delimiter (size 1, payload 0), sequence header
+  (size 12, payload 11) and closed-loop key frame (size 122, payload 121).
 - **Code generator:** 245 tables (234 numeric, 11 symbolic, 288,400 leaves)
   generated and verified; `selftest` PASS; generate median 664.86 ms and
   verify median 698.27 ms over 5 iterations.
 - **Parity gap:** 268 AVM files, 3,377 function definitions / 3,363 unique
   names; 0 matched; 3,363 unmatched unique names at baseline; `selftest` PASS;
-  median scan 5,816.53 ms over 3 iterations.
+  median scan 5,841.79 ms over 3 iterations.
 - **Reference pin:** `tools/refpin/Test-ReferenceLock.ps1` reported
   `RESULT PASS` (AVM v1.0.0 commit `966a7d7cd6fcf60360caf5dc413b2aeeb65e144d`,
   250 spec files, 14,922,187 bytes). Its `-SelfTest` also passed.
@@ -190,8 +198,8 @@ cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
 ```
 
-The last command measured `100% tests passed, 0 tests failed out of 32`
-(12.64 s) on 2026-12-27.
+The last command measured `100% tests passed, 0 tests failed out of 33`
+(12.79 s) on 2026-12-27.
 
 ## Repository layout
 
@@ -204,7 +212,7 @@ The last command measured `100% tests passed, 0 tests failed out of 32`
 | `src/l2_gpurt/` | Vulkan compute runtime: loader, device enumeration, SPIR-V dispatch |
 | `src/l7_entropy/`, `src/l8_bitstream/` | Host-side entropy writer (`od_ec`/CDF) and bitstream bit writer + OBU/ULEB helpers |
 | `shaders/fill.comp` | First compute shader (GLSL, compiled to SPIR-V at build time) |
-| `tests/` | CTest tests: `bootstrap`, `vk_device`, `vk_compute`, `satd_gpu`, `sad_gpu`, `fdct4x4_gpu`, `dc_pred_gpu`, `quantize_gpu`, `iwht4x4_gpu`, `entropy_writer`, `bit_writer`, `spec_tables_compile`, `codegen_spec_tables_verify`, `codegen_spec_tables_selftest`, `parity_gap_selftest`, `parity_gap_scan`, `avm_satd_golden_verify`, `avm_satd_golden_selftest`, `avm_sad_golden_verify`, `avm_sad_golden_selftest`, `avm_entropy_golden_verify`, `avm_entropy_golden_selftest`, `avm_fdct4x4_golden_verify`, `avm_fdct4x4_golden_selftest`, `avm_dc_pred_golden_verify`, `avm_dc_pred_golden_selftest`, `avm_bitwriter_golden_verify`, `avm_bitwriter_golden_selftest`, `avm_quantize_golden_verify`, `avm_quantize_golden_selftest`, `avm_iwht4x4_golden_verify`, `avm_iwht4x4_golden_selftest` |
+| `tests/` | CTest tests: `bootstrap`, `vk_device`, `vk_compute`, `satd_gpu`, `sad_gpu`, `fdct4x4_gpu`, `dc_pred_gpu`, `quantize_gpu`, `iwht4x4_gpu`, `entropy_writer`, `bit_writer`, `bitstream_container`, `spec_tables_compile`, `codegen_spec_tables_verify`, `codegen_spec_tables_selftest`, `parity_gap_selftest`, `parity_gap_scan`, `avm_satd_golden_verify`, `avm_satd_golden_selftest`, `avm_sad_golden_verify`, `avm_sad_golden_selftest`, `avm_entropy_golden_verify`, `avm_entropy_golden_selftest`, `avm_fdct4x4_golden_verify`, `avm_fdct4x4_golden_selftest`, `avm_dc_pred_golden_verify`, `avm_dc_pred_golden_selftest`, `avm_bitwriter_golden_verify`, `avm_bitwriter_golden_selftest`, `avm_quantize_golden_verify`, `avm_quantize_golden_selftest`, `avm_iwht4x4_golden_verify`, `avm_iwht4x4_golden_selftest` |
 | `generated/` | Generated AV2 Section 9 reference tables (`av2_spec_tables.h`, `av2_spec_tables_manifest.json`) and AVM-generated SATD/SAD/entropy/FDCT4x4/DC-predictor/bitwriter/quantize/IWHT4x4 goldens (`avm_satd_golden.h`, `avm_sad_golden.h`, `avm_entropy_golden.h`, `avm_fdct4x4_golden.h`, `avm_dc_pred_golden.h`, `avm_bitwriter_golden.h`, `avm_quantize_golden.h`, `avm_iwht4x4_golden.h`); reference data only |
 | `tools/codegen/` | Spec-table code generator |
 | `tools/parity_gap/` | AVM-to-project parity gap locator |
@@ -252,6 +260,9 @@ The last command measured `100% tests passed, 0 tests failed out of 32`
 - [docs/avm_iwht4x4_gpu_2026-12-27.md](docs/avm_iwht4x4_gpu_2026-12-27.md)
   - first inverse transform on Vulkan (lossless IWHT4x4): 12 AVM golden cases
   bit-exact, golden generator and RED/GREEN evidence.
+- [docs/avm_bitstream_container_2026-12-27.md](docs/avm_bitstream_container_2026-12-27.md)
+  - OBU framing and IVF writing in `l8_bitstream`, verified against AVM's actual
+  182-byte IVF smoke output.
 
 ## License
 
