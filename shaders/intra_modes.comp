@@ -7,6 +7,7 @@
 //   mode 4: highbd_dc_128_predictor   (:382)
 //   mode 5: highbd_dc_left_predictor  (:396)
 //   mode 6: highbd_dc_top_predictor   (:410)
+//   mode 7: highbd_dc_predictor (square; both edges, :431)
 // Edge layout:
 //   above[0]=top-left, above[1..width]=above pixels, above[width+1]=top-right
 //   left[0]=top-left, left[1..height]=left pixels, left[height+1]=bottom-left
@@ -143,13 +144,29 @@ void main() {
         dst[r * stride + c] = dc;
       }
     }
-  } else {
+  } else if (p.mode == 6) {
     // DC_TOP: average of above[0..width-1].
     int sum = 0;
     for (int c = 0; c < w; ++c) {
       sum += int(above[1 + c]);
     }
     const uint dc = uint((sum + (w >> 1)) / w);
+    for (int r = 0; r < h; ++r) {
+      for (int c = 0; c < w; ++c) {
+        dst[r * stride + c] = dc;
+      }
+    }
+  } else {
+    // DC (both above and left available): square highbd_dc_predictor.
+    int sum = 0;
+    for (int c = 0; c < w; ++c) {
+      sum += int(above[1 + c]);
+    }
+    for (int r = 0; r < h; ++r) {
+      sum += int(left[1 + r]);
+    }
+    const int count = w + h;
+    const uint dc = uint((sum + (count >> 1)) / count);
     for (int r = 0; r < h; ++r) {
       for (int c = 0; c < w; ++c) {
         dst[r * stride + c] = dc;

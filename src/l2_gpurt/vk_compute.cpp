@@ -2825,7 +2825,7 @@ bool VulkanCompute::HighbdIntraPredictor(
     return false;
   }
   const int32_t mode_value = static_cast<int32_t>(mode);
-  if (mode_value < 0 || mode_value > 6) {
+  if (mode_value < 0 || mode_value > 7) {
     s.last_error = "invalid intra predictor mode";
     return false;
   }

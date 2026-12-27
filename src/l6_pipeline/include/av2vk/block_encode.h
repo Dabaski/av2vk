@@ -25,6 +25,9 @@ struct IntraBlock4x4Params {
   bool lossless = true;
   // true: use AVM adaptive quantization (qm_ptr/iqm_ptr are still NULL).
   bool adaptive_quant = false;
+  // DC-family predictor for the block. Interior blocks use kDc; the frame
+  // loop selects kDc128/kDcLeft/kDcTop at frame boundaries.
+  IntraPredictorMode predictor_mode = IntraPredictorMode::kDc;
 };
 
 struct IntraBlock4x4Result {
@@ -54,6 +57,25 @@ bool EncodeIntraBlock4x4(VulkanCompute *compute,
                            const std::vector<uint16_t> &left,
                            const IntraBlock4x4Params &params,
                            IntraBlock4x4Result *result);
+
+struct IntraFrameEncodeResult {
+  std::vector<uint16_t> recon;  // width * height
+  std::vector<int32_t> qcoeff;  // num_blocks * 16
+  std::vector<uint16_t> eob;    // num_blocks
+};
+
+// Raster-order frame-level intra encode core (first working loop).
+// width and height must be positive multiples of 4; src holds width * height
+// luma samples. Each 4x4 block uses the DC family according to availability
+// (no top/left -> dc_128, top only -> dc_top, left only -> dc_left, both ->
+// dc), FDCT4x4, HighbdQuantizeB (params.adaptive_quant), and reconstruction
+// (HighbdIwht4x4 if params.lossless else HighbdIdct4x4Add). Reconstructed
+// pixels feed subsequent blocks' prediction. params.predictor_mode is ignored
+// here (availability selects the mode). Returns false on failure.
+bool EncodeIntraFrameDc4x4(VulkanCompute *compute,
+                             const std::vector<uint16_t> &src, int width,
+                             int height, const IntraBlock4x4Params &params,
+                             IntraFrameEncodeResult *result);
 
 }  // namespace av2vk
 

@@ -125,6 +125,17 @@ if(EXISTS "${AVM_ORACLE_LIB}")
   add_test(NAME avm_dc_edge_golden_selftest
     COMMAND avm_dc_edge_golden --selftest)
 
+  add_executable(avm_frame_encode_golden avm_frame_encode_golden.cpp)
+  target_include_directories(avm_frame_encode_golden PRIVATE
+    "${CMAKE_SOURCE_DIR}/third_party/avm"
+    "${CMAKE_SOURCE_DIR}/build/avm_ref")
+  target_link_libraries(avm_frame_encode_golden PRIVATE
+    "${AVM_ORACLE_LIB}" ${AVM_LINK_LIBS})
+  add_test(NAME avm_frame_encode_golden_verify
+    COMMAND avm_frame_encode_golden --verify "${CMAKE_SOURCE_DIR}/generated/avm_frame_encode_golden.h")
+  add_test(NAME avm_frame_encode_golden_selftest
+    COMMAND avm_frame_encode_golden --selftest)
+
   add_executable(avm_iwht4x4_golden avm_iwht4x4_golden.cpp)
   target_link_libraries(avm_iwht4x4_golden PRIVATE "${AVM_ORACLE_LIB}")
   add_test(NAME avm_iwht4x4_golden_verify
