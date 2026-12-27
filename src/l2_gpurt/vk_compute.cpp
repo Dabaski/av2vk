@@ -2814,7 +2814,7 @@ bool VulkanCompute::HighbdIwht4x4(const std::vector<int32_t> &input, int eob,
 bool VulkanCompute::HighbdIntraPredictor(
     IntraPredictorMode mode, const std::vector<uint16_t> &above_ext,
     const std::vector<uint16_t> &left_ext, int width, int height,
-    int dst_stride, std::vector<uint16_t> *dst) {
+    int dst_stride, std::vector<uint16_t> *dst, int bit_depth) {
   Impl &s = *impl_;
   if (!s.initialized) {
     s.last_error = "VulkanCompute is not initialized";
@@ -2825,8 +2825,12 @@ bool VulkanCompute::HighbdIntraPredictor(
     return false;
   }
   const int32_t mode_value = static_cast<int32_t>(mode);
-  if (mode_value < 0 || mode_value > 3) {
+  if (mode_value < 0 || mode_value > 6) {
     s.last_error = "invalid intra predictor mode";
+    return false;
+  }
+  if (bit_depth != 8 && bit_depth != 10 && bit_depth != 12) {
+    s.last_error = "bit_depth must be 8, 10 or 12";
     return false;
   }
   if (width <= 0 || height <= 0 || dst_stride < width) {
@@ -2863,9 +2867,10 @@ bool VulkanCompute::HighbdIntraPredictor(
     int32_t height;
     int32_t mode;
     int32_t dst_stride;
+    int32_t bit_depth;
   };
-  static_assert(sizeof(IntraPushConstants) == 16,
-                "intra predictor push constants must be 16 bytes");
+  static_assert(sizeof(IntraPushConstants) == 20,
+                "intra predictor push constants must be 20 bytes");
 
   VkShaderModule shader_module = VK_NULL_HANDLE;
   VkDescriptorSetLayout set_layout = VK_NULL_HANDLE;
@@ -3121,6 +3126,7 @@ bool VulkanCompute::HighbdIntraPredictor(
   pc.height = height;
   pc.mode = mode_value;
   pc.dst_stride = dst_stride;
+  pc.bit_depth = bit_depth;
   s.cmd_push_constants(command_buffer, pipeline_layout,
                         VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(pc), &pc);
   s.cmd_dispatch(command_buffer, 1, 1, 1);

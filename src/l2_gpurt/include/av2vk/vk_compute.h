@@ -19,6 +19,9 @@ enum class IntraPredictorMode : int32_t {
   kSmooth = 1,   // avm_highbd_smooth_predictor_<W>x<H>_c
   kSmoothV = 2,  // avm_highbd_smooth_v_predictor_<W>x<H>_c
   kSmoothH = 3,  // avm_highbd_smooth_h_predictor_<W>x<H>_c
+  kDc128 = 4,    // avm_highbd_dc_128_predictor_<W>x<H>_c
+  kDcLeft = 5,   // avm_highbd_dc_left_predictor_<W>x<H>_c
+  kDcTop = 6,    // avm_highbd_dc_top_predictor_<W>x<H>_c
 };
 
 class VulkanCompute {
@@ -113,12 +116,13 @@ class VulkanCompute {
   //   left_ext[height+1] = bottom-left (left[height], used by Smooth/Smooth-V).
   // dst holds height * dst_stride samples; active width x height
   // pixels are overwritten, padding is preserved. Mirrors AVM v1.0.0
-  // avm_dsp/intrapred.c highbd Paeth/Smooth/Smooth-V/Smooth-H predictors.
+  // avm_dsp/intrapred.c highbd Paeth/Smooth/Smooth-V/Smooth-H/dc_128/dc_left/
+  // dc_top predictors. bit_depth is used only by kDc128 and must be 8/10/12.
   bool HighbdIntraPredictor(IntraPredictorMode mode,
                               const std::vector<uint16_t> &above_ext,
                               const std::vector<uint16_t> &left_ext, int width,
                               int height, int dst_stride,
-                              std::vector<uint16_t> *dst);
+                              std::vector<uint16_t> *dst, int bit_depth = 12);
 
   // Dispatches the build-time SPIR-V shader shaders/quantize.comp.spv.
   // Mirrors AVM v1.0.0 avm_highbd_quantize_b_c (avm_dsp/quantize.c:204) with

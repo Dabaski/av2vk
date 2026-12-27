@@ -118,6 +118,13 @@ if(EXISTS "${AVM_ORACLE_LIB}")
   add_test(NAME avm_idct8x8_golden_selftest
     COMMAND avm_idct8x8_golden --selftest)
 
+  add_executable(avm_dc_edge_golden avm_dc_edge_golden.cpp)
+  target_link_libraries(avm_dc_edge_golden PRIVATE "${AVM_ORACLE_LIB}")
+  add_test(NAME avm_dc_edge_golden_verify
+    COMMAND avm_dc_edge_golden --verify "${CMAKE_SOURCE_DIR}/generated/avm_dc_edge_golden.h")
+  add_test(NAME avm_dc_edge_golden_selftest
+    COMMAND avm_dc_edge_golden --selftest)
+
   add_executable(avm_iwht4x4_golden avm_iwht4x4_golden.cpp)
   target_link_libraries(avm_iwht4x4_golden PRIVATE "${AVM_ORACLE_LIB}")
   add_test(NAME avm_iwht4x4_golden_verify

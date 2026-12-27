@@ -4,6 +4,9 @@
 //   mode 1: highbd_smooth_predictor   (:283)
 //   mode 2: highbd_smooth_v_predictor (:318)
 //   mode 3: highbd_smooth_h_predictor (:350)
+//   mode 4: highbd_dc_128_predictor   (:382)
+//   mode 5: highbd_dc_left_predictor  (:396)
+//   mode 6: highbd_dc_top_predictor   (:410)
 // Edge layout:
 //   above[0]=top-left, above[1..width]=above pixels, above[width+1]=top-right
 //   left[0]=top-left, left[1..height]=left pixels, left[height+1]=bottom-left
@@ -19,6 +22,7 @@ layout(push_constant) uniform Params {
   int height;
   int mode;
   int dst_stride;
+  int bit_depth;
 } p;
 
 const int blk_size_log2[65] = int[65](
@@ -103,7 +107,7 @@ void main() {
                                        blend_max_log2 + 1));
       }
     }
-  } else {
+  } else if (p.mode == 3) {
     // Smooth-H
     const int tr = int(above[w + 1]);
     const int scale = ((blk_size_log2[h] - 2 + blk_size_log2[w] - 2) + 2) >> 2;
@@ -117,6 +121,38 @@ void main() {
         dst[r * stride + c] =
             uint(predh + divide_round((to_i16(l) - to_i16(predh)) * s_left,
                                        blend_max_log2 + 1));
+      }
+    }
+  } else if (p.mode == 4) {
+    // DC_128: fill with 128 << (bd - 8).
+    const uint dc = uint(128 << (p.bit_depth - 8));
+    for (int r = 0; r < h; ++r) {
+      for (int c = 0; c < w; ++c) {
+        dst[r * stride + c] = dc;
+      }
+    }
+  } else if (p.mode == 5) {
+    // DC_LEFT: average of left[0..height-1].
+    int sum = 0;
+    for (int r = 0; r < h; ++r) {
+      sum += int(left[1 + r]);
+    }
+    const uint dc = uint((sum + (h >> 1)) / h);
+    for (int r = 0; r < h; ++r) {
+      for (int c = 0; c < w; ++c) {
+        dst[r * stride + c] = dc;
+      }
+    }
+  } else {
+    // DC_TOP: average of above[0..width-1].
+    int sum = 0;
+    for (int c = 0; c < w; ++c) {
+      sum += int(above[1 + c]);
+    }
+    const uint dc = uint((sum + (w >> 1)) / w);
+    for (int r = 0; r < h; ++r) {
+      for (int c = 0; c < w; ++c) {
+        dst[r * stride + c] = dc;
       }
     }
   }
