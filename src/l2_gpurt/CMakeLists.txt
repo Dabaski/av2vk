@@ -22,8 +22,9 @@ file(MAKE_DIRECTORY "${AV2VK_SHADER_DIR}")
 set(AV2VK_FILL_SHADER "${AV2VK_SHADER_DIR}/fill.comp.spv")
 set(AV2VK_SATD_SHADER "${AV2VK_SHADER_DIR}/satd.comp.spv")
 set(AV2VK_SAD_SHADER "${AV2VK_SHADER_DIR}/sad.comp.spv")
+set(AV2VK_FDCT4X4_SHADER "${AV2VK_SHADER_DIR}/fdct4x4.comp.spv")
 
-foreach(_shader IN ITEMS fill satd sad)
+foreach(_shader IN ITEMS fill satd sad fdct4x4)
   add_custom_command(
     OUTPUT "${AV2VK_SHADER_DIR}/${_shader}.comp.spv"
     COMMAND "${Vulkan_GLSLC_EXECUTABLE}" --target-env=vulkan1.1 -O -o
@@ -34,7 +35,7 @@ foreach(_shader IN ITEMS fill satd sad)
     VERBATIM)
 endforeach()
 
-add_custom_target(av2vk_shaders ALL DEPENDS "${AV2VK_FILL_SHADER}" "${AV2VK_SATD_SHADER}" "${AV2VK_SAD_SHADER}")
+add_custom_target(av2vk_shaders ALL DEPENDS "${AV2VK_FILL_SHADER}" "${AV2VK_SATD_SHADER}" "${AV2VK_SAD_SHADER}" "${AV2VK_FDCT4X4_SHADER}")
 
 add_library(av2vk_gpurt STATIC vk_runtime.cpp vk_loader.cpp vk_compute.cpp)
 add_dependencies(av2vk_gpurt av2vk_shaders)

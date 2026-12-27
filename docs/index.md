@@ -14,3 +14,4 @@ exist yet.
 | [avm_satd_golden_2026-12-27.md](avm_satd_golden_2026-12-27.md) | First real AV2 primitive on Vulkan: `avm_satd_c` bit-exact parity, AVM-linked golden generator, 6 golden cases, RED/GREEN evidence and limits. |
 | [avm_sad_gpu_2026-12-27.md](avm_sad_gpu_2026-12-27.md) | Second AV2 primitive family on Vulkan: AVM high-bit-depth SAD (`avm_highbd_sad<W>x<H>_c`) bit-exact for all 35 AVM sizes, with AVM-linked golden generator and measured RED/GREEN evidence. |
 | [avm_entropy_writer_2026-12-27.md](avm_entropy_writer_2026-12-27.md) | First host-side codec component: `l7_entropy` `EntropyWriter` port of AVM's `od_ec` range encoder, `update_cdf` and `avm_writer` helpers, verified byte- and bit-exact on 4 AVM golden cases. |
+| [avm_fdct4x4_gpu_2026-12-27.md](avm_fdct4x4_gpu_2026-12-27.md) | First AV2 transform on Vulkan: `avm_fdct4x4_c` bit-exact parity, AVM-linked golden generator with 6 cases, 64-bit shader arithmetic, and RED/GREEN evidence. |

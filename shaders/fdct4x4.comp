@@ -1,0 +1,74 @@
+#version 450
+#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require
+// AV2 4x4 forward DCT, 1:1 with AVM v1.0.0 avm_fdct4x4_c
+// (avm_dsp/fwd_txfm.c). Uses 64-bit intermediates like AVM tran_high_t.
+// Input: 4x4 int16 residual samples stored as int32 in a strided plane.
+// Output: 16 int32 coefficients (row-major 4x4), final (x + 1) >> 2 applied.
+layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
+
+layout(set = 0, binding = 0) readonly buffer In { int src[]; };
+layout(set = 0, binding = 1) buffer Out { int dst[]; };
+
+layout(push_constant) uniform Params { int stride; } p;
+
+const int64_t cospi_8_64 = 15137;
+const int64_t cospi_16_64 = 11585;
+const int64_t cospi_24_64 = 6270;
+
+int64_t fdct_round_shift(int64_t v) {
+  return (v + 8192) >> 14;
+}
+
+void main() {
+  const int stride = p.stride;
+  int intermediate[16];
+
+  // Pass 0: columns of the input, written transposed into intermediate.
+  for (int i = 0; i < 4; ++i) {
+    int64_t in0 = int64_t(src[0 * stride + i]) * 16;
+    int64_t in1 = int64_t(src[1 * stride + i]) * 16;
+    int64_t in2 = int64_t(src[2 * stride + i]) * 16;
+    int64_t in3 = int64_t(src[3 * stride + i]) * 16;
+    if (i == 0 && in0 != 0) {
+      in0 += 1;
+    }
+    int64_t step0 = in0 + in3;
+    int64_t step1 = in1 + in2;
+    int64_t step2 = in1 - in2;
+    int64_t step3 = in0 - in3;
+    int64_t temp1 = (step0 + step1) * cospi_16_64;
+    int64_t temp2 = (step0 - step1) * cospi_16_64;
+    intermediate[i * 4 + 0] = int(fdct_round_shift(temp1));
+    intermediate[i * 4 + 2] = int(fdct_round_shift(temp2));
+    temp1 = step2 * cospi_24_64 + step3 * cospi_8_64;
+    temp2 = -step2 * cospi_8_64 + step3 * cospi_24_64;
+    intermediate[i * 4 + 1] = int(fdct_round_shift(temp1));
+    intermediate[i * 4 + 3] = int(fdct_round_shift(temp2));
+  }
+
+  // Pass 1: rows of the intermediate result, written to dst.
+  for (int i = 0; i < 4; ++i) {
+    int64_t in0 = int64_t(intermediate[0 * 4 + i]);
+    int64_t in1 = int64_t(intermediate[1 * 4 + i]);
+    int64_t in2 = int64_t(intermediate[2 * 4 + i]);
+    int64_t in3 = int64_t(intermediate[3 * 4 + i]);
+    int64_t step0 = in0 + in3;
+    int64_t step1 = in1 + in2;
+    int64_t step2 = in1 - in2;
+    int64_t step3 = in0 - in3;
+    int64_t temp1 = (step0 + step1) * cospi_16_64;
+    int64_t temp2 = (step0 - step1) * cospi_16_64;
+    dst[i * 4 + 0] = int(fdct_round_shift(temp1));
+    dst[i * 4 + 2] = int(fdct_round_shift(temp2));
+    temp1 = step2 * cospi_24_64 + step3 * cospi_8_64;
+    temp2 = -step2 * cospi_8_64 + step3 * cospi_24_64;
+    dst[i * 4 + 1] = int(fdct_round_shift(temp1));
+    dst[i * 4 + 3] = int(fdct_round_shift(temp2));
+  }
+
+  for (int i = 0; i < 4; ++i) {
+    for (int j = 0; j < 4; ++j) {
+      dst[j + i * 4] = (dst[j + i * 4] + 1) >> 2;
+    }
+  }
+}

@@ -52,6 +52,13 @@ class VulkanCompute {
             const std::vector<uint16_t> &ref, int ref_stride, int width,
             int height, uint32_t *result);
 
+  // Dispatches the build-time SPIR-V shader shaders/fdct4x4.comp.spv over a
+  // 4x4 int16 residual block. input must hold at least 3 * stride + 4
+  // samples; output is resized to 16 int32 coefficients. Mirrors AVM v1.0.0
+  // avm_fdct4x4_c (avm_dsp/fwd_txfm.c). Returns false on failure.
+  bool Fdct4x4(const std::vector<int16_t> &input, int stride,
+                std::vector<int32_t> *output);
+
  private:
   struct Impl;
   Impl *impl_;
