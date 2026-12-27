@@ -43,6 +43,15 @@ class VulkanCompute {
   // with last_error() set on any failure.
   bool Satd(const std::vector<int32_t> &coeff, int32_t *result);
 
+  // Dispatches the build-time SPIR-V shader shaders/sad.comp.spv over a
+  // width x height block. src and ref are 16-bit samples with src_stride and
+  // ref_stride in samples; both vectors must hold at least height * stride
+  // samples. Writes sum(abs(src - ref)) to *result. Mirrors AVM v1.0.0
+  // avm_highbd_sad<W>x<H>_c. Returns false with last_error() set on failure.
+  bool Sad(const std::vector<uint16_t> &src, int src_stride,
+            const std::vector<uint16_t> &ref, int ref_stride, int width,
+            int height, uint32_t *result);
+
  private:
   struct Impl;
   Impl *impl_;

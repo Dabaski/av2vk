@@ -17,10 +17,10 @@ root CMake/CTest harness, a first Vulkan compute slice in `src/l2_gpurt`
 (dynamic loader, device enumeration, build-time SPIR-V shader, synchronous
 compute dispatch), a spec-table code generator (`tools/codegen/`) with
 generated output in `generated/`, a parity gap locator (`tools/parity_gap/`),
-and a first AVM-parity SATD primitive (`VulkanCompute::Satd`). There is no AV2
-encoder pipeline yet. `docs/` holds `docs/index.md` and the record documents
-listed there. Anything described below as "planned" is a rule or a target for
-future work, NOT a claim that the file or tool exists.
+and first AVM-parity primitives (`VulkanCompute::Satd`, `VulkanCompute::Sad`).
+There is no AV2 encoder pipeline yet. `docs/` holds `docs/index.md` and the
+record documents listed there. Anything described below as "planned" is a rule
+or a target for future work, NOT a claim that the file or tool exists.
 
 ## 1. Project identity and strategy - READ THIS BEFORE ANY WORK
 
@@ -238,7 +238,8 @@ the current test.**
   values. Never hand-write or hand-edit a golden, and never regenerate a
   committed expected file to make a failing comparison pass. The first oracle
   is AVM v1.0.0 itself (CPU `avmenc`/`avmdec` built from the pin);
-  `tools/golden_gen/avm_satd_golden.cpp` is the first committed generator.
+  `tools/golden_gen/` contains the first committed generators
+  (`avm_satd_golden.cpp`, `avm_sad_golden.cpp`).
 - **Deviations and limitations are named in the slice report**, never silent.
   If a port intentionally differs from the reference, say so, with the reason.
 - **Range conditions are enumerated, never spot-checked** (audit rule,
@@ -300,9 +301,10 @@ The project `docs/` tree is at bootstrap: it contains `docs/index.md`, the
 historical CUDA toolchain compatibility report
 (`docs/cuda_toolchain_compatibility_2026-12-27.md`), the reference-tooling
 record (`docs/reference_tooling_2026-12-27.md`), and the AVM SATD golden
-record (`docs/avm_satd_golden_2026-12-27.md`). `README.md` and the other docs
-named below do not exist yet. When they are created, the tree follows the same
-scheme as the sister AV1 project:
+record (`docs/avm_satd_golden_2026-12-27.md`) and AVM SAD golden record
+(`docs/avm_sad_gpu_2026-12-27.md`). `README.md` and the other docs named below
+do not exist yet. When they are created, the tree follows the same scheme as
+the sister AV1 project:
 
 - **Readable docs** are written for a person who is not a codec expert:
   `README.md` (the front door), `docs/index.md` (the map), the "At a glance"
@@ -454,9 +456,10 @@ The same encode was run twice:
 
 ```powershell
 build\avm_ref\Release\avmenc.exe --codec=av2 --limit=1 --width=64 --height=64 --fps=30/1 --cpu-used=9 --passes=1 --end-usage=q --qp=40 --lag-in-frames=0 --ivf --output=build\avm_ref_smoke\out_1.ivf build\avm_ref_smoke\input_64x64.yuv
-build\avm_ref\Release\avmenc.exe --codec=av2 --limit=1 --width=64 --height=64 --fps=30/1 --cpu-used=9 --passes=1 --end-usage=q --qp=40 --lag-in-frames=0 --ivf --output=build\avm_ref_smoke\out_2.ivf build\avm_ref_smoke\input_64x64.yuv
 build\avm_ref\Release\avmdec.exe --codec=av2 --i420 --output=build\avm_ref_smoke\decoded.yuv build\avm_ref_smoke\out_1.ivf
 ```
+
+The encode command was run a second time with `--output=...\out_2.ivf`.
 
 Results:
 
@@ -501,9 +504,9 @@ gate a commit. Everything else is an instrument.
 | `tools/codegen/av2_spec_tables.py benchmark` | How fast is generation/verification? | EXISTS; 2026-12-27: generate median 664.86 ms, verify median 698.27 ms (5 iterations) |
 | `tools/parity_gap/parity_gap.py selftest` | Does the parity gap extractor/matcher work on synthetic fixtures? | EXISTS; PASS on 2026-12-27 |
 | `tools/parity_gap/parity_gap.py scan` | Which pinned AVM encoder/common functions have no name-matched counterpart in `src/`? | EXISTS; 2026-12-27 baseline: 3,377 definitions / 3,363 unique names, 0 matched, 3,363 unmatched unique names |
-| `tools/parity_gap/parity_gap.py benchmark` | How fast is a full reference scan? | EXISTS; 2026-12-27: median 5,935.73 ms (3 iterations) |
-| CTest suite | Does the project suite pass? | EXISTS; 11 tests on 2026-12-27, 11/11 passed (11.40 s) |
-| `tools/golden_gen/avm_satd_golden.cpp` | Do SATD goldens come from AVM and stay untampered? | EXISTS; `--verify` PASS (12,010 bytes, 6 cases), `--selftest` PASS 2026-12-27; full bitstream golden gate still planned |
+| `tools/parity_gap/parity_gap.py benchmark` | How fast is a full reference scan? | EXISTS; 2026-12-27: median 5,785.09 ms (3 iterations, after SAD slice) |
+| CTest suite | Does the project suite pass? | EXISTS; 14 tests on 2026-12-27, 14/14 passed (11.35 s) |
+| `tools/golden_gen/avm_satd_golden.cpp`, `avm_sad_golden.cpp` | Do SATD and SAD goldens come from AVM and stay untampered? | EXIST; `--verify` PASS (SATD 12,010 bytes/6 cases; SAD 3,554 bytes/35 cases), `--selftest` PASS 2026-12-27; full bitstream golden gate still planned |
 | `tools/bench/` benchmark harness | Frame and per-kernel timings, before/after | Planned; does not exist |
 | `tools/cite_check.ps1` | Are `file:line` doc citations still true? | Planned; does not exist |
 
@@ -522,20 +525,25 @@ not a substitute for re-running the check. Counts are in the units named.
 ### 7.1 Project
 
 - **Project encoder source**: `src/l2_gpurt` only (Vulkan loader, compute
-  device enumeration, SPIR-V fill shader dispatch). No AV2 encoder layers yet;
-  the layer map in section 11.1 is still a plan.
+  device enumeration, SPIR-V fill/SATD/SAD shader dispatch). No AV2 encoder
+  layers yet; the layer map in section 11.1 is still a plan.
 - **GPU code**: Vulkan compute bootstrap in place (`av2vk_gpurt` static
-  library and `shaders/fill.comp`). No CUDA code. The project target is
-  Vulkan compute (see 7.4).
-- **Tests**: 11 CTest tests on 2026-12-27 - `bootstrap`, `vk_device`,
-  `vk_compute`, `satd_gpu`, `spec_tables_compile`, `codegen_spec_tables_verify`,
-  `codegen_spec_tables_selftest`, `parity_gap_selftest`, `parity_gap_scan`,
-  `avm_satd_golden_verify`, `avm_satd_golden_selftest`; 11/11 passed (11.40 s).
-- **First AV2 primitive on Vulkan**: `VulkanCompute::Satd` matches pinned AVM
+  library; `shaders/fill.comp`, `satd.comp`, `sad.comp`). No CUDA code. Target
+  is Vulkan compute (see 7.4).
+- **Tests**: 14 CTest tests on 2026-12-27 - `bootstrap`, `vk_device`,
+  `vk_compute`, `satd_gpu`, `sad_gpu`, `spec_tables_compile`,
+  `codegen_spec_tables_verify`, `codegen_spec_tables_selftest`,
+  `parity_gap_selftest`, `parity_gap_scan`, `avm_satd_golden_verify`,
+  `avm_satd_golden_selftest`, `avm_sad_golden_verify`,
+  `avm_sad_golden_selftest`; 14/14 passed (11.35 s).
+- **First AV2 primitives on Vulkan**: `VulkanCompute::Satd` matches pinned AVM
   v1.0.0 `avm_satd_c` (`avm_dsp/avg.c:210`) bit-exactly on 6 golden cases in
   `generated/avm_satd_golden.h` (lengths 16/64/256/1024; expected 64, 990311,
   4293562, 16361516, 2088960, 0). Generator:
-  `tools/golden_gen/avm_satd_golden.cpp`.
+  `tools/golden_gen/avm_satd_golden.cpp`. `VulkanCompute::Sad` matches all 35
+  pinned AVM `avm_highbd_sad<W>x<H>_c` sizes from `avm_dsp/sad.c` bit-exactly
+  on `generated/avm_sad_golden.h` (including 256x256 expected 89792203, 4x4
+  expected 19809); generator: `tools/golden_gen/avm_sad_golden.cpp`.
 
 ### 7.2 AV2 specification snapshot
 
@@ -552,14 +560,11 @@ Measured from the files via `tools/refpin/New-ReferenceLock.ps1` and
 - `spec/av2_v1.0.0/attachments/` holds 246 files: `all_tables.h` plus the
   245 individual table headers; 3,314,440 bytes.
 - `spec/ctc/CWG-G082_AV2_CTC_v9.pdf`: 1,811,051 bytes.
-- Specification top-level structure (from `index.html`): 1. Scope; 2. Terms and
-  definitions; 3. Symbols; 4. Conventions; 5. Syntax structures; 6. Syntax
-  structures semantics; 7. Decoding process; 8. Parsing process; 9. Additional
-  tables; Annex A: Profiles, levels, and tiers; Annex B: Length delimited
-  bitstream format; Annex C: Error resilience behavior (informative);
-  Annex D: Multistream composition process (informative); Annex E: Decoder
-  model; Annex F: Sub-bitstream extraction (informative); Annex G: Layer
-  composition and Atlas usage examples (informative).
+- Specification top-level structure (from `index.html`): sections 1-9 (Scope
+  through Additional tables) and Annexes A-G (profiles/levels/tiers,
+  length-delimited bitstream format, error resilience, multistream
+  composition, decoder model, sub-bitstream extraction, layer composition and
+  Atlas usage examples).
 
 ### 7.3 AVM v1.0.0 reference checkout
 
@@ -622,7 +627,7 @@ Measured with git and directory scans on `third_party/avm/`:
 
 ### 7.5 Gates
 
-- Test suite: EXISTS, CMake + CTest, 11/11 passed on 2026-12-27 (11.40 s).
+- Test suite: EXISTS, CMake + CTest, 14/14 passed on 2026-12-27 (11.35 s).
 - Golden gate: does not exist yet.
 - Benchmark baseline: encoder benchmark none recorded yet; code-generator and
   parity-gap tool timings are recorded in
@@ -772,10 +777,11 @@ useless. Do not conflate them.
 ### 11.1 Project source (l2_gpurt bootstrap exists; other layers planned)
 
 `src/l2_gpurt` exists with the Vulkan loader/device/compute bootstrap and the
-first AV2 primitive (`VulkanCompute::Satd`); the remaining layers are still
-the PROPOSED starting plan carried over from the AV1 project and mapped to AVM
-concepts, not a description of existing code. When `docs/layers.md` is created
-(planned) it becomes the authoritative layer reference.
+first AV2 primitives (`VulkanCompute::Satd`, `VulkanCompute::Sad`); the
+remaining layers are still the PROPOSED starting plan carried over from the
+AV1 project and mapped to AVM concepts, not a description of existing code.
+When `docs/layers.md` is created (planned) it becomes the authoritative layer
+reference.
 
 `generated/` holds generated AV2 Section 9 reference tables
 (`generated/av2_spec_tables.h`, `generated/av2_spec_tables_manifest.json`) from
@@ -810,8 +816,8 @@ source and not counted as ported behavior.
 
 | Path under `third_party/avm/` | What it is |
 |---|---|
-| `av2/encoder/` | Encoder implementation (188 `.c`/`.h`/`.cc` files): top-level `encoder.c`, `encodeframe.c`, `encode_strategy.c`, `firstpass.c`, `tpl_model.c`, `ratectrl.c`, `rd.c`, `rdopt.c`, `partition_search.c`, `intra_mode_search.c`, `motion_search_facade.c`, `interp_search.c`, `mcomp.c`, `av2_quantize.c`, `bitstream*.c`, `pickcdef.c`, `pickccso.c`, `picklpf.c`, `pickrst.c`, `palette.c`, `segmentation.c`, TFLite/ML model weights (`*_tflite*.cc/.h`, `*_model_weights.h`), and `x86/`, `arm/`, `mips/` subdirectories. |
-| `av2/common/` | Shared codec definitions and algorithms (138 files): `common.h`, `blockd.h`, `enums.h`, `entropy*.c/.h`, `entropy_inits_*.h`, `quant_common.c`, `av2_txfm.c`, `av2_inv_txfm2d.c`, `av2_loopfilter.c`, `cdef*.c`, `ccso.c`, `restoration.c`, `gdf*.c`, `convolve.c`, `reconintra.c`, `reconinter.c`, `warped_motion.c`, `frame_buffers.c`, `level.c`, `annexA.c`, `intra_dip.cc`, `intra_matrix.c`, and others. |
+| `av2/encoder/` | Encoder implementation (188 `.c`/`.h`/`.cc` files): `encoder.c`, `encodeframe.c`, `encode_strategy.c`, `firstpass.c`, `tpl_model.c`, `ratectrl.c`, `rd.c`, `rdopt.c`, `partition_search.c`, `intra_mode_search.c`, `motion_search_facade.c`, `av2_quantize.c`, `bitstream*.c`, `pick*.c`, `palette.c`, `segmentation.c`, TFLite weights, and `x86/`, `arm/`, `mips/`. |
+| `av2/common/` | Shared codec definitions and algorithms (138 files): `common.h`, `blockd.h`, `enums.h`, `entropy*.c/.h`, `quant_common.c`, `av2_txfm.c`, `av2_inv_txfm2d.c`, `av2_loopfilter.c`, `cdef*.c`, `ccso.c`, `restoration.c`, `gdf*.c`, `convolve.c`, `reconintra.c`, `reconinter.c`, `warped_motion.c`, `frame_buffers.c`, `intra_dip.cc`, `intra_matrix.c`, and others. |
 | `av2/decoder/` | Decoder (26 files, 21,137 non-blank lines). |
 | `av2/av2_cx_iface.c`, `av2/av2_dx_iface.c`, `av2/arg_defs.c`, `av2/av2_iface_common.h` | Public encoder/decoder interfaces and argument definitions; `av2/exports_enc`, `av2/exports_dec` name `avm_codec_av2_cx_algo` / `avm_codec_av2_cx` and `avm_codec_av2_dx_algo` / `avm_codec_av2_dx`. |
 | `av2/tflite_models/` | TFLite models used by encoder ML tools. |
@@ -820,11 +826,11 @@ source and not counted as ported behavior.
 | `apps/` | Upstream command-line apps: `avmenc.c`, `avmenc.h`, `avmdec.c`. |
 | `test/` | Upstream gtest suite (185 files), see `test/test.cmake` and `test/test_libavm.cc`. |
 | `examples/` | Upstream API examples (`simple_encoder.c`, `lossless_encoder.c`, `twopass_encoder.c`, `simple_decoder.c`, etc.). |
-| `tools/` | Upstream tools: `avm_analyzer/`, `convexhull_framework/`, `extract_proto/`, `lanczos/`, `py_stats/`, `obu_parser.cc`, `dump_obu.cc`, and others. |
+| `tools/` | Upstream tools: `avm_analyzer/`, `convexhull_framework/`, `extract_proto/`, `lanczos/`, `py_stats/`, `obu_parser.cc`, `dump_obu.cc`, etc. |
 | `ParaKit/` | ParaKit training/inference support (32 files). |
 | `third_party/` | Bundled dependencies and stored archives (googletest, libyuv, libwebm, tensorflow/TFLite archives, etc.; 170 files). |
 | `cmake/` | Upstream build config: `avm_config_defaults.cmake`, `avm_experiment_deps.cmake`, `version.pl`, etc. |
-| `doc/` | Upstream developer documentation, 39 files: `av2_encoder.dox`, `av2_decoder.dox`, and diagrams under `doc/img/` (encoder flow, partitions, transforms, loop filters, motion vectors, etc.). Useful orientation for AVM internals. |
+| `doc/` | Upstream developer docs (39 files): `av2_encoder.dox`, `av2_decoder.dox`, diagrams under `doc/img/`. Useful orientation for AVM internals. |
 
 `docs/layers.md` and `docs/provenance.md` (planned, not yet created) will be
 the authoritative project references for the layer map and the
@@ -926,8 +932,8 @@ are in `docs/reference_tooling_2026-12-27.md`:
   `mips`, `ppc`) and matches exact names against definitions in `src/`.
   Baseline 2026-12-27: 268 reference files, 3,377 definitions / 3,363 unique
   names; 0 matched; 3,363 unmatched unique names. `selftest` PASS; `benchmark`
-  median 5,935.73 ms. Unmatched is a lower bound: renamed, inlined or
-  rewritten equivalents are not detected.
+  median 5,785.09 ms (3 iterations, after SAD slice). Unmatched is a lower
+  bound: renamed, inlined or rewritten equivalents are not detected.
 
 The sister project also has `tools/cuport/` (CuPort M1 inventory +
 classification). **No CuPort equivalent exists in this project yet.** When
@@ -1009,9 +1015,9 @@ At bootstrap, the records are this file, `reference.lock.json`, the pinned
 specification under `spec/`, the pinned AVM checkout under
 `third_party/avm/`, the historical
 `docs/cuda_toolchain_compatibility_2026-12-27.md`,
-`docs/reference_tooling_2026-12-27.md`, and
-`docs/avm_satd_golden_2026-12-27.md`. `docs/index.md` is the authoritative map
-of the docs tree.
+`docs/reference_tooling_2026-12-27.md`,
+`docs/avm_satd_golden_2026-12-27.md`, and `docs/avm_sad_gpu_2026-12-27.md`.
+`docs/index.md` is the authoritative map of the docs tree.
 
 | Need | Read |
 |---|---|
@@ -1024,6 +1030,7 @@ of the docs tree.
 | Generated AV2 Section 9 tables (reference data) | `generated/av2_spec_tables.h`, `generated/av2_spec_tables_manifest.json` |
 | Code generator / parity gap tool usage and measured results | `docs/reference_tooling_2026-12-27.md` |
 | First AV2 primitive golden and Vulkan parity | `docs/avm_satd_golden_2026-12-27.md` |
+| Second AV2 primitive family (SAD) golden and Vulkan parity | `docs/avm_sad_gpu_2026-12-27.md` |
 | Current GPU API target | `AGENTS.md` sections 1 and 9: Vulkan compute on RTX 30 series and newer |
 | CUDA 12.9 vs CUDA 13.x compatibility investigation (historical; preceded the 2026-12-27 switch to Vulkan) | `docs/cuda_toolchain_compatibility_2026-12-27.md` |
 | Project status, layers, provenance, todo (planned) | `README.md`, `docs/project_status.md`, `docs/layers.md`, `docs/provenance.md`, `docs/todo.md` - none created yet; `docs/index.md` is the map |

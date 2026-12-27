@@ -10,6 +10,13 @@ if(EXISTS "${AVM_ORACLE_LIB}")
     COMMAND avm_satd_golden --verify "${CMAKE_SOURCE_DIR}/generated/avm_satd_golden.h")
   add_test(NAME avm_satd_golden_selftest
     COMMAND avm_satd_golden --selftest)
+
+  add_executable(avm_sad_golden avm_sad_golden.cpp)
+  target_link_libraries(avm_sad_golden PRIVATE "${AVM_ORACLE_LIB}")
+  add_test(NAME avm_sad_golden_verify
+    COMMAND avm_sad_golden --verify "${CMAKE_SOURCE_DIR}/generated/avm_sad_golden.h")
+  add_test(NAME avm_sad_golden_selftest
+    COMMAND avm_sad_golden --selftest)
 else()
   message(STATUS "AVM oracle library not found at ${AVM_ORACLE_LIB}; golden generator target skipped")
 endif()

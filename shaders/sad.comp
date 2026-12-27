@@ -1,0 +1,45 @@
+#version 450
+// AV2 high-bit-depth SAD over a width x height block with independent source
+// and reference strides. Mirrors AVM v1.0.0 avm_highbd_sad<W>x<H>_c
+// (avm_dsp/sad.c): sum over y in [0,height), x in [0,width) of
+// abs(src[y*src_stride + x] - ref[y*ref_stride + x]).
+// Host uploads 16-bit samples zero-extended into 32-bit words.
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+layout(set = 0, binding = 0) readonly buffer Src { uint src[]; };
+layout(set = 0, binding = 1) readonly buffer Ref { uint ref[]; };
+layout(set = 0, binding = 2) buffer Out { uint result; };
+
+layout(push_constant) uniform Params {
+  int width;
+  int height;
+  int src_stride;
+  int ref_stride;
+} p;
+
+shared uint scratch[64];
+
+void main() {
+  uint gid = gl_GlobalInvocationID.x;
+  uint total = uint(p.width) * uint(p.height);
+  uint v = 0u;
+  if (gid < total) {
+    uint y = gid / uint(p.width);
+    uint x = gid % uint(p.width);
+    uint a = src[y * uint(p.src_stride) + x];
+    uint b = ref[y * uint(p.ref_stride) + x];
+    v = (a > b) ? (a - b) : (b - a);
+  }
+  uint lid = gl_LocalInvocationID.x;
+  scratch[lid] = v;
+  barrier();
+  for (uint stride = 32u; stride > 0u; stride >>= 1u) {
+    if (lid < stride) {
+      scratch[lid] += scratch[lid + stride];
+    }
+    barrier();
+  }
+  if (lid == 0u) {
+    atomicAdd(result, scratch[0]);
+  }
+}
