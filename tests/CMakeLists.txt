@@ -1,3 +1,5 @@
+find_package(Python3 COMPONENTS Interpreter REQUIRED)
+
 add_executable(bootstrap_test bootstrap_test.cpp)
 add_test(NAME bootstrap COMMAND bootstrap_test)
 
@@ -8,3 +10,28 @@ add_test(NAME vk_device COMMAND vk_device_test)
 add_executable(vk_compute_test vk_compute_test.cpp)
 target_link_libraries(vk_compute_test PRIVATE av2vk_gpurt)
 add_test(NAME vk_compute COMMAND vk_compute_test)
+
+# Generated AV2 specification tables: compile/use check.
+add_executable(spec_tables_test spec_tables_test.cpp)
+target_include_directories(spec_tables_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
+add_test(NAME spec_tables_compile COMMAND spec_tables_test)
+
+# Code generator verification (completeness against pinned spec files).
+set(AV2VK_CODEGEN "${CMAKE_SOURCE_DIR}/tools/codegen/av2_spec_tables.py")
+set(AV2VK_SPEC_ATTACHMENTS "${CMAKE_SOURCE_DIR}/spec/av2_v1.0.0/attachments")
+add_test(NAME codegen_spec_tables_verify
+  COMMAND Python3::Interpreter "${AV2VK_CODEGEN}" verify
+          --input "${AV2VK_SPEC_ATTACHMENTS}"
+          --output-dir "${CMAKE_SOURCE_DIR}/generated")
+add_test(NAME codegen_spec_tables_selftest
+  COMMAND Python3::Interpreter "${AV2VK_CODEGEN}" selftest)
+
+# Parity gap tool verification and live inventory.
+set(AV2VK_PARITY_GAP "${CMAKE_SOURCE_DIR}/tools/parity_gap/parity_gap.py")
+add_test(NAME parity_gap_selftest
+  COMMAND Python3::Interpreter "${AV2VK_PARITY_GAP}" selftest)
+add_test(NAME parity_gap_scan
+  COMMAND Python3::Interpreter "${AV2VK_PARITY_GAP}" scan
+          --avm "${CMAKE_SOURCE_DIR}/third_party/avm"
+          --src "${CMAKE_SOURCE_DIR}/src"
+          --no-write)

@@ -1,0 +1,4428 @@
+{
+  "schema": "av2vk-spec-tables/1",
+  "generator": "tools/codegen/av2_spec_tables.py",
+  "source_dir": "spec/av2_v1.0.0/attachments",
+  "table_count": 245,
+  "numeric_tables": 234,
+  "symbolic_tables": 11,
+  "total_leaves": 288400,
+  "input_inventory": {
+    "file_count": 245,
+    "total_bytes": 1626482,
+    "tree_sha256": "ecb0f5d63460dc570e630780daeef98be6ce6125e4d7d46371505ed7d2d84416",
+    "combined_all_tables_sha256": "c3837e1c3b333e9ed51885c642562b519e3c3ed2ab385557d296c30a29c04ca1",
+    "files": [
+      {
+        "file": "adjusted_tx_size.h",
+        "bytes": 368,
+        "sha256": "199f1370546b666918219836033ab3280b5bf192635ed572468ab4363a13d78d"
+      },
+      {
+        "file": "adst_kernel16.h",
+        "bytes": 1268,
+        "sha256": "2772336e86fc63081b5061b8bb3b87e124694ea58fa61975e584b3025cd96a52"
+      },
+      {
+        "file": "adst_kernel4.h",
+        "bytes": 125,
+        "sha256": "d715b847168f62d8afea157ec1a1475fb9e21ebe04392fff23087023d7bd8a4d"
+      },
+      {
+        "file": "adst_kernel8.h",
+        "bytes": 367,
+        "sha256": "3844dbe5dd96926dbdf905eaae7ee33b84214283e9b9712616a6a12072046e58"
+      },
+      {
+        "file": "dct_kernel16.h",
+        "bytes": 1283,
+        "sha256": "28b83de71f616590c8f3691d9ca45a75d61b9617d601d1a5227bdb3e6ce52f39"
+      },
+      {
+        "file": "dct_kernel32.h",
+        "bytes": 5978,
+        "sha256": "6e6faddfae3e98af808646ea57f6febf25e61909afc8940f3fbd8a8e7d4a3f96"
+      },
+      {
+        "file": "dct_kernel4.h",
+        "bytes": 126,
+        "sha256": "d300b3952e3d8f51e4347c554a3a818c1c251bfe916e6c37d52d3b769e1553cb"
+      },
+      {
+        "file": "dct_kernel8.h",
+        "bytes": 372,
+        "sha256": "e89f5aac7056f3a8e55ee93a855520e3efb6392666a611563c17be3d9b86d560"
+      },
+      {
+        "file": "ddtx_kernel16.h",
+        "bytes": 1269,
+        "sha256": "f6f51ea062228de6847be518d3e0c04ba2e5a904d20eb80ed367bb961e664b3c"
+      },
+      {
+        "file": "ddtx_kernel8.h",
+        "bytes": 363,
+        "sha256": "52fad04b89c1d848bb50f7187548bfd290e8a7d583740a55b2d74c7b6598af87"
+      },
+      {
+        "file": "default_amvd_indices_cdf.h",
+        "bytes": 179,
+        "sha256": "45d12bcafec16f97fb1cbf2c9d5f082237bbcbe4bf6268e8625298980655186f"
+      },
+      {
+        "file": "default_bru_mode_cdf.h",
+        "bytes": 57,
+        "sha256": "df2e741ff5f4a506ba60984ace5a742931bb764d0434c5cc57657ce37b6acc6a"
+      },
+      {
+        "file": "default_ccso_blk_cdf.h",
+        "bytes": 326,
+        "sha256": "0314f72d107795b21429460ec07519ac1c2adfb77ccc65a8fd5dacb0576fd66f"
+      },
+      {
+        "file": "default_cctx_type_cdf.h",
+        "bytes": 95,
+        "sha256": "b42332c842ecbceae351958a60014be890cd3ad8f3b82520c042023db3da42e7"
+      },
+      {
+        "file": "default_cdef_index0_cdf.h",
+        "bytes": 138,
+        "sha256": "f7b520ecf7196a2d7da8d8c76b6fd4dd3ecc490559457e3b7227095fa1a59255"
+      },
+      {
+        "file": "default_cdef_index_minus1_with3_cdf.h",
+        "bytes": 61,
+        "sha256": "4cec0fbcce2c518b89a59100956a86231276c4900cee7b95476c6a91d1dc3c55"
+      },
+      {
+        "file": "default_cdef_index_minus1_with4_cdf.h",
+        "bytes": 68,
+        "sha256": "7a4a7a2d9419a971c74d764a397484cae2c66665be774c12e199238f1ac4c107"
+      },
+      {
+        "file": "default_cdef_index_minus1_with5_cdf.h",
+        "bytes": 75,
+        "sha256": "822df43c44944a43f9eca4a9beda3a693d9c8038db2feb53e055a9d057e12aa5"
+      },
+      {
+        "file": "default_cdef_index_minus1_with6_cdf.h",
+        "bytes": 82,
+        "sha256": "1780e929e68d6eb74d2d5b2e5a83e5074fcaf994d80b2f14cef89e6275a2118e"
+      },
+      {
+        "file": "default_cdef_index_minus1_with7_cdf.h",
+        "bytes": 89,
+        "sha256": "dca322ba9a4fc011c7c5bc9bd5c8854116f6c6c84282bfe62c30d7f2c83e9b57"
+      },
+      {
+        "file": "default_cdef_index_minus1_with8_cdf.h",
+        "bytes": 96,
+        "sha256": "58f3cd0ddb5ccb35ebf867fdce464e12016932b5e06958d302b7750cbe29066e"
+      },
+      {
+        "file": "default_cfl_alpha_cdf.h",
+        "bytes": 440,
+        "sha256": "6600ed03f4da60c5c175c5d8872fc81968ff87603e48913968536b260dc41c2e"
+      },
+      {
+        "file": "default_cfl_index_cdf.h",
+        "bytes": 51,
+        "sha256": "db717ecbb700a119ca9f467679b47c00aac674614af0ebb8d30466d8fdeb7923"
+      },
+      {
+        "file": "default_cfl_mh_dir_cdf.h",
+        "bytes": 158,
+        "sha256": "39f1b408613c157ac2c3579e35b4816a3ff3541559d6c868d08136f176417a3e"
+      },
+      {
+        "file": "default_cfl_mhccp_cdf.h",
+        "bytes": 51,
+        "sha256": "a3e3f617c1dece2358ff575f51340b404fe9bfdc337ec5a6729e74e7c6bc933d"
+      },
+      {
+        "file": "default_cfl_sign_cdf.h",
+        "bytes": 106,
+        "sha256": "9bb4d719108ce1e61ba1bc371a5aa90fb14bd46df0e79e45aea8f62fc7253708"
+      },
+      {
+        "file": "default_coeff_base_bob_cdf.h",
+        "bytes": 1407,
+        "sha256": "d5dcce4c47da97d2eb4515c45608a2e3db617381eff472cdd7eee1e8a8e39678"
+      },
+      {
+        "file": "default_coeff_base_cdf.h",
+        "bytes": 37968,
+        "sha256": "9f415dbf859f39c062c49c836eba6a1e9646c1f654ed998574761de942c42819"
+      },
+      {
+        "file": "default_coeff_base_eob_cdf.h",
+        "bytes": 2793,
+        "sha256": "77e0545f4a068d7cc194be884aff763af5a51af73fbb6dbbff97588dfd31f0a2"
+      },
+      {
+        "file": "default_coeff_base_eob_uv_cdf.h",
+        "bytes": 570,
+        "sha256": "ad62dae7998609ec5aa6984fb460745994c8b8b5f222a6491dc9f9ac68d65e44"
+      },
+      {
+        "file": "default_coeff_base_idtx_cdf.h",
+        "bytes": 3438,
+        "sha256": "1c2d642d0d072ef50dc38c61ee54f10dbf77318cc60f1d20b92862f65ef1d411"
+      },
+      {
+        "file": "default_coeff_base_lf_cdf.h",
+        "bytes": 80917,
+        "sha256": "45f66ff809ad075fc1b17f2e8366c254290e6e505deef9c69904a338802a2f55"
+      },
+      {
+        "file": "default_coeff_base_lf_eob_cdf.h",
+        "bytes": 3913,
+        "sha256": "36dcaa7a6e355098c737a3187ec0038c54e0c609e080912cb620c3eda88d0e26"
+      },
+      {
+        "file": "default_coeff_base_lf_eob_uv_cdf.h",
+        "bytes": 811,
+        "sha256": "2b6cbd982adbdf70dda1141ad182e39abfebfe12df95fcabff4abca6e3c963eb"
+      },
+      {
+        "file": "default_coeff_base_lf_uv_cdf.h",
+        "bytes": 2493,
+        "sha256": "0bd07578490b05b84494e8026cec0595ae42179c0f3c5a81bf220a4023c8e0ef"
+      },
+      {
+        "file": "default_coeff_base_ph_cdf.h",
+        "bytes": 812,
+        "sha256": "d15190ae0e45e97466a27195f033e32cb18cac0d9d31708648fc5dc94ac9df1f"
+      },
+      {
+        "file": "default_coeff_base_uv_cdf.h",
+        "bytes": 1792,
+        "sha256": "7f493110886aa59ad6bacff5d62b20997d7651c96fa3604732aa81e55c57c82a"
+      },
+      {
+        "file": "default_coeff_br_cdf.h",
+        "bytes": 1100,
+        "sha256": "e3f0ebd02b0f01086a7ca2129ac861078440450442ea53f1309a31a97993c7a0"
+      },
+      {
+        "file": "default_coeff_br_idtx_cdf.h",
+        "bytes": 3417,
+        "sha256": "d777566c10f275dab2de0e006f107d444cf643add576f2ed4f2b8c7114839a18"
+      },
+      {
+        "file": "default_coeff_br_lf_cdf.h",
+        "bytes": 2086,
+        "sha256": "fee755c055bd50681616f80618fb39ae47468f99a284259aac118b938d56943a"
+      },
+      {
+        "file": "default_coeff_br_uv_cdf.h",
+        "bytes": 686,
+        "sha256": "f1899efcba26b458c99cffae89c512593ce32a3de16cee49fa43a5b09e9cf1d5"
+      },
+      {
+        "file": "default_col_mv_greater_cdf.h",
+        "bytes": 97,
+        "sha256": "d07ae4d81f675f0f4a2fb1ceac1fdc4c864391cb3b2633aee3ad8871b66956fd"
+      },
+      {
+        "file": "default_col_mv_index_cdf.h",
+        "bytes": 135,
+        "sha256": "7369a4eb0127dcc0174219bfc037d5226c6d0af31a07572f96e6e45bffdd0ffe"
+      },
+      {
+        "file": "default_comp_group_idx_cdf.h",
+        "bytes": 290,
+        "sha256": "d188f191ecea1acfb1b3318bdc95ca15eeb83754cc48bf0c85e2a0ad22710345"
+      },
+      {
+        "file": "default_comp_mode_cdf.h",
+        "bytes": 150,
+        "sha256": "2c2216f505940e0007072a103a34f2077b20aa456a23c085b7a5929795f7aa3e"
+      },
+      {
+        "file": "default_comp_ref0_cdf.h",
+        "bytes": 468,
+        "sha256": "085db5de0e5cf68c26fbd5e6feefd56e6094c4503e4c1f48e96417ea8259cbf2"
+      },
+      {
+        "file": "default_comp_ref1_cdf.h",
+        "bytes": 997,
+        "sha256": "fef7db1777fdec610205d13ff234f15bdffc8aceb520a6946df01aa30dc7beac"
+      },
+      {
+        "file": "default_compound_mode_non_joint_cdf.h",
+        "bytes": 276,
+        "sha256": "8303d63f73bcbcc90f571a4746ffaa312baf849f7579b447a5dcd9e2c4edc60d"
+      },
+      {
+        "file": "default_compound_mode_same_refs_cdf.h",
+        "bytes": 255,
+        "sha256": "5dfd8f705cae8238e2ced5662a09a8c629051fc36f0e42b54ab42ebf101aa262"
+      },
+      {
+        "file": "default_compound_type_cdf.h",
+        "bytes": 68,
+        "sha256": "1fb5a7839f9785d3341346b82205532da62b95c2327c8e69958d25d07445250f"
+      },
+      {
+        "file": "default_cwp_idx_cdf.h",
+        "bytes": 127,
+        "sha256": "4ac3b89eded8ecec881170cb3dec2dbac614ed002d0e8c6766a91a659a90c442"
+      },
+      {
+        "file": "default_dc_sign_cdf.h",
+        "bytes": 1707,
+        "sha256": "17d4545c3d60dbab3e10a2ca3a26d852c224a1ccd8170ce3daf089a2eb6161fa"
+      },
+      {
+        "file": "default_delta_q_cdf.h",
+        "bytes": 103,
+        "sha256": "cfdf6d6220bc37e8b29839948c4762502c408777fb73caaf1a1c85761bf74aa2"
+      },
+      {
+        "file": "default_dip_mode_cdf.h",
+        "bytes": 76,
+        "sha256": "0c269c4900142a83e9b399ae789b9abdc3e84e9b785e038d27a0fb47825353e2"
+      },
+      {
+        "file": "default_do_ext_partition_cdf.h",
+        "bytes": 2793,
+        "sha256": "34e128f47a3331f44e41eec3faaeac3f68dc66a02d94d69707623e07451b7372"
+      },
+      {
+        "file": "default_do_split_cdf.h",
+        "bytes": 2778,
+        "sha256": "bb40c072c47561c4742cb96cd6e91cb1ea18ba153862e3e6bd1f88ef19c0b692"
+      },
+      {
+        "file": "default_do_square_split_cdf.h",
+        "bytes": 445,
+        "sha256": "73cf5e0851fc98be518dc6d47a31657d2c503f34512e1428403e6ccf19eb4ace"
+      },
+      {
+        "file": "default_do_uneven_4way_partition_cdf.h",
+        "bytes": 2805,
+        "sha256": "a7644325eb682179358f27dc1d788d1c996efec6e23f00e9f512de312ff2d3b3"
+      },
+      {
+        "file": "default_dpcm_mode_uv_cdf.h",
+        "bytes": 54,
+        "sha256": "1408b214beec1f9c41b5f08a334a906ae8fac9d2d2e6ad261f332a05436cf68e"
+      },
+      {
+        "file": "default_dpcm_mode_y_cdf.h",
+        "bytes": 53,
+        "sha256": "96b0207ba28f663c12e9365e943552cdfbe2d6d022234c421b71365bd9ed91ed"
+      },
+      {
+        "file": "default_drl_mode_cdf.h",
+        "bytes": 396,
+        "sha256": "d0839495361953503803aa424ff88bcea36e96e613d030627f0163c4e32f5884"
+      },
+      {
+        "file": "default_eob_extra_cdf.h",
+        "bytes": 128,
+        "sha256": "0c0e719e415956b36d25cf326f7914aac890477791bb6d61edf987786914dba1"
+      },
+      {
+        "file": "default_eob_pt_1024_cdf.h",
+        "bytes": 860,
+        "sha256": "6e5f1b9801ce22911aeecc9b21cea783d8ee23c2610a31b914772e7fc4dc0ff2"
+      },
+      {
+        "file": "default_eob_pt_128_cdf.h",
+        "bytes": 859,
+        "sha256": "8da58fa3970a9743874a717dfa340d64f05a7681b40f5701b1bcd5bac20954b0"
+      },
+      {
+        "file": "default_eob_pt_16_cdf.h",
+        "bytes": 606,
+        "sha256": "a06828f9166ee168f5e40fbe5025da2bc169d489648cbdc8ffe54277e853f883"
+      },
+      {
+        "file": "default_eob_pt_256_cdf.h",
+        "bytes": 859,
+        "sha256": "4525160ddef625fcedaae2f6ba6bdb4bb00bb59b013b4acc16234def4b808e10"
+      },
+      {
+        "file": "default_eob_pt_32_cdf.h",
+        "bytes": 690,
+        "sha256": "5337967e95ac20b02bab8916ae33d2799db877dd5b3f237a31971b75c9f9206a"
+      },
+      {
+        "file": "default_eob_pt_512_cdf.h",
+        "bytes": 859,
+        "sha256": "a55020d41f22fcbd68a41013d49899ac99ed389af6ef2b91dec1334e9158fbcd"
+      },
+      {
+        "file": "default_eob_pt_64_cdf.h",
+        "bytes": 774,
+        "sha256": "cfaf9793bdae974a2233dd36d5c233a8a56dea4dc06ce24d5dc2725d3d7b8a4d"
+      },
+      {
+        "file": "default_explicit_bawp_cdf.h",
+        "bytes": 118,
+        "sha256": "1dddcab0ea03af20171a6b6756127276e61c947f54ee64f2eb12e7d13fc5ad75"
+      },
+      {
+        "file": "default_explicit_bawp_scale_cdf.h",
+        "bytes": 59,
+        "sha256": "d42906c76545686f14a9ff7af5dd6e872559c3e5734312beaa4ef5b96dbfbaf0"
+      },
+      {
+        "file": "default_flex_restoration_type_cdf.h",
+        "bytes": 287,
+        "sha256": "1ed7418214c94f7f28317329fed0eb9c490af2628038aa4b886b9459b020283f"
+      },
+      {
+        "file": "default_fsc_mode_cdf.h",
+        "bytes": 608,
+        "sha256": "64e8bc4636afbcaf712c1ff220be0dff2ad0d67909669a6a8f4e396a63670fb0"
+      },
+      {
+        "file": "default_identity_row_y_cdf.h",
+        "bytes": 170,
+        "sha256": "6cda8889ef80731ef92ad2c35b0ae34e66890202abddad3f4655b0d88f31fafd"
+      },
+      {
+        "file": "default_idtx_sign_cdf.h",
+        "bytes": 2761,
+        "sha256": "1a0a872bab3a04314c5b037949639787cff3a5de3bef98c0b62e07b8a15568c4"
+      },
+      {
+        "file": "default_inter_intra_cdf.h",
+        "bytes": 131,
+        "sha256": "146b70d21f107591dc50e429e2fde5073453411fd6f78436afb439453c06e059"
+      },
+      {
+        "file": "default_inter_intra_mode_cdf.h",
+        "bytes": 211,
+        "sha256": "2f3a8004b723d37a4fcc70cc437d5af1b57b606f761552c063e730f953c88ec6"
+      },
+      {
+        "file": "default_inter_tx_type_index_set1_cdf.h",
+        "bytes": 239,
+        "sha256": "5a7b4a1a70ccc6151ce6aae12eb354db773d01fcd3cfd65f6a85c25fa7774443"
+      },
+      {
+        "file": "default_inter_tx_type_index_set2_cdf.h",
+        "bytes": 239,
+        "sha256": "42bdb5c05f307321a3a23b3d47ed2ee6070f2fcbf8050296daa3282ba228f5f0"
+      },
+      {
+        "file": "default_inter_tx_type_long_cdf.h",
+        "bytes": 504,
+        "sha256": "544deca55c4760cd8c172a1718df1160101c4c74dfa00cceb5bb80fe20de44e8"
+      },
+      {
+        "file": "default_inter_tx_type_offset_set1_cdf.h",
+        "bytes": 240,
+        "sha256": "d40537bb34d83292a36fe07cb15638b59e3d857cd34e35ff7af7e7d0b04c1eb5"
+      },
+      {
+        "file": "default_inter_tx_type_offset_set2_cdf.h",
+        "bytes": 156,
+        "sha256": "890bfd19761a5400968b905c9b7210132e252097de7c312bc01cf4b5ef2b4fb3"
+      },
+      {
+        "file": "default_inter_tx_type_set1_cdf.h",
+        "bytes": 201,
+        "sha256": "8ee08ddb1627b5a55039af34108f5871f725a6cd0ec91ccd220b93c06cf9a736"
+      },
+      {
+        "file": "default_inter_tx_type_set2_cdf.h",
+        "bytes": 104,
+        "sha256": "ff8ae92dc8bea72253d0af0280aac4a612293552c9038277a94d4468e947cb0e"
+      },
+      {
+        "file": "default_inter_tx_type_set3_cdf.h",
+        "bytes": 327,
+        "sha256": "1799075162401c257158779fb974f4cbc911338f301b4ab896a5e6eddc2023de"
+      },
+      {
+        "file": "default_inter_tx_type_set4_cdf.h",
+        "bytes": 495,
+        "sha256": "376084ee1dd5d70dae5c3282045af0808e3d1bbc79cabc2346a20fbe067be024"
+      },
+      {
+        "file": "default_interp_filter_cdf.h",
+        "bytes": 495,
+        "sha256": "b91256ac44baf48eda4d047c18778f6c9a47eef83bbe39db799e7ce298ee09d8"
+      },
+      {
+        "file": "default_intra_tx_type_long_cdf.h",
+        "bytes": 189,
+        "sha256": "37ca65c41d95f1d27fb3d8530286e4c6f8b88d72ef20618e40680a4a54e7fed8"
+      },
+      {
+        "file": "default_intra_tx_type_set1_cdf.h",
+        "bytes": 208,
+        "sha256": "81cfe731ba9cedd0b19edab3f0dbdfe19457bd37b93921bf67344db8edaca6a8"
+      },
+      {
+        "file": "default_intra_tx_type_set2_cdf.h",
+        "bytes": 103,
+        "sha256": "59e1e5d33ce1d2f613de0317617794b40586a52204486fae126faa3fa449a832"
+      },
+      {
+        "file": "default_intrabc_cdf.h",
+        "bytes": 109,
+        "sha256": "4fdf29f330db6ab9982d8e30340a7527e99dd819ccc349d11db4133678c4d8e0"
+      },
+      {
+        "file": "default_intrabc_mode_cdf.h",
+        "bytes": 54,
+        "sha256": "b4543814db5b144ae24816b07fbf7e9717815dde10bcb3849ef58f9f8cb33ca3"
+      },
+      {
+        "file": "default_intrabc_precision_cdf.h",
+        "bytes": 59,
+        "sha256": "c166b4b652fde7c73dce830ff5f047bf0fdd74392b77ad3c4c1bb8b07c3f315e"
+      },
+      {
+        "file": "default_is_cfl_cdf.h",
+        "bytes": 104,
+        "sha256": "ad9a994a9e00791516eac75cbf18df0d49c9c2437cc6fdecb8d58d3048ab8ea7"
+      },
+      {
+        "file": "default_is_inter_cdf.h",
+        "bytes": 128,
+        "sha256": "5ddc976a3ea9193384662329593cb7a89642afb82ca29f64fc5aa86a615e5a24"
+      },
+      {
+        "file": "default_is_joint_cdf.h",
+        "bytes": 78,
+        "sha256": "5ae7f5682c82d8cf37ae7103090cb9aac66fe60d0ea6e3dcfcfaa9a1e3c086ab"
+      },
+      {
+        "file": "default_is_long_side_dct_cdf.h",
+        "bytes": 82,
+        "sha256": "158eb18e22f8d0054126aa1e532be73d1a458fde669e61f624f8218215250e70"
+      },
+      {
+        "file": "default_is_warp_cdf.h",
+        "bytes": 152,
+        "sha256": "44c5c9f3e22db47bd7e1ffbc576d619c8f85176341b6d87ba36a41283b45bf64"
+      },
+      {
+        "file": "default_jmvd_adaptive_scale_mode_cdf.h",
+        "bytes": 98,
+        "sha256": "7ed2bdc2340f3c2cd4444efdde072d76f57b261e0f290074afcb691da6b04795"
+      },
+      {
+        "file": "default_jmvd_scale_mode_cdf.h",
+        "bytes": 104,
+        "sha256": "5a53f4f030722d37e7ee02dd2fad8f961bbbfb4df563ad88de6c414f36aea418"
+      },
+      {
+        "file": "default_joint_shell0_class0_cdf.h",
+        "bytes": 82,
+        "sha256": "d55ae4e47fd6e80b7b28e0e7460806d2a7cf19d190d288b28de9c31b02723546"
+      },
+      {
+        "file": "default_joint_shell0_class1_cdf.h",
+        "bytes": 89,
+        "sha256": "2ec39ffcea3aa550ffaae3f4a278ed358863a7d858057f121a6c8d1c042301f1"
+      },
+      {
+        "file": "default_joint_shell1_class0_cdf.h",
+        "bytes": 89,
+        "sha256": "46c1e9b37a226fb768d6fbadffdefb8d990a4e7556f54d59b2cb55f8646bb030"
+      },
+      {
+        "file": "default_joint_shell1_class1_cdf.h",
+        "bytes": 89,
+        "sha256": "cbc1d7d590d2e0d48c64016abd259209472da64f12bd97b8f854eb41061ec0b0"
+      },
+      {
+        "file": "default_joint_shell3_class0_cdf.h",
+        "bytes": 96,
+        "sha256": "853f48b7ba5a91bebf50316c24f0910633fe9c20cb9590c3fbea3ea6da730bac"
+      },
+      {
+        "file": "default_joint_shell3_class1_cdf.h",
+        "bytes": 96,
+        "sha256": "f7b42a70d2055f1ab2378fba6ca2ce49b010f74bb52dced6d15bbdc80c55d87f"
+      },
+      {
+        "file": "default_joint_shell4_class0_cdf.h",
+        "bytes": 96,
+        "sha256": "2efc773828cc69eddf9c54be806a4bc3b9f53149c87eda01f7a486b421f236ac"
+      },
+      {
+        "file": "default_joint_shell4_class1_cdf.h",
+        "bytes": 103,
+        "sha256": "9af7752a9e9d7cf299f3e91c8c3cf3b88f74dc462ca621fd3431c676667a453a"
+      },
+      {
+        "file": "default_joint_shell5_class0_cdf.h",
+        "bytes": 103,
+        "sha256": "8c5fccb16cfa21a9cbd7d53fc400281c8fa4f637c12156369c496c47a86492a3"
+      },
+      {
+        "file": "default_joint_shell5_class1_cdf.h",
+        "bytes": 103,
+        "sha256": "7242604fd19e3c859b12081eb655dd2f945624606d932b92b24f6a15865f0aa5"
+      },
+      {
+        "file": "default_joint_shell6_class0_cdf.h",
+        "bytes": 103,
+        "sha256": "c6adfd6fc261f7fe4abaedde1e535072f1bbddb884f61166e3c18a5f82be6ea7"
+      },
+      {
+        "file": "default_joint_shell6_class1_cdf.h",
+        "bytes": 103,
+        "sha256": "1342c6e2356e049f5e7d986cee99325c4e78d375bf295c6983ca0052d71dc47f"
+      },
+      {
+        "file": "default_joint_shell_last_two_classes_cdf.h",
+        "bytes": 70,
+        "sha256": "c7d9e4f6f4ee75addbfcdf3f299de5be1b79852910a34a40b62ff089ee53f78d"
+      },
+      {
+        "file": "default_joint_shell_set_cdf.h",
+        "bytes": 57,
+        "sha256": "b13920eb8a643d0331e0c6db9b754be923444084182de3869467d174b730fcfa"
+      },
+      {
+        "file": "default_lossless_inter_tx_type_cdf.h",
+        "bytes": 62,
+        "sha256": "0f43125370c16636a0024cb542991b6f50187936ba73c21a0c7a2881175bd468"
+      },
+      {
+        "file": "default_lossless_tx_size_cdf.h",
+        "bytes": 263,
+        "sha256": "d201e86721d929dcab1ca6e1bd9f850be027d6924efd2f0b9d3d25c2aa954577"
+      },
+      {
+        "file": "default_morph_pred_cdf.h",
+        "bytes": 99,
+        "sha256": "30f9c0ceb2726a56a05d54d76f4d6934b3fd848bad66b5056c14e8630f7459e3"
+      },
+      {
+        "file": "default_most_probable_stx_set_adst_cdf.h",
+        "bytes": 108,
+        "sha256": "62bab16893e9395eb96964bb3276cbd6c2ec8e3008d7b80ee40ed961c2424ce1"
+      },
+      {
+        "file": "default_most_probable_stx_set_cdf.h",
+        "bytes": 107,
+        "sha256": "52c019f94bdadfe2a4796223247b0b3ed1d1ac4f0832f5d5a8bc5dde21774e27"
+      },
+      {
+        "file": "default_mrl_index_cdf.h",
+        "bytes": 153,
+        "sha256": "07763f90a8d3bea6d382ac40318a3ffd7f906b2e46e261277c04b2cc51659aca"
+      },
+      {
+        "file": "default_mrl_sec_index_cdf.h",
+        "bytes": 115,
+        "sha256": "42edaf55429854a15be6ca82d660e39da9192afe300590702d0b1b04d7043d5b"
+      },
+      {
+        "file": "default_mv_joint_adaptive_cdf.h",
+        "bytes": 81,
+        "sha256": "205d578f28ddb250ae723c54d94b1da879d1e43b061e254dafbdcce43b4e148b"
+      },
+      {
+        "file": "default_palette_size_2_y_color_cdf.h",
+        "bytes": 166,
+        "sha256": "0abb43867d1ff356ebf00476cef7c71ed387b28e933dacd886e6488aa5c2f84d"
+      },
+      {
+        "file": "default_palette_size_3_y_color_cdf.h",
+        "bytes": 201,
+        "sha256": "9a93e289668cfb3e2c5146ce9b2ccdc700b552a6e0bd93ab78d3b1841b5d7507"
+      },
+      {
+        "file": "default_palette_size_4_y_color_cdf.h",
+        "bytes": 236,
+        "sha256": "693304ebf3a2afd5a3499bee1fc888cf654707461033495cb7883dd85b08ae0e"
+      },
+      {
+        "file": "default_palette_size_5_y_color_cdf.h",
+        "bytes": 271,
+        "sha256": "70801ddf5ce52b959e20aeaac27ef299be6a5d90f1c91693a121b6a9837aed66"
+      },
+      {
+        "file": "default_palette_size_6_y_color_cdf.h",
+        "bytes": 306,
+        "sha256": "7332c085f6d8f8805d6d0c8d9654b4db30b9bf2a5afd5f068eb5047b50c92b99"
+      },
+      {
+        "file": "default_palette_size_7_y_color_cdf.h",
+        "bytes": 341,
+        "sha256": "f53c9e36c88c70d5485d79a877662fdcea26c41ac2fdb1d031973c1727673907"
+      },
+      {
+        "file": "default_palette_size_8_y_color_cdf.h",
+        "bytes": 376,
+        "sha256": "15cf7bfa216210263a2397167e956f7c0d83b4fd9d5753d1acb6067fd3694af0"
+      },
+      {
+        "file": "default_palette_y_mode_cdf.h",
+        "bytes": 52,
+        "sha256": "a6bd3157e7092a7acb4219510360b809056cd9f4c7f7477601f17df0a12e0a40"
+      },
+      {
+        "file": "default_palette_y_size_cdf.h",
+        "bytes": 103,
+        "sha256": "30a0fb70daa74c32a1a65625454ed96920956c88c52ec346db894700f472aafc"
+      },
+      {
+        "file": "default_pb_mv_precision_cdf.h",
+        "bytes": 230,
+        "sha256": "4f5744a4de2a0c7854b8e05317143ef7b4b33ac1e93ba853e3abea2ec4404f2d"
+      },
+      {
+        "file": "default_rect_type_cdf.h",
+        "bytes": 2779,
+        "sha256": "f5fab585693d795883ff86519a9fa544a02dec1b768e88e7afe8e4b26a3f3c8a"
+      },
+      {
+        "file": "default_region_type_cdf.h",
+        "bytes": 135,
+        "sha256": "ec86be368ffa93dfc5eb3a69dbfeabfc031799c3dfc3ebb4a2faf677e17f7ae4"
+      },
+      {
+        "file": "default_sec_tx_type_cdf.h",
+        "bytes": 429,
+        "sha256": "02cbe3ded9ee46ef807d11e96098191e2c66831a511a1f028ad9e7a5d996173b"
+      },
+      {
+        "file": "default_seg_id_ext_flag_cdf.h",
+        "bytes": 122,
+        "sha256": "a01777aa1c1362229287f15380f23bbb81a5a8b5959c339c90e9a1628da3da30"
+      },
+      {
+        "file": "default_segment_id_cdf.h",
+        "bytes": 243,
+        "sha256": "749f5612865ccec597f81d222656ab80258ffed07be52e19c6c1435bdae1d1d2"
+      },
+      {
+        "file": "default_segment_id_ext_cdf.h",
+        "bytes": 247,
+        "sha256": "704fd160dc9064b643e2f1412528f2045ca8edcdaa7f02754fb5e6aabb4bfea8"
+      },
+      {
+        "file": "default_segment_id_predicted_cdf.h",
+        "bytes": 133,
+        "sha256": "c6d2a0ebe86df1c7e4b5a72e7003bfc353052a77210c7b1ff3192540a8cdf926"
+      },
+      {
+        "file": "default_shell_offset_class2_cdf.h",
+        "bytes": 57,
+        "sha256": "31e9b4ac3b30566b3ac5cbf4e824b6491169b7ec8d8a1bfb4da2b99b533a81e0"
+      },
+      {
+        "file": "default_shell_offset_low_class_cdf.h",
+        "bytes": 88,
+        "sha256": "d85aeb8ee1ddc04569c3b02c54177167a8ffe1687aaadf4258f96625de79d5e2"
+      },
+      {
+        "file": "default_shell_offset_other_class_cdf.h",
+        "bytes": 357,
+        "sha256": "d1a4673b40701355d3d730fb44b9f12762ee9ff89a4f73991fec7d55f70965e2"
+      },
+      {
+        "file": "default_single_mode_cdf.h",
+        "bytes": 190,
+        "sha256": "55517bd5c649636b3f2283eaa42bc99f3bd3d28a409041ea7e780b4b4ae0583f"
+      },
+      {
+        "file": "default_single_ref_cdf.h",
+        "bytes": 469,
+        "sha256": "a599906b1a5d67b28c348b2b7547c3c499a3f9811e848138ae974c21dc3bcec5"
+      },
+      {
+        "file": "default_skip_cdf.h",
+        "bytes": 158,
+        "sha256": "0079c66638e86a3f10214b7fe1dc628c751ed8858a572754e22517d0330a8634"
+      },
+      {
+        "file": "default_skip_drl_mode_cdf.h",
+        "bytes": 98,
+        "sha256": "6706bc14087ec2046d2a11435547c1845be3976223987dad413ce8d048605fd3"
+      },
+      {
+        "file": "default_skip_mode_cdf.h",
+        "bytes": 111,
+        "sha256": "f4912df87bd5c7c46c920321977c789362afccd533b729b6d1356b7338cdb130"
+      },
+      {
+        "file": "default_tip_drl_mode_cdf.h",
+        "bytes": 97,
+        "sha256": "d85b1400548b90933f953d478ead76145b477da32daf9162f1c422ccf7b40f78"
+      },
+      {
+        "file": "default_tip_mode_cdf.h",
+        "bytes": 100,
+        "sha256": "565bb30f6bec580ec8fb246ed30ae3b977897c70b5be701933103f754a7f6333"
+      },
+      {
+        "file": "default_tip_pred_mode_cdf.h",
+        "bytes": 55,
+        "sha256": "5a5e73e995849f863187a1a4f11415fc095009a46827ec7bdd30febc3ceb17dc"
+      },
+      {
+        "file": "default_tx_2or3_partition_type_cdf.h",
+        "bytes": 354,
+        "sha256": "bae165630afedeb1052034d3a3d8aca37646128607b74753d579820d5145114f"
+      },
+      {
+        "file": "default_tx_do_partition_cdf.h",
+        "bytes": 964,
+        "sha256": "64e71f317f42e265436a00b75a1ef83091fdba4869fd54c5c46d73547fe45ad1"
+      },
+      {
+        "file": "default_tx_partition_type_cdf.h",
+        "bytes": 3435,
+        "sha256": "a34d25e1c82a2e791e542e6d13c6a17a126dedadc1a60d35dddb0272c527449d"
+      },
+      {
+        "file": "default_tx_partition_type_reduced_cdf.h",
+        "bytes": 3443,
+        "sha256": "fa543ece8e4b97e1aee1923db42ecde59173879cb29a27420046f81363492a7e"
+      },
+      {
+        "file": "default_txb_skip_cdf.h",
+        "bytes": 10878,
+        "sha256": "0a2189ceaf2dc653d20a21bb6dad16b307c8137a1eb0fabfded3f0b36fa502c0"
+      },
+      {
+        "file": "default_use_amvd_cdf.h",
+        "bytes": 678,
+        "sha256": "22a900d15e37bf242f78c19297561f438723c0a8fe0301b0e2b598f122bb9efa"
+      },
+      {
+        "file": "default_use_bawp_cdf.h",
+        "bytes": 50,
+        "sha256": "c839674298752c8d01bf8ddab662f0b3b3cc3c6ec341febe14087d1e56837b77"
+      },
+      {
+        "file": "default_use_bawp_chroma_cdf.h",
+        "bytes": 57,
+        "sha256": "06c553bfed1688d32b58b2b9d88a1d3524617301cefb52bbf8dd28d62a009725"
+      },
+      {
+        "file": "default_use_dip_cdf.h",
+        "bytes": 99,
+        "sha256": "ab59dcf1c995cb2a7a72501f2525e3a8d6b7bc86c1ac63e8ab69cdab2ba226b3"
+      },
+      {
+        "file": "default_use_dpcm_uv_cdf.h",
+        "bytes": 53,
+        "sha256": "e9438af84816dab230eecaa3f2c534445334cb3755ccb78d323c3d6e9c8866de"
+      },
+      {
+        "file": "default_use_dpcm_y_cdf.h",
+        "bytes": 52,
+        "sha256": "86c2bdf696d5c08667c836fe0c85dfc526ca65c391bd07419d66355c55bae732"
+      },
+      {
+        "file": "default_use_extend_warp_cdf.h",
+        "bytes": 100,
+        "sha256": "a9b42928f79153c1ee61cfd437e85042b71e594b4c6a97ac0f52620b4b798c74"
+      },
+      {
+        "file": "default_use_gdf_cdf.h",
+        "bytes": 49,
+        "sha256": "8ca49b683b4bb22be8d1564a324e05baa0774c39625a1bf40dcc15aa2a7b272d"
+      },
+      {
+        "file": "default_use_local_warp_cdf.h",
+        "bytes": 141,
+        "sha256": "36e4284ffde110d749d8821f1be2b0dfe9fd1001a38c4e50507e8a8225b82f14"
+      },
+      {
+        "file": "default_use_most_probable_precision_cdf.h",
+        "bytes": 112,
+        "sha256": "8942e87234a2a4ddbe4220f6e16ee37233d13291270242e23a9094e8fe459e3f"
+      },
+      {
+        "file": "default_use_optflow_cdf.h",
+        "bytes": 73,
+        "sha256": "b9382d6fd4facfee816b3b90f5aae70caccfe6ecd531318301ab5b6ad4a41804"
+      },
+      {
+        "file": "default_use_pc_wiener_cdf.h",
+        "bytes": 55,
+        "sha256": "635cad9416f13dcab81328d9076dfb3e822e184b9323c9832ffc519406f59110"
+      },
+      {
+        "file": "default_use_refinemv_cdf.h",
+        "bytes": 512,
+        "sha256": "99f989e4dec7523d94761783902dbeabf67a12df591dbcad6e71831f1d8d39db"
+      },
+      {
+        "file": "default_use_wiener_ns_cdf.h",
+        "bytes": 55,
+        "sha256": "bdd0f4b3551b5c971433d64f464e78e9b563e99fa192320177a02dbbd81f3eab"
+      },
+      {
+        "file": "default_uv_mode_cfl_not_allowed_cdf.h",
+        "bytes": 213,
+        "sha256": "4cce070ef9b76498769313a9caa2e5e04f516331b3a60e689d576f2f61b68927"
+      },
+      {
+        "file": "default_v_txb_skip_cdf.h",
+        "bytes": 1110,
+        "sha256": "f368e4a2c9311eea7012c0da0a511091954a583b4522dea670097a75bed12dc6"
+      },
+      {
+        "file": "default_warp_delta_param_high_cdf.h",
+        "bytes": 201,
+        "sha256": "3ae6fe89aee7dcf6e286457883d20944c2eab59fa627f58bc55ab4ab1aa645c3"
+      },
+      {
+        "file": "default_warp_delta_param_low_cdf.h",
+        "bytes": 199,
+        "sha256": "8323475783ee063f0bb44ea67921def10347453cdc7125403ed0c75f84f7dadf"
+      },
+      {
+        "file": "default_warp_delta_param_sign_cdf.h",
+        "bytes": 63,
+        "sha256": "bda9051b9cd9007aa5eb1eda7db861429ece0eab005fbc855ebf80858604b893"
+      },
+      {
+        "file": "default_warp_idx_cdf.h",
+        "bytes": 95,
+        "sha256": "d0e41c726f8bb59845d20391e5f9f80cdab29332b94c135b59198d3a4aeded3e"
+      },
+      {
+        "file": "default_warp_inter_intra_cdf.h",
+        "bytes": 136,
+        "sha256": "5c5521e386b8da6d8f18e7e4e59aa19052f1108f188fa5827fa5b758e62e9b23"
+      },
+      {
+        "file": "default_warp_mv_cdf.h",
+        "bytes": 49,
+        "sha256": "91e69eb910acf3221ee8c34d65c34a9fd470a6e94d1de17737b0c1aa2bb88c4c"
+      },
+      {
+        "file": "default_warp_precision_cdf.h",
+        "bytes": 607,
+        "sha256": "0d07c0d5390e6f02425cdaddeeac18648e5baeb258ba61540d7c045c61cf8fd6"
+      },
+      {
+        "file": "default_warp_with_mvd_cdf.h",
+        "bytes": 55,
+        "sha256": "90c9cb967639aaf087484fff8e5b4876e611fc5cfb607b2b9d9a43652e73153b"
+      },
+      {
+        "file": "default_wedge_angle_cdf.h",
+        "bytes": 203,
+        "sha256": "35b0d18587f68156c0a6e3653a03e01c77115a178aaa902dfe83b031457c867e"
+      },
+      {
+        "file": "default_wedge_dist1_cdf.h",
+        "bytes": 80,
+        "sha256": "895cb067936cd85188fbcedcbdfe654580aa4696fd570ec5b318f57b7338e279"
+      },
+      {
+        "file": "default_wedge_dist2_cdf.h",
+        "bytes": 69,
+        "sha256": "0ab59cdd34bda9b827f21dadb9b17b6071115f50c9e27f8adf8ab8b0491ce2a7"
+      },
+      {
+        "file": "default_wedge_inter_intra_cdf.h",
+        "bytes": 55,
+        "sha256": "4f653347f88c0ca9601ed30eda5ba96caeefa1de6d406a2d51ff3fe17b49d80d"
+      },
+      {
+        "file": "default_wedge_quad_cdf.h",
+        "bytes": 66,
+        "sha256": "13f239a23fa643ec57168b48e5804dfa5a394fd98dc9d444f9c331ae54bcde47"
+      },
+      {
+        "file": "default_wiener_ns_base_cdf.h",
+        "bytes": 70,
+        "sha256": "28e0a98f3eca06a1eb6261c34336e079033dd22cf94788d3ad8b851dce75c091"
+      },
+      {
+        "file": "default_wiener_ns_length_cdf.h",
+        "bytes": 78,
+        "sha256": "594fa68b79591081143a6853de62eb2b9c20f7c827086154af0e098ef79bf0f5"
+      },
+      {
+        "file": "default_wiener_ns_uv_sym_cdf.h",
+        "bytes": 52,
+        "sha256": "9da6b2d5293f74308775e6699d36242fb8b64bb993a2edd763302247789ee622"
+      },
+      {
+        "file": "default_y_mode_index_cdf.h",
+        "bytes": 252,
+        "sha256": "4490c02782275216bda5d75367a13a2b8aa434e891d2558c593e091a5a50f294"
+      },
+      {
+        "file": "default_y_mode_offset_cdf.h",
+        "bytes": 212,
+        "sha256": "53279fa370568aa6d098755566252bca56e4f4d26fa25fe76e3c654a737db59c"
+      },
+      {
+        "file": "default_y_mode_set_cdf.h",
+        "bytes": 78,
+        "sha256": "90aef3ee9186b3244092611a287ffd2f690acf8449bb685ed8a816c79703fcd3"
+      },
+      {
+        "file": "dip_weights.h",
+        "bytes": 24018,
+        "sha256": "978a840baf471b1c6a8b59811692e4b6eafa8f31d4a18617ee955a3231a74eac"
+      },
+      {
+        "file": "dr_intra_derivative.h",
+        "bytes": 633,
+        "sha256": "1820b55f70dac00ab8ece6346578459c69babfb31f4c924acad5d35037b17504"
+      },
+      {
+        "file": "ext_warped_filters.h",
+        "bytes": 2271,
+        "sha256": "2d115a931f153165d24b6110068fbfb26c4cf1f285574b429c09ef5a37621b34"
+      },
+      {
+        "file": "fdst_kernel16.h",
+        "bytes": 1282,
+        "sha256": "afb5343d557cb8d5cd289c93f2be215e7bfad285851d4bd4eaaa67de0a779bc9"
+      },
+      {
+        "file": "fdst_kernel4.h",
+        "bytes": 127,
+        "sha256": "320e2bbb1c8451853fd755e878ecf7e9940bca0fece46ab8088481378fc63f87"
+      },
+      {
+        "file": "fdst_kernel8.h",
+        "bytes": 367,
+        "sha256": "85ea08b28fd7334bb585c41c4e5717e3e550e18ff28ad48df63a57cb2c72a353"
+      },
+      {
+        "file": "gaussian_sequence.h",
+        "bytes": 14243,
+        "sha256": "1380bf0a65ee7065e4b1ab34a07798458971687c456aa1f0024ecf8cc38e4ab0"
+      },
+      {
+        "file": "gdf_alpha.h",
+        "bytes": 21739,
+        "sha256": "8286d7fe2a4feadec5ef776123791a253cd5e70e658bafb8a40827148ecf3600"
+      },
+      {
+        "file": "gdf_bias.h",
+        "bytes": 1006,
+        "sha256": "9c9790f96d0a9067c3ee55c16fe96c1d6296ff4279747924b30e547cd18b2372"
+      },
+      {
+        "file": "gdf_inter_error.h",
+        "bytes": 180144,
+        "sha256": "4ca252f213b3f230ef1eb40683f3066d304fc54f43b132133f691aabb9c5376f"
+      },
+      {
+        "file": "gdf_intra_error.h",
+        "bytes": 135214,
+        "sha256": "5c92199161ce38a981805f444cd2906917502231fd2a9b1f8c6377ea336f13e5"
+      },
+      {
+        "file": "gdf_weight.h",
+        "bytes": 62285,
+        "sha256": "58b154df018156ca88e8320009e0c4ebd024e7fbd6351b2215a3af637862f666"
+      },
+      {
+        "file": "h_partition_midsize.h",
+        "bytes": 553,
+        "sha256": "38e29d507ffb0525523c23b15e1f2211cb8f24c9c376214519d8133d57a6e1f2"
+      },
+      {
+        "file": "ist_4x4_kernel.h",
+        "bytes": 29516,
+        "sha256": "9fafc6bc5086c992dabc1b26816713f9a56e5ccdba386130034165d6df985404"
+      },
+      {
+        "file": "ist_8x8_kernel.h",
+        "bytes": 292201,
+        "sha256": "65d17c0e9a34843da3f5fe48262c7170383b59c15e477ab55733796de871fcc4"
+      },
+      {
+        "file": "max_tx_size_rect.h",
+        "bytes": 325,
+        "sha256": "ea96d92daec763aabd195877db7beb712c9aea085d7153bac9a5ec4ac129e840"
+      },
+      {
+        "file": "md_idx_to_type.h",
+        "bytes": 1852,
+        "sha256": "1829fa631cc789d4f952aff761b1af27d7e2f8df899218baa392dae6ee8a5aac"
+      },
+      {
+        "file": "mi_height_log2.h",
+        "bytes": 134,
+        "sha256": "15b927930e19895667fef9b8d0199edb56b0909e885c18858d44979c76877244"
+      },
+      {
+        "file": "mi_width_log2.h",
+        "bytes": 133,
+        "sha256": "1a367cae2b1e873d3b43fdf56da18283b83d3d546ce72ccd23951ecd1b1499fc"
+      },
+      {
+        "file": "mode_to_angle.h",
+        "bytes": 90,
+        "sha256": "9efe566b675179962f57ac5ef6895c256e83ab088466ae029757da7c233995b6"
+      },
+      {
+        "file": "mode_to_txfm.h",
+        "bytes": 444,
+        "sha256": "21ae963e4b7fb22e4d4087ff3ee1ecd757b5a09959b65ef512b221e4771bf73e"
+      },
+      {
+        "file": "num_4x4_blocks_high.h",
+        "bytes": 149,
+        "sha256": "b918624123f05b6c4b5cc4c888ae049100265a19b3fd8fa230f90510074044d3"
+      },
+      {
+        "file": "num_4x4_blocks_wide.h",
+        "bytes": 149,
+        "sha256": "90db0e504c58873e8d6d56d7fd2e29053bb49fa26d81332d69f3b663f7b0765f"
+      },
+      {
+        "file": "palette_color_context.h",
+        "bytes": 100,
+        "sha256": "2639b3a8da72b03350ba273903d5ec545953c040d5e568b8fd9b7f45714663bb"
+      },
+      {
+        "file": "palette_color_hash_multipliers.h",
+        "bytes": 70,
+        "sha256": "4229162ac1ed139a9e2bd2fc21c4690578065fa9aa4cff82d8d44e10c3862949"
+      },
+      {
+        "file": "para_adjustment_list.h",
+        "bytes": 2138,
+        "sha256": "0488e7e0a8d16a89f53ba8cf1ec8e449a9a3e74aa34ba2fa49e287159336ef80"
+      },
+      {
+        "file": "partition_subsize.h",
+        "bytes": 4866,
+        "sha256": "9418f0871e03de6d938d6bbcb0a582e8630d6f5c9bcb62aa51b4720228f6aefa"
+      },
+      {
+        "file": "pc_wiener_filters.h",
+        "bytes": 20352,
+        "sha256": "d368e9d2831497833b59c4516ff6b11f6925240474e86b6c3e7d27f285393a63"
+      },
+      {
+        "file": "pc_wiener_lut_to_class.h",
+        "bytes": 21507,
+        "sha256": "2b5a7364cb1abd9020a861b20183231de45eb49a00d0f106712ef9988d664a46"
+      },
+      {
+        "file": "pc_wiener_sub_classify.h",
+        "bytes": 4415,
+        "sha256": "2641737152ba5e461fed148d4b66aa79e3fa56bf5cf5b4f1723b6eb063bd479e"
+      },
+      {
+        "file": "pc_wiener_sub_classify2.h",
+        "bytes": 51384,
+        "sha256": "ae1f16ce7fd10076976aff653f869e7611c15c75e00b9437ee17b3ce0aae3362"
+      },
+      {
+        "file": "prob_inc.h",
+        "bytes": 294,
+        "sha256": "d32d08e0e65c78968b87967d5b33e84493e8029dc1f4bc4d50e888e3f77ffeea"
+      },
+      {
+        "file": "q_first.h",
+        "bytes": 68,
+        "sha256": "2155008f6619ae20743f33afb480776e6567785238b9846e24f407277812a6e9"
+      },
+      {
+        "file": "q_thresh_mults.h",
+        "bytes": 73,
+        "sha256": "619ee04dad60071f6c301116f7a2109f6c7727a7827f9dcf517a029bd9c91b80"
+      },
+      {
+        "file": "qm_offset.h",
+        "bytes": 198,
+        "sha256": "6e107bdc02c9db5023c319c0e647c3fbd3e7499c3e2703de5a9df197a0655879"
+      },
+      {
+        "file": "quantizer_matrix.h",
+        "bytes": 500605,
+        "sha256": "970df2169ce13ed97dcad6cd1ed2d1258fa1796859d13fdc7c53fea0051c7579"
+      },
+      {
+        "file": "side_thresholds.h",
+        "bytes": 1836,
+        "sha256": "9880d3ac26c5f31372ebeeaeb9302ac07bae51c514c89e58e37e0e8ba763bed0"
+      },
+      {
+        "file": "sig_ref_diff_offset.h",
+        "bytes": 248,
+        "sha256": "8ba7c8b5f088cc4438e0e46da38c62ce2fb28e9500407d9d6e0bf6af3eca1286"
+      },
+      {
+        "file": "size_class.h",
+        "bytes": 114,
+        "sha256": "af8ed2f359b7584105f73e2244c09b2302ff79bd88397c9ea96527abe594b1b3"
+      },
+      {
+        "file": "size_group.h",
+        "bytes": 124,
+        "sha256": "f06a0ecaadd9e29d86d44370bba976bc2c7cb0fb231e7a03846f63052b5d2acb"
+      },
+      {
+        "file": "size_to_tx_part_group_lookup.h",
+        "bytes": 146,
+        "sha256": "933d9b3599ca8d870942e3a1fcd988428f2f14e6601069f1a71f19cc005747de"
+      },
+      {
+        "file": "size_to_tx_type_group_vert_and_horz.h",
+        "bytes": 347,
+        "sha256": "b9326f27cd070eecb9894189d6afd8f8970abad3a83cb4323f34f2005a59861d"
+      },
+      {
+        "file": "size_to_tx_type_group_vert_or_horz.h",
+        "bytes": 520,
+        "sha256": "1f39cb5cbb62dc62cbd20970b346600b4a8572f51fab97f80ff7fc071025e87e"
+      },
+      {
+        "file": "stx_scan_map.h",
+        "bytes": 7400,
+        "sha256": "8825c77db8b394c9274df8cb368c14271d12eed218eb228aae133956c4ec7146"
+      },
+      {
+        "file": "tile_area_scaling_factor.h",
+        "bytes": 461,
+        "sha256": "bd19d90038beae3f1d62ca32f90ab5ba05bd2fce24d73043ec42dc95480a939e"
+      },
+      {
+        "file": "tile_width_scaling_factor.h",
+        "bytes": 407,
+        "sha256": "abe71792ae9b6cac1692742d0f1f31dc728ec800bf4edfb9e4e104abf2ab5fc2"
+      },
+      {
+        "file": "tx_height.h",
+        "bytes": 133,
+        "sha256": "095311189741761a91bccfe9cbafa492f82f3e26e394bb10b95ebbd36a640206"
+      },
+      {
+        "file": "tx_height_log2.h",
+        "bytes": 120,
+        "sha256": "570a58297bde58dc51e132985f0d48f4d45dc219d5ed14c6e4e689e6d484d7d1"
+      },
+      {
+        "file": "tx_size_sqr.h",
+        "bytes": 352,
+        "sha256": "d49a1f6f3a0f6aa9467286ac5b3d03f735cbb2a55be0d1b2bbda748fbf3aa0af"
+      },
+      {
+        "file": "tx_size_sqr_up.h",
+        "bytes": 379,
+        "sha256": "3f52b34f156ed97d5e3a942b7bb48784137b07b9b2c8cea76c7e7ad12a216982"
+      },
+      {
+        "file": "tx_width.h",
+        "bytes": 132,
+        "sha256": "c19c475bacf7fc40ac627361cf29e654e80965787ced38e571d707e69fc84d02"
+      },
+      {
+        "file": "tx_width_log2.h",
+        "bytes": 119,
+        "sha256": "2de66ed88f81226a87247fc7fa23c618363552423dbd4a89115fb67a6d33339a"
+      },
+      {
+        "file": "w_mult.h",
+        "bytes": 61,
+        "sha256": "26870f7840d1f92050f5764bdf98ab76909c8ec67061819c9431f28abde2d6ee"
+      },
+      {
+        "file": "warped_filters.h",
+        "bytes": 16676,
+        "sha256": "e360053727373a82b97463e430c94af81baebb25104a74760bc17cd4c4db5c8e"
+      },
+      {
+        "file": "wedge_bits.h",
+        "bytes": 127,
+        "sha256": "e337c442b1bfc9b81a1529d78fdd5a9f65b17662f75843501cf6b3fe3b08392c"
+      }
+    ]
+  },
+  "generated_header": "av2_spec_tables.h",
+  "generated_header_bytes": 1284332,
+  "generated_header_sha256": "f5d6752d0caf45d3cc7626cf1549dde53583266c56c1bdc1b9793a2c66a774a4",
+  "tables": [
+    {
+      "name": "Adjusted_Tx_Size",
+      "cxx_name": "kAdjusted_Tx_Size",
+      "file": "adjusted_tx_size.h",
+      "dims_raw": "[ TX_SIZES_ALL ]",
+      "shape": [
+        25
+      ],
+      "leaves": 25,
+      "kind": "symbolic",
+      "leaf_sha256": "52d93b9ee7c109115ad909236fb4f5ff38db897de27829bff5ca1ba0c1927f56"
+    },
+    {
+      "name": "Adst_Kernel16",
+      "cxx_name": "kAdst_Kernel16",
+      "file": "adst_kernel16.h",
+      "dims_raw": "[16][16]",
+      "shape": [
+        16,
+        16
+      ],
+      "leaves": 256,
+      "kind": "numeric",
+      "leaf_sha256": "ce8c20a92042817e78feb392a95428dd9619aef5441f59f2f47c0e444e780f3d"
+    },
+    {
+      "name": "Adst_Kernel4",
+      "cxx_name": "kAdst_Kernel4",
+      "file": "adst_kernel4.h",
+      "dims_raw": "[4][4]",
+      "shape": [
+        4,
+        4
+      ],
+      "leaves": 16,
+      "kind": "numeric",
+      "leaf_sha256": "9f48af3bfab8e8efe671cf1695e077c0cd238183610ba591818fa65b19bc1c6e"
+    },
+    {
+      "name": "Adst_Kernel8",
+      "cxx_name": "kAdst_Kernel8",
+      "file": "adst_kernel8.h",
+      "dims_raw": "[8][8]",
+      "shape": [
+        8,
+        8
+      ],
+      "leaves": 64,
+      "kind": "numeric",
+      "leaf_sha256": "cbe18a5cb6cd3de117eb3df2cbdc11596cb93ef24344f6ec3a2f7d4ace693165"
+    },
+    {
+      "name": "Dct_Kernel16",
+      "cxx_name": "kDct_Kernel16",
+      "file": "dct_kernel16.h",
+      "dims_raw": "[16][16]",
+      "shape": [
+        16,
+        16
+      ],
+      "leaves": 256,
+      "kind": "numeric",
+      "leaf_sha256": "bfbd24332a48fe9a061985d115030d5b66bfcced615acf53c6e4743233633950"
+    },
+    {
+      "name": "Dct_Kernel32",
+      "cxx_name": "kDct_Kernel32",
+      "file": "dct_kernel32.h",
+      "dims_raw": "[32][32]",
+      "shape": [
+        32,
+        32
+      ],
+      "leaves": 1024,
+      "kind": "numeric",
+      "leaf_sha256": "a3768ad123be8b74034fc45fa8af386c161de26573323bd1956e7aa233af489b"
+    },
+    {
+      "name": "Dct_Kernel4",
+      "cxx_name": "kDct_Kernel4",
+      "file": "dct_kernel4.h",
+      "dims_raw": "[4][4]",
+      "shape": [
+        4,
+        4
+      ],
+      "leaves": 16,
+      "kind": "numeric",
+      "leaf_sha256": "47c001b245685f92a720bd93bb216305d3e07d931360b33f041a070d56b0ed16"
+    },
+    {
+      "name": "Dct_Kernel8",
+      "cxx_name": "kDct_Kernel8",
+      "file": "dct_kernel8.h",
+      "dims_raw": "[8][8]",
+      "shape": [
+        8,
+        8
+      ],
+      "leaves": 64,
+      "kind": "numeric",
+      "leaf_sha256": "79c6f79e4d313a036087879ff80a0700f170b382f872c41c8e8e3f3481f59824"
+    },
+    {
+      "name": "Ddtx_Kernel16",
+      "cxx_name": "kDdtx_Kernel16",
+      "file": "ddtx_kernel16.h",
+      "dims_raw": "[16][16]",
+      "shape": [
+        16,
+        16
+      ],
+      "leaves": 256,
+      "kind": "numeric",
+      "leaf_sha256": "12c3d1389c782fd2f91067c331d3f9c77c5272ad5015e72ec093b1b13764cb79"
+    },
+    {
+      "name": "Ddtx_Kernel8",
+      "cxx_name": "kDdtx_Kernel8",
+      "file": "ddtx_kernel8.h",
+      "dims_raw": "[8][8]",
+      "shape": [
+        8,
+        8
+      ],
+      "leaves": 64,
+      "kind": "numeric",
+      "leaf_sha256": "478c09f6f8710cec3242b0971fc1e9d4371faadf56be088cc5a4c74b690c7256"
+    },
+    {
+      "name": "Default_Amvd_Indices_Cdf",
+      "cxx_name": "kDefault_Amvd_Indices_Cdf",
+      "file": "default_amvd_indices_cdf.h",
+      "dims_raw": "[ 2 ][ MAX_AMVD_INDEX + 1 ]",
+      "shape": [
+        2,
+        9
+      ],
+      "leaves": 18,
+      "kind": "numeric",
+      "leaf_sha256": "22856fd206300192f4535642a5703854e0b65652e9fb4022e037720f8de32d30"
+    },
+    {
+      "name": "Default_Bru_Mode_Cdf",
+      "cxx_name": "kDefault_Bru_Mode_Cdf",
+      "file": "default_bru_mode_cdf.h",
+      "dims_raw": "[ 3 + 1 ]",
+      "shape": [
+        4
+      ],
+      "leaves": 4,
+      "kind": "numeric",
+      "leaf_sha256": "7022b685d65e341dde232b6ff81d215b510a4ff347dc8d1ce20a13c2016deaf6"
+    },
+    {
+      "name": "Default_Ccso_Blk_Cdf",
+      "cxx_name": "kDefault_Ccso_Blk_Cdf",
+      "file": "default_ccso_blk_cdf.h",
+      "dims_raw": "[3][CCSO_CONTEXT][2 + 1]",
+      "shape": [
+        3,
+        4,
+        3
+      ],
+      "leaves": 36,
+      "kind": "numeric",
+      "leaf_sha256": "101e68875ae11641b45cbcb269c1ef49b2d94b65d9271af22f36b0d98dae033c"
+    },
+    {
+      "name": "Default_Cctx_Type_Cdf",
+      "cxx_name": "kDefault_Cctx_Type_Cdf",
+      "file": "default_cctx_type_cdf.h",
+      "dims_raw": "[ CCTX_TYPES + 1 ]",
+      "shape": [
+        8
+      ],
+      "leaves": 8,
+      "kind": "numeric",
+      "leaf_sha256": "c15b7ec6f0e2e0fd745043e72c8a6fca5d19adb1785f819639c788760b82c914"
+    },
+    {
+      "name": "Default_Cdef_Index0_Cdf",
+      "cxx_name": "kDefault_Cdef_Index0_Cdf",
+      "file": "default_cdef_index0_cdf.h",
+      "dims_raw": "[CDEF_STRENGTH_INDEX0_CTX][2 + 1]",
+      "shape": [
+        4,
+        3
+      ],
+      "leaves": 12,
+      "kind": "numeric",
+      "leaf_sha256": "842f16eb2a7c4c477c9dee9d618cc08f012ddcaf570b2707dabe89a4500f3b74"
+    },
+    {
+      "name": "Default_Cdef_Index_Minus1_With3_Cdf",
+      "cxx_name": "kDefault_Cdef_Index_Minus1_With3_Cdf",
+      "file": "default_cdef_index_minus1_with3_cdf.h",
+      "dims_raw": "[ 3 ]",
+      "shape": [
+        3
+      ],
+      "leaves": 3,
+      "kind": "numeric",
+      "leaf_sha256": "44cdd348e1295361e7d39998dbac7abcf7147493f3c7afc8262dda105179926e"
+    },
+    {
+      "name": "Default_Cdef_Index_Minus1_With4_Cdf",
+      "cxx_name": "kDefault_Cdef_Index_Minus1_With4_Cdf",
+      "file": "default_cdef_index_minus1_with4_cdf.h",
+      "dims_raw": "[ 4 ]",
+      "shape": [
+        4
+      ],
+      "leaves": 4,
+      "kind": "numeric",
+      "leaf_sha256": "f9a58215f90a57663909d75f11cf79da405908e8c9606b92fd39440df214fe45"
+    },
+    {
+      "name": "Default_Cdef_Index_Minus1_With5_Cdf",
+      "cxx_name": "kDefault_Cdef_Index_Minus1_With5_Cdf",
+      "file": "default_cdef_index_minus1_with5_cdf.h",
+      "dims_raw": "[ 5 ]",
+      "shape": [
+        5
+      ],
+      "leaves": 5,
+      "kind": "numeric",
+      "leaf_sha256": "6994ef3411ad71615a42e4a57f4a06c89975b59af216562de9d8ade5041d7226"
+    },
+    {
+      "name": "Default_Cdef_Index_Minus1_With6_Cdf",
+      "cxx_name": "kDefault_Cdef_Index_Minus1_With6_Cdf",
+      "file": "default_cdef_index_minus1_with6_cdf.h",
+      "dims_raw": "[ 6 ]",
+      "shape": [
+        6
+      ],
+      "leaves": 6,
+      "kind": "numeric",
+      "leaf_sha256": "4ac73faed70dc181d7db8ffd16a032ead22cf1504e7cc71817cbe26c32d01753"
+    },
+    {
+      "name": "Default_Cdef_Index_Minus1_With7_Cdf",
+      "cxx_name": "kDefault_Cdef_Index_Minus1_With7_Cdf",
+      "file": "default_cdef_index_minus1_with7_cdf.h",
+      "dims_raw": "[ 7 ]",
+      "shape": [
+        7
+      ],
+      "leaves": 7,
+      "kind": "numeric",
+      "leaf_sha256": "1c93a8a73512902bb0d055a223d12415d8a33eb056266df11e2c2c602a850c12"
+    },
+    {
+      "name": "Default_Cdef_Index_Minus1_With8_Cdf",
+      "cxx_name": "kDefault_Cdef_Index_Minus1_With8_Cdf",
+      "file": "default_cdef_index_minus1_with8_cdf.h",
+      "dims_raw": "[ 8 ]",
+      "shape": [
+        8
+      ],
+      "leaves": 8,
+      "kind": "numeric",
+      "leaf_sha256": "51e5bc42a233134a01b171780a8620e1e0d5f2720a8480e3b5499b17d97f5962"
+    },
+    {
+      "name": "Default_Cfl_Alpha_Cdf",
+      "cxx_name": "kDefault_Cfl_Alpha_Cdf",
+      "file": "default_cfl_alpha_cdf.h",
+      "dims_raw": "[ CFL_ALPHA_CONTEXTS ][ CFL_ALPHABET_SIZE + 1 ]",
+      "shape": [
+        6,
+        9
+      ],
+      "leaves": 54,
+      "kind": "numeric",
+      "leaf_sha256": "6c9eaa4cf9db77aff283321921493fdf6a7a809edb1c4f63757bb99be36f02a4"
+    },
+    {
+      "name": "Default_Cfl_Index_Cdf",
+      "cxx_name": "kDefault_Cfl_Index_Cdf",
+      "file": "default_cfl_index_cdf.h",
+      "dims_raw": "[ 2 + 1 ]",
+      "shape": [
+        3
+      ],
+      "leaves": 3,
+      "kind": "numeric",
+      "leaf_sha256": "e30e1fc261d15b11364c83985ad481adc33fac074f3a092e944730dfc67c9dd3"
+    },
+    {
+      "name": "Default_Cfl_Mh_Dir_Cdf",
+      "cxx_name": "kDefault_Cfl_Mh_Dir_Cdf",
+      "file": "default_cfl_mh_dir_cdf.h",
+      "dims_raw": "[BLOCK_SIZE_GROUPS][3 + 1]",
+      "shape": [
+        4,
+        4
+      ],
+      "leaves": 16,
+      "kind": "numeric",
+      "leaf_sha256": "f90dd5d820075e0f9e55c37eb5ea721fc750b8c77302e0455b33ebabb44826f7"
+    },
+    {
+      "name": "Default_Cfl_Mhccp_Cdf",
+      "cxx_name": "kDefault_Cfl_Mhccp_Cdf",
+      "file": "default_cfl_mhccp_cdf.h",
+      "dims_raw": "[ 2 + 1 ]",
+      "shape": [
+        3
+      ],
+      "leaves": 3,
+      "kind": "numeric",
+      "leaf_sha256": "55bad03053acee6724701febe6e14dc8af0b106037ae30d5574183c75b09d7b9"
+    },
+    {
+      "name": "Default_Cfl_Sign_Cdf",
+      "cxx_name": "kDefault_Cfl_Sign_Cdf",
+      "file": "default_cfl_sign_cdf.h",
+      "dims_raw": "[ CFL_JOINT_SIGNS + 1 ]",
+      "shape": [
+        9
+      ],
+      "leaves": 9,
+      "kind": "numeric",
+      "leaf_sha256": "c067eefa2faa4f425d9b3ee651add3ddc2347072c639be6eb5022e0d44651b6a"
+    },
+    {
+      "name": "Default_Coeff_Base_Bob_Cdf",
+      "cxx_name": "kDefault_Coeff_Base_Bob_Cdf",
+      "file": "default_coeff_base_bob_cdf.h",
+      "dims_raw": "[ COEFF_CDF_Q_CTXS ][ FSC_TX_SIZE_CONTEXTS ] [ SIG_COEF_CONTEXTS_BOB ][ NUM_BASE_LEVELS + 2 ]",
+      "shape": [
+        4,
+        3,
+        3,
+        4
+      ],
+      "leaves": 144,
+      "kind": "numeric",
+      "leaf_sha256": "0498ab33c979ced8a36d8bf1fa8fc9154d29a6786288b516fb0d76bdd6902155"
+    },
+    {
+      "name": "Default_Coeff_Base_Cdf",
+      "cxx_name": "kDefault_Coeff_Base_Cdf",
+      "file": "default_coeff_base_cdf.h",
+      "dims_raw": "[ COEFF_CDF_Q_CTXS ][ TX_SIZES ][ SIG_COEF_CONTEXTS ][ 2 ][ 5 ]",
+      "shape": [
+        4,
+        5,
+        20,
+        2,
+        5
+      ],
+      "leaves": 4000,
+      "kind": "numeric",
+      "leaf_sha256": "5987a7f631295c0fe64a55652c7d395b7009623c29a756522995a5def1d655f9"
+    },
+    {
+      "name": "Default_Coeff_Base_Eob_Cdf",
+      "cxx_name": "kDefault_Coeff_Base_Eob_Cdf",
+      "file": "default_coeff_base_eob_cdf.h",
+      "dims_raw": "[ COEFF_CDF_Q_CTXS ][ TX_SIZES ] [ SIG_COEF_CONTEXTS_EOB ][ 4 ]",
+      "shape": [
+        4,
+        5,
+        4,
+        4
+      ],
+      "leaves": 320,
+      "kind": "numeric",
+      "leaf_sha256": "c86e1584a8b148ccd011c34691816d75defb1e42241d3bb3394723596a508483"
+    },
+    {
+      "name": "Default_Coeff_Base_Eob_Uv_Cdf",
+      "cxx_name": "kDefault_Coeff_Base_Eob_Uv_Cdf",
+      "file": "default_coeff_base_eob_uv_cdf.h",
+      "dims_raw": "[ COEFF_CDF_Q_CTXS ][ SIG_COEF_CONTEXTS_EOB ][ 4 ]",
+      "shape": [
+        4,
+        4,
+        4
+      ],
+      "leaves": 64,
+      "kind": "numeric",
+      "leaf_sha256": "3825c01bcfbf3409be219a22b01a826af36a0e315d4f3ee68e6632d2fc9b20cc"
+    },
+    {
+      "name": "Default_Coeff_Base_Idtx_Cdf",
+      "cxx_name": "kDefault_Coeff_Base_Idtx_Cdf",
+      "file": "default_coeff_base_idtx_cdf.h",
+      "dims_raw": "[ COEFF_CDF_Q_CTXS ][ FSC_TX_SIZE_CONTEXTS ] [ IDTX_SIG_COEF_CONTEXTS ][ NUM_BASE_LEVELS + 3 ]",
+      "shape": [
+        4,
+        3,
+        7,
+        5
+      ],
+      "leaves": 420,
+      "kind": "numeric",
+      "leaf_sha256": "be91ed08bb42bd6369095156e4f5d310d30beb3dbfe8e7339bdd115c1259d0e6"
+    },
+    {
+      "name": "Default_Coeff_Base_Lf_Cdf",
+      "cxx_name": "kDefault_Coeff_Base_Lf_Cdf",
+      "file": "default_coeff_base_lf_cdf.h",
+      "dims_raw": "[ COEFF_CDF_Q_CTXS ][ TX_SIZES ][ LF_SIG_COEF_CONTEXTS ][ 2 ] [ LF_BASE_SYMBOLS + 1 ]",
+      "shape": [
+        4,
+        5,
+        33,
+        2,
+        7
+      ],
+      "leaves": 9240,
+      "kind": "numeric",
+      "leaf_sha256": "a31a3bebfaafe821ca3bb20759c88780ed5328e03d4fe1cb144dbda8b3d0f93f"
+    },
+    {
+      "name": "Default_Coeff_Base_Lf_Eob_Cdf",
+      "cxx_name": "kDefault_Coeff_Base_Lf_Eob_Cdf",
+      "file": "default_coeff_base_lf_eob_cdf.h",
+      "dims_raw": "[ COEFF_CDF_Q_CTXS ][ TX_SIZES ][ SIG_COEF_CONTEXTS_EOB ] [ LF_BASE_SYMBOLS ]",
+      "shape": [
+        4,
+        5,
+        4,
+        6
+      ],
+      "leaves": 480,
+      "kind": "numeric",
+      "leaf_sha256": "8606db9bebcc09be9d006738a5a55c21ed8cb1a2b152d82406e07e14de20600e"
+    },
+    {
+      "name": "Default_Coeff_Base_Lf_Eob_Uv_Cdf",
+      "cxx_name": "kDefault_Coeff_Base_Lf_Eob_Uv_Cdf",
+      "file": "default_coeff_base_lf_eob_uv_cdf.h",
+      "dims_raw": "[ COEFF_CDF_Q_CTXS ][ SIG_COEF_CONTEXTS_EOB ][ LF_BASE_SYMBOLS ]",
+      "shape": [
+        4,
+        4,
+        6
+      ],
+      "leaves": 96,
+      "kind": "numeric",
+      "leaf_sha256": "485160c6334eec5d41d1ae22169a230ce1906570c8313e3f28a0b16220a1542e"
+    },
+    {
+      "name": "Default_Coeff_Base_Lf_Uv_Cdf",
+      "cxx_name": "kDefault_Coeff_Base_Lf_Uv_Cdf",
+      "file": "default_coeff_base_lf_uv_cdf.h",
+      "dims_raw": "[ COEFF_CDF_Q_CTXS ][ LF_SIG_COEF_CONTEXTS_UV ][ LF_BASE_SYMBOLS + 1 ]",
+      "shape": [
+        4,
+        12,
+        7
+      ],
+      "leaves": 336,
+      "kind": "numeric",
+      "leaf_sha256": "42f4dcd0ded460c57cb2b0f1fd63e481c0dafb546198d8a4d71f39f681a1823f"
+    },
+    {
+      "name": "Default_Coeff_Base_Ph_Cdf",
+      "cxx_name": "kDefault_Coeff_Base_Ph_Cdf",
+      "file": "default_coeff_base_ph_cdf.h",
+      "dims_raw": "[COEFF_CDF_Q_CTXS][COEFF_BASE_PH_CONTEXTS][4 + 1]",
+      "shape": [
+        4,
+        5,
+        5
+      ],
+      "leaves": 100,
+      "kind": "numeric",
+      "leaf_sha256": "a6437b1a4c6b1ad7f0d8a744b6d53228505825d9bec1b06c845ad7aa4abb8726"
+    },
+    {
+      "name": "Default_Coeff_Base_Uv_Cdf",
+      "cxx_name": "kDefault_Coeff_Base_Uv_Cdf",
+      "file": "default_coeff_base_uv_cdf.h",
+      "dims_raw": "[ COEFF_CDF_Q_CTXS ][ SIG_COEF_CONTEXTS_UV ][ 5 ]",
+      "shape": [
+        4,
+        12,
+        5
+      ],
+      "leaves": 240,
+      "kind": "numeric",
+      "leaf_sha256": "39e0ab8df821cccebe18fc5f6dd0728cd047fc0d51011ef1caf44aeab2f17248"
+    },
+    {
+      "name": "Default_Coeff_Br_Cdf",
+      "cxx_name": "kDefault_Coeff_Br_Cdf",
+      "file": "default_coeff_br_cdf.h",
+      "dims_raw": "[ COEFF_CDF_Q_CTXS ][ LEVEL_CONTEXTS ][ BR_CDF_SIZE + 1 ]",
+      "shape": [
+        4,
+        7,
+        5
+      ],
+      "leaves": 140,
+      "kind": "numeric",
+      "leaf_sha256": "f7a356e977ef048b4cfadec5b33775bbc2bec0f0f1bcc23fd3ed038353544f7c"
+    },
+    {
+      "name": "Default_Coeff_Br_Idtx_Cdf",
+      "cxx_name": "kDefault_Coeff_Br_Idtx_Cdf",
+      "file": "default_coeff_br_idtx_cdf.h",
+      "dims_raw": "[ COEFF_CDF_Q_CTXS ][ FSC_TX_SIZE_CONTEXTS ] [ IDTX_LEVEL_CONTEXTS ][ 4 + 1 ]",
+      "shape": [
+        4,
+        3,
+        7,
+        5
+      ],
+      "leaves": 420,
+      "kind": "numeric",
+      "leaf_sha256": "dc49900886b908ed0ebb2109d1fa5ce99eafa416bb85d3f93dbf2d1cbac3c640"
+    },
+    {
+      "name": "Default_Coeff_Br_Lf_Cdf",
+      "cxx_name": "kDefault_Coeff_Br_Lf_Cdf",
+      "file": "default_coeff_br_lf_cdf.h",
+      "dims_raw": "[ COEFF_CDF_Q_CTXS ][ LF_LEVEL_CONTEXTS ][ BR_CDF_SIZE + 1 ]",
+      "shape": [
+        4,
+        14,
+        5
+      ],
+      "leaves": 280,
+      "kind": "numeric",
+      "leaf_sha256": "f493c799d5863c9d16a75d159c0afe08374d96b661c869ffd3ef601f9a3cadff"
+    },
+    {
+      "name": "Default_Coeff_Br_Uv_Cdf",
+      "cxx_name": "kDefault_Coeff_Br_Uv_Cdf",
+      "file": "default_coeff_br_uv_cdf.h",
+      "dims_raw": "[ COEFF_CDF_Q_CTXS ][ LEVEL_CONTEXTS_UV ][ BR_CDF_SIZE + 1 ]",
+      "shape": [
+        4,
+        4,
+        5
+      ],
+      "leaves": 80,
+      "kind": "numeric",
+      "leaf_sha256": "d21923c2cc479b08c30adf0a4083b04cf02eae0d32f5cb5456379cc8dd8c19d8"
+    },
+    {
+      "name": "Default_Col_Mv_Greater_Cdf",
+      "cxx_name": "kDefault_Col_Mv_Greater_Cdf",
+      "file": "default_col_mv_greater_cdf.h",
+      "dims_raw": "[ NUM_CTX_COL_MV_GTX ][ 3 ]",
+      "shape": [
+        2,
+        3
+      ],
+      "leaves": 6,
+      "kind": "numeric",
+      "leaf_sha256": "d785f3d57917c8c9828f6fd15130bbe0a76fcc13ea772dd18c3d45d6ced45a31"
+    },
+    {
+      "name": "Default_Col_Mv_Index_Cdf",
+      "cxx_name": "kDefault_Col_Mv_Index_Cdf",
+      "file": "default_col_mv_index_cdf.h",
+      "dims_raw": "[ NUM_CTX_COL_MV_INDEX ][ 3 ]",
+      "shape": [
+        4,
+        3
+      ],
+      "leaves": 12,
+      "kind": "numeric",
+      "leaf_sha256": "bb05da280be62f132c334f395cc6e5db4295bc99132650dea150a45664f20e65"
+    },
+    {
+      "name": "Default_Comp_Group_Idx_Cdf",
+      "cxx_name": "kDefault_Comp_Group_Idx_Cdf",
+      "file": "default_comp_group_idx_cdf.h",
+      "dims_raw": "[COMP_GROUP_IDX_CONTEXTS][ 3 ]",
+      "shape": [
+        12,
+        3
+      ],
+      "leaves": 36,
+      "kind": "numeric",
+      "leaf_sha256": "5fd37324025bfa590d4c13e6d91bf5fab115e40645a891d0956c2d635251adae"
+    },
+    {
+      "name": "Default_Comp_Mode_Cdf",
+      "cxx_name": "kDefault_Comp_Mode_Cdf",
+      "file": "default_comp_mode_cdf.h",
+      "dims_raw": "[ COMP_INTER_CONTEXTS ][ 3 ]",
+      "shape": [
+        5,
+        3
+      ],
+      "leaves": 15,
+      "kind": "numeric",
+      "leaf_sha256": "3712d67ed5ffe18f8a1cd55732a9a0b644440b0fd27f40a2668fa0e9e8b48e83"
+    },
+    {
+      "name": "Default_Comp_Ref0_Cdf",
+      "cxx_name": "kDefault_Comp_Ref0_Cdf",
+      "file": "default_comp_ref0_cdf.h",
+      "dims_raw": "[REF_CONTEXTS][REFS_PER_FRAME - 1][ 3 ]",
+      "shape": [
+        3,
+        6,
+        3
+      ],
+      "leaves": 54,
+      "kind": "numeric",
+      "leaf_sha256": "d6593d93ab44ea0c306de6cba35e6eaef913db09ee5c61bb523123e37255e548"
+    },
+    {
+      "name": "Default_Comp_Ref1_Cdf",
+      "cxx_name": "kDefault_Comp_Ref1_Cdf",
+      "file": "default_comp_ref1_cdf.h",
+      "dims_raw": "[ REF_CONTEXTS ][ 2 ][REFS_PER_FRAME - 1][ 3 ]",
+      "shape": [
+        3,
+        2,
+        6,
+        3
+      ],
+      "leaves": 108,
+      "kind": "numeric",
+      "leaf_sha256": "423d30960a4a430391ad9931fc13f48988792591aed55dc733586590b7540b85"
+    },
+    {
+      "name": "Default_Compound_Mode_Non_Joint_Cdf",
+      "cxx_name": "kDefault_Compound_Mode_Non_Joint_Cdf",
+      "file": "default_compound_mode_non_joint_cdf.h",
+      "dims_raw": "[ COMPOUND_MODE_CONTEXTS ][ 5 + 1 ]",
+      "shape": [
+        5,
+        6
+      ],
+      "leaves": 30,
+      "kind": "numeric",
+      "leaf_sha256": "366ab2c6032b0b5deff0a909daeb40686986f73069917d00fe267895384e4a83"
+    },
+    {
+      "name": "Default_Compound_Mode_Same_Refs_Cdf",
+      "cxx_name": "kDefault_Compound_Mode_Same_Refs_Cdf",
+      "file": "default_compound_mode_same_refs_cdf.h",
+      "dims_raw": "[COMPOUND_MODE_CONTEXTS][COMPOUND_MODES - 2]",
+      "shape": [
+        5,
+        5
+      ],
+      "leaves": 25,
+      "kind": "numeric",
+      "leaf_sha256": "9624f8309d68cfa50f432f20d655db704b26cffdcd80db37514fb313f8b25802"
+    },
+    {
+      "name": "Default_Compound_Type_Cdf",
+      "cxx_name": "kDefault_Compound_Type_Cdf",
+      "file": "default_compound_type_cdf.h",
+      "dims_raw": "[ COMPOUND_TYPES + 1 ]",
+      "shape": [
+        3
+      ],
+      "leaves": 3,
+      "kind": "numeric",
+      "leaf_sha256": "1e5412609317299ba17f39775913d7c1b0d253df14d715e7ed570c5824e51077"
+    },
+    {
+      "name": "Default_Cwp_Idx_Cdf",
+      "cxx_name": "kDefault_Cwp_Idx_Cdf",
+      "file": "default_cwp_idx_cdf.h",
+      "dims_raw": "[ MAX_CWP_NUM - 1 ][2 + 1]",
+      "shape": [
+        4,
+        3
+      ],
+      "leaves": 12,
+      "kind": "numeric",
+      "leaf_sha256": "48d7df18d772f814b7a9146c488133c91772f630324145a931c8902f6e9787f4"
+    },
+    {
+      "name": "Default_Dc_Sign_Cdf",
+      "cxx_name": "kDefault_Dc_Sign_Cdf",
+      "file": "default_dc_sign_cdf.h",
+      "dims_raw": "[ COEFF_CDF_Q_CTXS ][ PLANE_TYPES ] [ DC_SIGN_GROUPS ][ DC_SIGN_CONTEXTS ][ 3 ]",
+      "shape": [
+        4,
+        2,
+        2,
+        3,
+        3
+      ],
+      "leaves": 144,
+      "kind": "numeric",
+      "leaf_sha256": "ec5c5b66164934bd9dbe4aff4dcda0c1c48254f9d556a030d94d44f0b38be3d4"
+    },
+    {
+      "name": "Default_Delta_Q_Cdf",
+      "cxx_name": "kDefault_Delta_Q_Cdf",
+      "file": "default_delta_q_cdf.h",
+      "dims_raw": "[ DELTA_Q_SMALL + 2 ]",
+      "shape": [
+        9
+      ],
+      "leaves": 9,
+      "kind": "numeric",
+      "leaf_sha256": "94d3d58f996f70bafc0858848408df7ed4731fbd7f84ad8827e7ebaa3ae838b6"
+    },
+    {
+      "name": "Default_Dip_Mode_Cdf",
+      "cxx_name": "kDefault_Dip_Mode_Cdf",
+      "file": "default_dip_mode_cdf.h",
+      "dims_raw": "[6 + 1]",
+      "shape": [
+        7
+      ],
+      "leaves": 7,
+      "kind": "numeric",
+      "leaf_sha256": "f9a54f7112bbbce1a4d352c5a49f08b51a4417ca1a6e51e790608a5c49b2f629"
+    },
+    {
+      "name": "Default_Do_Ext_Partition_Cdf",
+      "cxx_name": "kDefault_Do_Ext_Partition_Cdf",
+      "file": "default_do_ext_partition_cdf.h",
+      "dims_raw": "[PARTITION_STRUCTURE_NUM][PARTITION_CONTEXTS][ 3 ]",
+      "shape": [
+        2,
+        64,
+        3
+      ],
+      "leaves": 384,
+      "kind": "numeric",
+      "leaf_sha256": "842950f625072320924ac92ba7745258339c26817f6fc141b7afa57ee160b3c1"
+    },
+    {
+      "name": "Default_Do_Split_Cdf",
+      "cxx_name": "kDefault_Do_Split_Cdf",
+      "file": "default_do_split_cdf.h",
+      "dims_raw": "[PARTITION_STRUCTURE_NUM][PARTITION_CONTEXTS][3]",
+      "shape": [
+        2,
+        64,
+        3
+      ],
+      "leaves": 384,
+      "kind": "numeric",
+      "leaf_sha256": "4b1017bb99b6e640b5edc2a25aacd4367cf20b72025798de7f5ba89ad8e7e201"
+    },
+    {
+      "name": "Default_Do_Square_Split_Cdf",
+      "cxx_name": "kDefault_Do_Square_Split_Cdf",
+      "file": "default_do_square_split_cdf.h",
+      "dims_raw": "[PARTITION_STRUCTURE_NUM][SQUARE_SPLIT_CONTEXTS][2 + 1]",
+      "shape": [
+        2,
+        8,
+        3
+      ],
+      "leaves": 48,
+      "kind": "numeric",
+      "leaf_sha256": "940f579729933dea5ef58a461052de0fb63ab171c4d359b797ea8d4076e66500"
+    },
+    {
+      "name": "Default_Do_Uneven_4way_Partition_Cdf",
+      "cxx_name": "kDefault_Do_Uneven_4way_Partition_Cdf",
+      "file": "default_do_uneven_4way_partition_cdf.h",
+      "dims_raw": "[PARTITION_STRUCTURE_NUM][PARTITION_CONTEXTS][ 2 + 1 ]",
+      "shape": [
+        2,
+        64,
+        3
+      ],
+      "leaves": 384,
+      "kind": "numeric",
+      "leaf_sha256": "5911b922a3d46f564e1b5955bf8bac818411e432a54df3209fc2c8a0fab567a5"
+    },
+    {
+      "name": "Default_Dpcm_Mode_UV_Cdf",
+      "cxx_name": "kDefault_Dpcm_Mode_UV_Cdf",
+      "file": "default_dpcm_mode_uv_cdf.h",
+      "dims_raw": "[ 2 + 1 ]",
+      "shape": [
+        3
+      ],
+      "leaves": 3,
+      "kind": "numeric",
+      "leaf_sha256": "c03d6516ddce5cd4af29feb19ae8a47b076757f792543daf4b262ee2e0389ca3"
+    },
+    {
+      "name": "Default_Dpcm_Mode_Y_Cdf",
+      "cxx_name": "kDefault_Dpcm_Mode_Y_Cdf",
+      "file": "default_dpcm_mode_y_cdf.h",
+      "dims_raw": "[ 2 + 1 ]",
+      "shape": [
+        3
+      ],
+      "leaves": 3,
+      "kind": "numeric",
+      "leaf_sha256": "c03d6516ddce5cd4af29feb19ae8a47b076757f792543daf4b262ee2e0389ca3"
+    },
+    {
+      "name": "Default_Drl_Mode_Cdf",
+      "cxx_name": "kDefault_Drl_Mode_Cdf",
+      "file": "default_drl_mode_cdf.h",
+      "dims_raw": "[ 3 ][ DRL_MODE_CONTEXTS ][ 3 ]",
+      "shape": [
+        3,
+        5,
+        3
+      ],
+      "leaves": 45,
+      "kind": "numeric",
+      "leaf_sha256": "d9af68ba8bc73bc3b9a92fce9a56c17b207df60632fd3b56bfc97c20a3cb8a2e"
+    },
+    {
+      "name": "Default_Eob_Extra_Cdf",
+      "cxx_name": "kDefault_Eob_Extra_Cdf",
+      "file": "default_eob_extra_cdf.h",
+      "dims_raw": "[ COEFF_CDF_Q_CTXS ][ 3 ]",
+      "shape": [
+        4,
+        3
+      ],
+      "leaves": 12,
+      "kind": "numeric",
+      "leaf_sha256": "6b40963baad20ff9a2dba1834dcd5b7e72fb3a0bb3ad136cabe3ffb8fa480ef6"
+    },
+    {
+      "name": "Default_Eob_Pt_1024_Cdf",
+      "cxx_name": "kDefault_Eob_Pt_1024_Cdf",
+      "file": "default_eob_pt_1024_cdf.h",
+      "dims_raw": "[ COEFF_CDF_Q_CTXS ][ EOB_PLANE_CTXS ][ 9 ]",
+      "shape": [
+        4,
+        3,
+        9
+      ],
+      "leaves": 108,
+      "kind": "numeric",
+      "leaf_sha256": "160208e1582fe8217fde89f3d33e1dbc17194eaf0e2b63ac1b06156f61900063"
+    },
+    {
+      "name": "Default_Eob_Pt_128_Cdf",
+      "cxx_name": "kDefault_Eob_Pt_128_Cdf",
+      "file": "default_eob_pt_128_cdf.h",
+      "dims_raw": "[ COEFF_CDF_Q_CTXS ][ EOB_PLANE_CTXS ][ 9 ]",
+      "shape": [
+        4,
+        3,
+        9
+      ],
+      "leaves": 108,
+      "kind": "numeric",
+      "leaf_sha256": "527a730b37f7f5bfb9508102b9da2dfeec2b3f5525064496f7928e1aa8f6aac1"
+    },
+    {
+      "name": "Default_Eob_Pt_16_Cdf",
+      "cxx_name": "kDefault_Eob_Pt_16_Cdf",
+      "file": "default_eob_pt_16_cdf.h",
+      "dims_raw": "[ COEFF_CDF_Q_CTXS ][ EOB_PLANE_CTXS ][ 6 ]",
+      "shape": [
+        4,
+        3,
+        6
+      ],
+      "leaves": 72,
+      "kind": "numeric",
+      "leaf_sha256": "405c2c52770470fc3fbf4e2793e946ca710ff347b6948e84d378712648677e61"
+    },
+    {
+      "name": "Default_Eob_Pt_256_Cdf",
+      "cxx_name": "kDefault_Eob_Pt_256_Cdf",
+      "file": "default_eob_pt_256_cdf.h",
+      "dims_raw": "[ COEFF_CDF_Q_CTXS ][ EOB_PLANE_CTXS ][ 9 ]",
+      "shape": [
+        4,
+        3,
+        9
+      ],
+      "leaves": 108,
+      "kind": "numeric",
+      "leaf_sha256": "c7ba4297c9d08ed4a7bd7139ae8aa58f0a93a4fb580c5260a14b79634d3bdc4a"
+    },
+    {
+      "name": "Default_Eob_Pt_32_Cdf",
+      "cxx_name": "kDefault_Eob_Pt_32_Cdf",
+      "file": "default_eob_pt_32_cdf.h",
+      "dims_raw": "[ COEFF_CDF_Q_CTXS ][ EOB_PLANE_CTXS ][ 7 ]",
+      "shape": [
+        4,
+        3,
+        7
+      ],
+      "leaves": 84,
+      "kind": "numeric",
+      "leaf_sha256": "31a67590484a3c8d1e143f66f6c06eb5eca72494947fb5192852e96530762433"
+    },
+    {
+      "name": "Default_Eob_Pt_512_Cdf",
+      "cxx_name": "kDefault_Eob_Pt_512_Cdf",
+      "file": "default_eob_pt_512_cdf.h",
+      "dims_raw": "[ COEFF_CDF_Q_CTXS ][ EOB_PLANE_CTXS ][ 9 ]",
+      "shape": [
+        4,
+        3,
+        9
+      ],
+      "leaves": 108,
+      "kind": "numeric",
+      "leaf_sha256": "fe5f0aabedcda5e40c15cb4a6c5f956b539c819aa09b16c800838569a26e3867"
+    },
+    {
+      "name": "Default_Eob_Pt_64_Cdf",
+      "cxx_name": "kDefault_Eob_Pt_64_Cdf",
+      "file": "default_eob_pt_64_cdf.h",
+      "dims_raw": "[ COEFF_CDF_Q_CTXS ][ EOB_PLANE_CTXS ][ 8 ]",
+      "shape": [
+        4,
+        3,
+        8
+      ],
+      "leaves": 96,
+      "kind": "numeric",
+      "leaf_sha256": "484d298f93ff1c3a95dd3863cd4293aa2709183b7ad4646f723424076b1c867d"
+    },
+    {
+      "name": "Default_Explicit_Bawp_Cdf",
+      "cxx_name": "kDefault_Explicit_Bawp_Cdf",
+      "file": "default_explicit_bawp_cdf.h",
+      "dims_raw": "[BAWP_SCALES_CTX_COUNT][2 + 1]",
+      "shape": [
+        3,
+        3
+      ],
+      "leaves": 9,
+      "kind": "numeric",
+      "leaf_sha256": "bf11b2721b9dae61d2225108fbf4822a4b47e3721180a50d61030f4b521b3e34"
+    },
+    {
+      "name": "Default_Explicit_Bawp_Scale_Cdf",
+      "cxx_name": "kDefault_Explicit_Bawp_Scale_Cdf",
+      "file": "default_explicit_bawp_scale_cdf.h",
+      "dims_raw": "[2 + 1]",
+      "shape": [
+        3
+      ],
+      "leaves": 3,
+      "kind": "numeric",
+      "leaf_sha256": "f8d2f499c76640ab757c6b0afc2f414dc6b1f2b015b0c38de921661a571ad35f"
+    },
+    {
+      "name": "Default_Flex_Restoration_Type_Cdf",
+      "cxx_name": "kDefault_Flex_Restoration_Type_Cdf",
+      "file": "default_flex_restoration_type_cdf.h",
+      "dims_raw": "[MAX_LR_FLEX_SWITCHABLE_BITS][3][3]",
+      "shape": [
+        3,
+        3,
+        3
+      ],
+      "leaves": 27,
+      "kind": "numeric",
+      "leaf_sha256": "6069baa2fe289119154dbf039e0720761ef5558dec6bf44cd40b417e257d06bc"
+    },
+    {
+      "name": "Default_Fsc_Mode_Cdf",
+      "cxx_name": "kDefault_Fsc_Mode_Cdf",
+      "file": "default_fsc_mode_cdf.h",
+      "dims_raw": "[FSC_MODE_CONTEXTS][FSC_BSIZE_CONTEXTS][2 + 1]",
+      "shape": [
+        4,
+        6,
+        3
+      ],
+      "leaves": 72,
+      "kind": "numeric",
+      "leaf_sha256": "0f3f9996c3c2e9df62fbf218d312c00d91261e66ff57b01431d317e18f0acef8"
+    },
+    {
+      "name": "Default_Identity_Row_Y_Cdf",
+      "cxx_name": "kDefault_Identity_Row_Y_Cdf",
+      "file": "default_identity_row_y_cdf.h",
+      "dims_raw": "[ PALETTE_ROW_FLAG_CONTEXTS ][ 4 ]",
+      "shape": [
+        4,
+        4
+      ],
+      "leaves": 16,
+      "kind": "numeric",
+      "leaf_sha256": "ec9b95b91ac73ddc1d44f0c6be2ecca6ebc12cf9505925a37b5ccf669efccaf2"
+    },
+    {
+      "name": "Default_Idtx_Sign_Cdf",
+      "cxx_name": "kDefault_Idtx_Sign_Cdf",
+      "file": "default_idtx_sign_cdf.h",
+      "dims_raw": "[COEFF_CDF_Q_CTXS][ FSC_TX_SIZE_CONTEXTS ][IDTX_SIGN_CONTEXTS][2 + 1]",
+      "shape": [
+        4,
+        3,
+        9,
+        3
+      ],
+      "leaves": 324,
+      "kind": "numeric",
+      "leaf_sha256": "080270fbaea76082f3194bdfda5959ba133b4a09126b4d28f556e880fe6731ed"
+    },
+    {
+      "name": "Default_Inter_Intra_Cdf",
+      "cxx_name": "kDefault_Inter_Intra_Cdf",
+      "file": "default_inter_intra_cdf.h",
+      "dims_raw": "[ BLOCK_SIZE_GROUPS ][ 3 ]",
+      "shape": [
+        4,
+        3
+      ],
+      "leaves": 12,
+      "kind": "numeric",
+      "leaf_sha256": "c335f3eb24dd703c0810021c271a561f71587c9f6a52f082f16978ac847416cb"
+    },
+    {
+      "name": "Default_Inter_Intra_Mode_Cdf",
+      "cxx_name": "kDefault_Inter_Intra_Mode_Cdf",
+      "file": "default_inter_intra_mode_cdf.h",
+      "dims_raw": "[ BLOCK_SIZE_GROUPS ][ INTERINTRA_MODES + 1 ]",
+      "shape": [
+        4,
+        5
+      ],
+      "leaves": 20,
+      "kind": "numeric",
+      "leaf_sha256": "79645b71f4999d76e515ad535542dceb051754d6a912c245772328cb47a4b05e"
+    },
+    {
+      "name": "Default_Inter_Tx_Type_Index_Set1_Cdf",
+      "cxx_name": "kDefault_Inter_Tx_Type_Index_Set1_Cdf",
+      "file": "default_inter_tx_type_index_set1_cdf.h",
+      "dims_raw": "[ 3 ][ 8 + 1 ]",
+      "shape": [
+        3,
+        9
+      ],
+      "leaves": 27,
+      "kind": "numeric",
+      "leaf_sha256": "4265429b0cf7140d10a3fd4615247eb0d67cc0f259805fd0d4c2860bd83d9995"
+    },
+    {
+      "name": "Default_Inter_Tx_Type_Index_Set2_Cdf",
+      "cxx_name": "kDefault_Inter_Tx_Type_Index_Set2_Cdf",
+      "file": "default_inter_tx_type_index_set2_cdf.h",
+      "dims_raw": "[ 3 ][ 8 + 1 ]",
+      "shape": [
+        3,
+        9
+      ],
+      "leaves": 27,
+      "kind": "numeric",
+      "leaf_sha256": "6765e803948e2d315b8bda0facdfb4574ea7a85b8d1c868bebaab0eb5a15cc77"
+    },
+    {
+      "name": "Default_Inter_Tx_Type_Long_Cdf",
+      "cxx_name": "kDefault_Inter_Tx_Type_Long_Cdf",
+      "file": "default_inter_tx_type_long_cdf.h",
+      "dims_raw": "[3][EXT_TX_SIZES][4 + 1]",
+      "shape": [
+        3,
+        4,
+        5
+      ],
+      "leaves": 60,
+      "kind": "numeric",
+      "leaf_sha256": "2dd4e274db1fa8d935f95cc35164ca677b72ccbf75b8479a59ed1010dfc853eb"
+    },
+    {
+      "name": "Default_Inter_Tx_Type_Offset_Set1_Cdf",
+      "cxx_name": "kDefault_Inter_Tx_Type_Offset_Set1_Cdf",
+      "file": "default_inter_tx_type_offset_set1_cdf.h",
+      "dims_raw": "[ 3 ][ 8 + 1 ]",
+      "shape": [
+        3,
+        9
+      ],
+      "leaves": 27,
+      "kind": "numeric",
+      "leaf_sha256": "8c4fa9b5abf5854208c39359163d8f7c3957fd5c18b5d7885370659c1274d07c"
+    },
+    {
+      "name": "Default_Inter_Tx_Type_Offset_Set2_Cdf",
+      "cxx_name": "kDefault_Inter_Tx_Type_Offset_Set2_Cdf",
+      "file": "default_inter_tx_type_offset_set2_cdf.h",
+      "dims_raw": "[ 3 ][ 4 + 1 ]",
+      "shape": [
+        3,
+        5
+      ],
+      "leaves": 15,
+      "kind": "numeric",
+      "leaf_sha256": "4e103fd0efcc255b9679e50bb7c1ed74fec924e3f3c0e148c31b28245cf91fa2"
+    },
+    {
+      "name": "Default_Inter_Tx_Type_Set1_Cdf",
+      "cxx_name": "kDefault_Inter_Tx_Type_Set1_Cdf",
+      "file": "default_inter_tx_type_set1_cdf.h",
+      "dims_raw": "[ 3 ][ 2 ][ 3 ]",
+      "shape": [
+        3,
+        2,
+        3
+      ],
+      "leaves": 18,
+      "kind": "numeric",
+      "leaf_sha256": "6577956a0ce8cf1518bede119ace3a38c7e7fa52cbc5d36f156fe634fcda6c3e"
+    },
+    {
+      "name": "Default_Inter_Tx_Type_Set2_Cdf",
+      "cxx_name": "kDefault_Inter_Tx_Type_Set2_Cdf",
+      "file": "default_inter_tx_type_set2_cdf.h",
+      "dims_raw": "[ 3 ][ 3 ]",
+      "shape": [
+        3,
+        3
+      ],
+      "leaves": 9,
+      "kind": "numeric",
+      "leaf_sha256": "87efbedff99f6b3cdbd37ca59386dcbd372e537b30083f0d075a5df83f9993f4"
+    },
+    {
+      "name": "Default_Inter_Tx_Type_Set3_Cdf",
+      "cxx_name": "kDefault_Inter_Tx_Type_Set3_Cdf",
+      "file": "default_inter_tx_type_set3_cdf.h",
+      "dims_raw": "[ 3 ][ 4 ][ 3 ]",
+      "shape": [
+        3,
+        4,
+        3
+      ],
+      "leaves": 36,
+      "kind": "numeric",
+      "leaf_sha256": "598d3b9c83012d49d2ab2d08869fd233b568838ee98051cae6e690e2605d5bad"
+    },
+    {
+      "name": "Default_Inter_Tx_Type_Set4_Cdf",
+      "cxx_name": "kDefault_Inter_Tx_Type_Set4_Cdf",
+      "file": "default_inter_tx_type_set4_cdf.h",
+      "dims_raw": "[ 3 ][ 4 ][ 5 ]",
+      "shape": [
+        3,
+        4,
+        5
+      ],
+      "leaves": 60,
+      "kind": "numeric",
+      "leaf_sha256": "9e8c29e82d9d337f3590cfe03f2cd2e33bc64ab06b86fc3390161479cd63732b"
+    },
+    {
+      "name": "Default_Interp_Filter_Cdf",
+      "cxx_name": "kDefault_Interp_Filter_Cdf",
+      "file": "default_interp_filter_cdf.h",
+      "dims_raw": "[ INTERP_FILTER_CONTEXTS ][ INTERP_FILTERS + 1 ]",
+      "shape": [
+        16,
+        4
+      ],
+      "leaves": 64,
+      "kind": "numeric",
+      "leaf_sha256": "1f6c86ca4fb9f9fcf88c8adf328be1739b7157d0cd686faaab4977a96f6cef5f"
+    },
+    {
+      "name": "Default_Intra_Tx_Type_Long_Cdf",
+      "cxx_name": "kDefault_Intra_Tx_Type_Long_Cdf",
+      "file": "default_intra_tx_type_long_cdf.h",
+      "dims_raw": "[EXT_TX_SIZES][4 + 1]",
+      "shape": [
+        4,
+        5
+      ],
+      "leaves": 20,
+      "kind": "numeric",
+      "leaf_sha256": "7406897a38cfcb40b680fff223389d84d09c58c569c30379cbf02324d229d57c"
+    },
+    {
+      "name": "Default_Intra_Tx_Type_Set1_Cdf",
+      "cxx_name": "kDefault_Intra_Tx_Type_Set1_Cdf",
+      "file": "default_intra_tx_type_set1_cdf.h",
+      "dims_raw": "[ 3 ][ 8 ]",
+      "shape": [
+        3,
+        8
+      ],
+      "leaves": 24,
+      "kind": "numeric",
+      "leaf_sha256": "8203c64db846499b952ebdd9336b6dbb42ef960ab030e007298c8d1b4cff5ece"
+    },
+    {
+      "name": "Default_Intra_Tx_Type_Set2_Cdf",
+      "cxx_name": "kDefault_Intra_Tx_Type_Set2_Cdf",
+      "file": "default_intra_tx_type_set2_cdf.h",
+      "dims_raw": "[ 3 ][ 3 ]",
+      "shape": [
+        3,
+        3
+      ],
+      "leaves": 9,
+      "kind": "numeric",
+      "leaf_sha256": "17a452294690aff6f89ceb686b6d7c2c3e98ee554e735936cebb93a08835116f"
+    },
+    {
+      "name": "Default_Intrabc_Cdf",
+      "cxx_name": "kDefault_Intrabc_Cdf",
+      "file": "default_intrabc_cdf.h",
+      "dims_raw": "[INTRABC_CONTEXTS][ 2 + 1 ]",
+      "shape": [
+        3,
+        3
+      ],
+      "leaves": 9,
+      "kind": "numeric",
+      "leaf_sha256": "b12f10d5d6ce02dfbcaa5c031aae2563d3e58290c8da635bace4ba9a501f49e3"
+    },
+    {
+      "name": "Default_Intrabc_Mode_Cdf",
+      "cxx_name": "kDefault_Intrabc_Mode_Cdf",
+      "file": "default_intrabc_mode_cdf.h",
+      "dims_raw": "[ 2 + 1 ]",
+      "shape": [
+        3
+      ],
+      "leaves": 3,
+      "kind": "numeric",
+      "leaf_sha256": "8623ccf1e4e4cc0014f6e5e7891362a0df4b07c85d00b40e1ec103cba37c8422"
+    },
+    {
+      "name": "Default_Intrabc_Precision_Cdf",
+      "cxx_name": "kDefault_Intrabc_Precision_Cdf",
+      "file": "default_intrabc_precision_cdf.h",
+      "dims_raw": "[ 2 + 1 ]",
+      "shape": [
+        3
+      ],
+      "leaves": 3,
+      "kind": "numeric",
+      "leaf_sha256": "a5df674306cc085f83f0003be9338858fddf9e6116ef07845fdd7cf7c5da8974"
+    },
+    {
+      "name": "Default_Is_Cfl_Cdf",
+      "cxx_name": "kDefault_Is_Cfl_Cdf",
+      "file": "default_is_cfl_cdf.h",
+      "dims_raw": "[CFL_CONTEXTS][ 2 + 1 ]",
+      "shape": [
+        3,
+        3
+      ],
+      "leaves": 9,
+      "kind": "numeric",
+      "leaf_sha256": "0d07d1e56d9071de1a56f9075c1c2509cde0f8e1d11f01ebf7646af48fa7b44b"
+    },
+    {
+      "name": "Default_Is_Inter_Cdf",
+      "cxx_name": "kDefault_Is_Inter_Cdf",
+      "file": "default_is_inter_cdf.h",
+      "dims_raw": "[ IS_INTER_CONTEXTS ][ 3 ]",
+      "shape": [
+        4,
+        3
+      ],
+      "leaves": 12,
+      "kind": "numeric",
+      "leaf_sha256": "6f8f9dea7b604ca3f886a0281bd7501ba56e0c179497b7a7acda3591e742c296"
+    },
+    {
+      "name": "Default_Is_Joint_Cdf",
+      "cxx_name": "kDefault_Is_Joint_Cdf",
+      "file": "default_is_joint_cdf.h",
+      "dims_raw": "[ 2 ][ 2 + 1 ]",
+      "shape": [
+        2,
+        3
+      ],
+      "leaves": 6,
+      "kind": "numeric",
+      "leaf_sha256": "bd6c08948979e782d8eb710da72eff23f1f3c55511d19b81b96818aa5e346f89"
+    },
+    {
+      "name": "Default_Is_Long_Side_Dct_Cdf",
+      "cxx_name": "kDefault_Is_Long_Side_Dct_Cdf",
+      "file": "default_is_long_side_dct_cdf.h",
+      "dims_raw": "[2][2 + 1]",
+      "shape": [
+        2,
+        3
+      ],
+      "leaves": 6,
+      "kind": "numeric",
+      "leaf_sha256": "5adcc861e8bef55eae2f53d5851eb58d84125ab40032eeed37c863d312de94b8"
+    },
+    {
+      "name": "Default_Is_Warp_Cdf",
+      "cxx_name": "kDefault_Is_Warp_Cdf",
+      "file": "default_is_warp_cdf.h",
+      "dims_raw": "[ WARPMV_MODE_CONTEXT ][ 2 + 1 ]",
+      "shape": [
+        5,
+        3
+      ],
+      "leaves": 15,
+      "kind": "numeric",
+      "leaf_sha256": "e57d028fcef5452306a870eb1d4a3e43c8164ef0ad4814094dc8ce21e587a029"
+    },
+    {
+      "name": "Default_Jmvd_Adaptive_Scale_Mode_Cdf",
+      "cxx_name": "kDefault_Jmvd_Adaptive_Scale_Mode_Cdf",
+      "file": "default_jmvd_adaptive_scale_mode_cdf.h",
+      "dims_raw": "[ JOINT_AMVD_SCALE_FACTOR_CNT + 1]",
+      "shape": [
+        4
+      ],
+      "leaves": 4,
+      "kind": "numeric",
+      "leaf_sha256": "3c7000b7672e2fb55e791f3b9d63000e0719c88d0d1146410ef4446a7cb71435"
+    },
+    {
+      "name": "Default_Jmvd_Scale_Mode_Cdf",
+      "cxx_name": "kDefault_Jmvd_Scale_Mode_Cdf",
+      "file": "default_jmvd_scale_mode_cdf.h",
+      "dims_raw": "[ JOINT_NEWMV_SCALE_FACTOR_CNT + 1]",
+      "shape": [
+        6
+      ],
+      "leaves": 6,
+      "kind": "numeric",
+      "leaf_sha256": "a7915f1a791b05ba509e0cc71364a553ee60268e683d9ad7c3a30d7dbf4f2241"
+    },
+    {
+      "name": "Default_Joint_Shell0_Class0_Cdf",
+      "cxx_name": "kDefault_Joint_Shell0_Class0_Cdf",
+      "file": "default_joint_shell0_class0_cdf.h",
+      "dims_raw": "[ 5 + 1 ]",
+      "shape": [
+        6
+      ],
+      "leaves": 6,
+      "kind": "numeric",
+      "leaf_sha256": "284c0979cd7410f13e3a993ed0cb3607a36814d9ac935503c6e0791e58b78ca4"
+    },
+    {
+      "name": "Default_Joint_Shell0_Class1_Cdf",
+      "cxx_name": "kDefault_Joint_Shell0_Class1_Cdf",
+      "file": "default_joint_shell0_class1_cdf.h",
+      "dims_raw": "[ 6 + 1 ]",
+      "shape": [
+        7
+      ],
+      "leaves": 7,
+      "kind": "numeric",
+      "leaf_sha256": "2adaff2c8d32d292400fccc21c2328ec6a707d8eb15de25f5183e44d83a54ad3"
+    },
+    {
+      "name": "Default_Joint_Shell1_Class0_Cdf",
+      "cxx_name": "kDefault_Joint_Shell1_Class0_Cdf",
+      "file": "default_joint_shell1_class0_cdf.h",
+      "dims_raw": "[ 6 + 1 ]",
+      "shape": [
+        7
+      ],
+      "leaves": 7,
+      "kind": "numeric",
+      "leaf_sha256": "3aafaca3389e3659f4f0c4633c232086a3ae719cf8278ad1290fd401567fb5f0"
+    },
+    {
+      "name": "Default_Joint_Shell1_Class1_Cdf",
+      "cxx_name": "kDefault_Joint_Shell1_Class1_Cdf",
+      "file": "default_joint_shell1_class1_cdf.h",
+      "dims_raw": "[ 6 + 1 ]",
+      "shape": [
+        7
+      ],
+      "leaves": 7,
+      "kind": "numeric",
+      "leaf_sha256": "04c7bd97d7b78c005c8a1ad0ed15571df9307b1faf27fe56b88ab3f9931c9971"
+    },
+    {
+      "name": "Default_Joint_Shell3_Class0_Cdf",
+      "cxx_name": "kDefault_Joint_Shell3_Class0_Cdf",
+      "file": "default_joint_shell3_class0_cdf.h",
+      "dims_raw": "[ 7 + 1 ]",
+      "shape": [
+        8
+      ],
+      "leaves": 8,
+      "kind": "numeric",
+      "leaf_sha256": "097c07a75c1cf58528aa51e286d6b771d131841912587c983d7bb1a13fd73bbd"
+    },
+    {
+      "name": "Default_Joint_Shell3_Class1_Cdf",
+      "cxx_name": "kDefault_Joint_Shell3_Class1_Cdf",
+      "file": "default_joint_shell3_class1_cdf.h",
+      "dims_raw": "[ 7 + 1 ]",
+      "shape": [
+        8
+      ],
+      "leaves": 8,
+      "kind": "numeric",
+      "leaf_sha256": "198608ea1765b6abbd108527a3273aa9c8398645df214de122da996b1877e7e6"
+    },
+    {
+      "name": "Default_Joint_Shell4_Class0_Cdf",
+      "cxx_name": "kDefault_Joint_Shell4_Class0_Cdf",
+      "file": "default_joint_shell4_class0_cdf.h",
+      "dims_raw": "[ 7 + 1 ]",
+      "shape": [
+        8
+      ],
+      "leaves": 8,
+      "kind": "numeric",
+      "leaf_sha256": "ccb46029e2a40d8d94e35f41d8e693e85a487582682c77988edab5f81f383e51"
+    },
+    {
+      "name": "Default_Joint_Shell4_Class1_Cdf",
+      "cxx_name": "kDefault_Joint_Shell4_Class1_Cdf",
+      "file": "default_joint_shell4_class1_cdf.h",
+      "dims_raw": "[ 8 + 1 ]",
+      "shape": [
+        9
+      ],
+      "leaves": 9,
+      "kind": "numeric",
+      "leaf_sha256": "1ba27d903fce845161eb7149583f1f50b199458fc392f342df7dee87ebaeb6f7"
+    },
+    {
+      "name": "Default_Joint_Shell5_Class0_Cdf",
+      "cxx_name": "kDefault_Joint_Shell5_Class0_Cdf",
+      "file": "default_joint_shell5_class0_cdf.h",
+      "dims_raw": "[ 8 + 1 ]",
+      "shape": [
+        9
+      ],
+      "leaves": 9,
+      "kind": "numeric",
+      "leaf_sha256": "c87bf69d6664d8a4c46eecec9a2342340e20cf2d8dbc1f70cef633d7bb37631a"
+    },
+    {
+      "name": "Default_Joint_Shell5_Class1_Cdf",
+      "cxx_name": "kDefault_Joint_Shell5_Class1_Cdf",
+      "file": "default_joint_shell5_class1_cdf.h",
+      "dims_raw": "[ 8 + 1 ]",
+      "shape": [
+        9
+      ],
+      "leaves": 9,
+      "kind": "numeric",
+      "leaf_sha256": "dae3504f44c4e8886888e48feba09dc03b794adaa56a9fd069668996872f89f6"
+    },
+    {
+      "name": "Default_Joint_Shell6_Class0_Cdf",
+      "cxx_name": "kDefault_Joint_Shell6_Class0_Cdf",
+      "file": "default_joint_shell6_class0_cdf.h",
+      "dims_raw": "[ 8 + 1 ]",
+      "shape": [
+        9
+      ],
+      "leaves": 9,
+      "kind": "numeric",
+      "leaf_sha256": "b14d3fbd9c6440fc676ed471a599ea7255eb54f394d1bfb54a6e6a69bddce151"
+    },
+    {
+      "name": "Default_Joint_Shell6_Class1_Cdf",
+      "cxx_name": "kDefault_Joint_Shell6_Class1_Cdf",
+      "file": "default_joint_shell6_class1_cdf.h",
+      "dims_raw": "[ 8 + 1 ]",
+      "shape": [
+        9
+      ],
+      "leaves": 9,
+      "kind": "numeric",
+      "leaf_sha256": "cc0faa8c2a33eb4cad5424bb44732d97283fae61e7460ba436c2f57a828c96ee"
+    },
+    {
+      "name": "Default_Joint_Shell_Last_Two_Classes_Cdf",
+      "cxx_name": "kDefault_Joint_Shell_Last_Two_Classes_Cdf",
+      "file": "default_joint_shell_last_two_classes_cdf.h",
+      "dims_raw": "[ 2 + 1 ]",
+      "shape": [
+        3
+      ],
+      "leaves": 3,
+      "kind": "numeric",
+      "leaf_sha256": "c03d6516ddce5cd4af29feb19ae8a47b076757f792543daf4b262ee2e0389ca3"
+    },
+    {
+      "name": "Default_Joint_Shell_Set_Cdf",
+      "cxx_name": "kDefault_Joint_Shell_Set_Cdf",
+      "file": "default_joint_shell_set_cdf.h",
+      "dims_raw": "[ 2 + 1 ]",
+      "shape": [
+        3
+      ],
+      "leaves": 3,
+      "kind": "numeric",
+      "leaf_sha256": "2e91f5a487df3b0d824fffc2e617e747782ff7a0763932427b0ca109d8e1f23c"
+    },
+    {
+      "name": "Default_Lossless_Inter_Tx_Type_Cdf",
+      "cxx_name": "kDefault_Lossless_Inter_Tx_Type_Cdf",
+      "file": "default_lossless_inter_tx_type_cdf.h",
+      "dims_raw": "[2 + 1]",
+      "shape": [
+        3
+      ],
+      "leaves": 3,
+      "kind": "numeric",
+      "leaf_sha256": "c03d6516ddce5cd4af29feb19ae8a47b076757f792543daf4b262ee2e0389ca3"
+    },
+    {
+      "name": "Default_Lossless_Tx_Size_Cdf",
+      "cxx_name": "kDefault_Lossless_Tx_Size_Cdf",
+      "file": "default_lossless_tx_size_cdf.h",
+      "dims_raw": "[BLOCK_SIZE_GROUPS][2][2 + 1]",
+      "shape": [
+        4,
+        2,
+        3
+      ],
+      "leaves": 24,
+      "kind": "numeric",
+      "leaf_sha256": "6fc932dc1a14ed5d23250b6461712484defd2c6b9e5cfc22b0f4b42fea58477c"
+    },
+    {
+      "name": "Default_Morph_Pred_Cdf",
+      "cxx_name": "kDefault_Morph_Pred_Cdf",
+      "file": "default_morph_pred_cdf.h",
+      "dims_raw": "[ 3 ][ 2 + 1 ]",
+      "shape": [
+        3,
+        3
+      ],
+      "leaves": 9,
+      "kind": "numeric",
+      "leaf_sha256": "345166ddbfe3ec6619652450f0f3baa920bce8175d49516c422bb80496bcb315"
+    },
+    {
+      "name": "Default_Most_Probable_Stx_Set_Adst_Cdf",
+      "cxx_name": "kDefault_Most_Probable_Stx_Set_Adst_Cdf",
+      "file": "default_most_probable_stx_set_adst_cdf.h",
+      "dims_raw": "[IST_REDUCE_SET_SIZE_ADST_ADST + 1]",
+      "shape": [
+        5
+      ],
+      "leaves": 5,
+      "kind": "numeric",
+      "leaf_sha256": "2001e043d0ae55e8009587bb903eb5186d972b03e4a85d141b59f74f19652ebd"
+    },
+    {
+      "name": "Default_Most_Probable_Stx_Set_Cdf",
+      "cxx_name": "kDefault_Most_Probable_Stx_Set_Cdf",
+      "file": "default_most_probable_stx_set_cdf.h",
+      "dims_raw": "[IST_DIR_SIZE + 1]",
+      "shape": [
+        8
+      ],
+      "leaves": 8,
+      "kind": "numeric",
+      "leaf_sha256": "d65b79c4881b18ba114c946d2ed1c5f10fc071f0118e9584118ed3876158dbb8"
+    },
+    {
+      "name": "Default_Mrl_Index_Cdf",
+      "cxx_name": "kDefault_Mrl_Index_Cdf",
+      "file": "default_mrl_index_cdf.h",
+      "dims_raw": "[MRL_INDEX_CONTEXTS][4 + 1]",
+      "shape": [
+        3,
+        5
+      ],
+      "leaves": 15,
+      "kind": "numeric",
+      "leaf_sha256": "50b83f703722854e1d1fc0f3f201efc4674abc0d638ce5ff21dc3d4768f77adc"
+    },
+    {
+      "name": "Default_Mrl_Sec_Index_Cdf",
+      "cxx_name": "kDefault_Mrl_Sec_Index_Cdf",
+      "file": "default_mrl_sec_index_cdf.h",
+      "dims_raw": "[MRL_INDEX_CONTEXTS][2 + 1]",
+      "shape": [
+        3,
+        3
+      ],
+      "leaves": 9,
+      "kind": "numeric",
+      "leaf_sha256": "55f70c25495f721cdc8559d9d44829ba9ed41d2e830c3a2bf6836d4bf026bcf8"
+    },
+    {
+      "name": "Default_Mv_Joint_Adaptive_Cdf",
+      "cxx_name": "kDefault_Mv_Joint_Adaptive_Cdf",
+      "file": "default_mv_joint_adaptive_cdf.h",
+      "dims_raw": "[ MV_JOINTS + 1 ]",
+      "shape": [
+        5
+      ],
+      "leaves": 5,
+      "kind": "numeric",
+      "leaf_sha256": "b876c9ca31fb1a47e43b25a3ef0d3966b5950eb3d90372aefc527ac7bb4dc837"
+    },
+    {
+      "name": "Default_Palette_Size_2_Y_Color_Cdf",
+      "cxx_name": "kDefault_Palette_Size_2_Y_Color_Cdf",
+      "file": "default_palette_size_2_y_color_cdf.h",
+      "dims_raw": "[ PALETTE_COLOR_CONTEXTS ][ 3 ]",
+      "shape": [
+        5,
+        3
+      ],
+      "leaves": 15,
+      "kind": "numeric",
+      "leaf_sha256": "5787033d0781315fafb32b3d85e086cdd478c64952c4bbc8af0e9d907da35221"
+    },
+    {
+      "name": "Default_Palette_Size_3_Y_Color_Cdf",
+      "cxx_name": "kDefault_Palette_Size_3_Y_Color_Cdf",
+      "file": "default_palette_size_3_y_color_cdf.h",
+      "dims_raw": "[ PALETTE_COLOR_CONTEXTS ][ 4 ]",
+      "shape": [
+        5,
+        4
+      ],
+      "leaves": 20,
+      "kind": "numeric",
+      "leaf_sha256": "a6efa98704487a647153e270684cdc17bf269f72c3feb60a989fbc0706690a24"
+    },
+    {
+      "name": "Default_Palette_Size_4_Y_Color_Cdf",
+      "cxx_name": "kDefault_Palette_Size_4_Y_Color_Cdf",
+      "file": "default_palette_size_4_y_color_cdf.h",
+      "dims_raw": "[ PALETTE_COLOR_CONTEXTS ][ 5 ]",
+      "shape": [
+        5,
+        5
+      ],
+      "leaves": 25,
+      "kind": "numeric",
+      "leaf_sha256": "195e6ea72fa66cfbb601e40f12765ea325308a0531f1e936912b3fb80bf9a3dc"
+    },
+    {
+      "name": "Default_Palette_Size_5_Y_Color_Cdf",
+      "cxx_name": "kDefault_Palette_Size_5_Y_Color_Cdf",
+      "file": "default_palette_size_5_y_color_cdf.h",
+      "dims_raw": "[ PALETTE_COLOR_CONTEXTS ][ 6 ]",
+      "shape": [
+        5,
+        6
+      ],
+      "leaves": 30,
+      "kind": "numeric",
+      "leaf_sha256": "6dc793e53a93fe6dcca243b7f153120cb111eb8b93fa5642fe400eff14886bc6"
+    },
+    {
+      "name": "Default_Palette_Size_6_Y_Color_Cdf",
+      "cxx_name": "kDefault_Palette_Size_6_Y_Color_Cdf",
+      "file": "default_palette_size_6_y_color_cdf.h",
+      "dims_raw": "[ PALETTE_COLOR_CONTEXTS ][ 7 ]",
+      "shape": [
+        5,
+        7
+      ],
+      "leaves": 35,
+      "kind": "numeric",
+      "leaf_sha256": "175c63a7af7dcdc0d07c8b984437f74c184ccd492197424f0cb969c492bcdda4"
+    },
+    {
+      "name": "Default_Palette_Size_7_Y_Color_Cdf",
+      "cxx_name": "kDefault_Palette_Size_7_Y_Color_Cdf",
+      "file": "default_palette_size_7_y_color_cdf.h",
+      "dims_raw": "[ PALETTE_COLOR_CONTEXTS ][ 8 ]",
+      "shape": [
+        5,
+        8
+      ],
+      "leaves": 40,
+      "kind": "numeric",
+      "leaf_sha256": "fe52139dadf721733be0d5b902c8e0794491afbf3cd8b6e49f4d2c8bd9e4afc7"
+    },
+    {
+      "name": "Default_Palette_Size_8_Y_Color_Cdf",
+      "cxx_name": "kDefault_Palette_Size_8_Y_Color_Cdf",
+      "file": "default_palette_size_8_y_color_cdf.h",
+      "dims_raw": "[ PALETTE_COLOR_CONTEXTS ][ 9 ]",
+      "shape": [
+        5,
+        9
+      ],
+      "leaves": 45,
+      "kind": "numeric",
+      "leaf_sha256": "5ab6f8dee7a02c8ad836f1dd46c149bf2e450dfee1a99a01fa4d71b55dfbe660"
+    },
+    {
+      "name": "Default_Palette_Y_Mode_Cdf",
+      "cxx_name": "kDefault_Palette_Y_Mode_Cdf",
+      "file": "default_palette_y_mode_cdf.h",
+      "dims_raw": "[ 3 ]",
+      "shape": [
+        3
+      ],
+      "leaves": 3,
+      "kind": "numeric",
+      "leaf_sha256": "044685f0b4ea02271dcdc0de9ce931701de9f85096ddd63d5bd31d85f41a9e18"
+    },
+    {
+      "name": "Default_Palette_Y_Size_Cdf",
+      "cxx_name": "kDefault_Palette_Y_Size_Cdf",
+      "file": "default_palette_y_size_cdf.h",
+      "dims_raw": "[ PALETTE_SIZES + 1 ]",
+      "shape": [
+        8
+      ],
+      "leaves": 8,
+      "kind": "numeric",
+      "leaf_sha256": "52c1ecd6d8f1c467e33c906e09a4097af3a7d956daa6e5d46bf3533684b954e3"
+    },
+    {
+      "name": "Default_Pb_Mv_Precision_Cdf",
+      "cxx_name": "kDefault_Pb_Mv_Precision_Cdf",
+      "file": "default_pb_mv_precision_cdf.h",
+      "dims_raw": "[2][3][3 + 1]",
+      "shape": [
+        2,
+        3,
+        4
+      ],
+      "leaves": 24,
+      "kind": "numeric",
+      "leaf_sha256": "e238800648bcccb1d03707fe358aa8e4a6ec5b63dc6de03479059de528ca8897"
+    },
+    {
+      "name": "Default_Rect_Type_Cdf",
+      "cxx_name": "kDefault_Rect_Type_Cdf",
+      "file": "default_rect_type_cdf.h",
+      "dims_raw": "[PARTITION_STRUCTURE_NUM][PARTITION_CONTEXTS][3]",
+      "shape": [
+        2,
+        64,
+        3
+      ],
+      "leaves": 384,
+      "kind": "numeric",
+      "leaf_sha256": "e578dd1f7023bb2ebe1e7b48632e9784eca33d87d0fe4cb365b2a5bece7f52d4"
+    },
+    {
+      "name": "Default_Region_Type_Cdf",
+      "cxx_name": "kDefault_Region_Type_Cdf",
+      "file": "default_region_type_cdf.h",
+      "dims_raw": "[INTER_SDP_BSIZE_GROUP][2 + 1]",
+      "shape": [
+        4,
+        3
+      ],
+      "leaves": 12,
+      "kind": "numeric",
+      "leaf_sha256": "08cf56b97c4668b10ef9b8321374b938001ccd80605a4cdc89c39d4208f6485f"
+    },
+    {
+      "name": "Default_Sec_Tx_Type_Cdf",
+      "cxx_name": "kDefault_Sec_Tx_Type_Cdf",
+      "file": "default_sec_tx_type_cdf.h",
+      "dims_raw": "[ 2 ][ TX_SIZES ][ STX_TYPES + 1 ]",
+      "shape": [
+        2,
+        5,
+        5
+      ],
+      "leaves": 50,
+      "kind": "numeric",
+      "leaf_sha256": "2fac19ceb880765eba8c2b816e92a27508321cc56bda802259f2917b105c2955"
+    },
+    {
+      "name": "Default_Seg_Id_Ext_Flag_Cdf",
+      "cxx_name": "kDefault_Seg_Id_Ext_Flag_Cdf",
+      "file": "default_seg_id_ext_flag_cdf.h",
+      "dims_raw": "[ SEGMENT_ID_CONTEXTS ][ 2 + 1 ]",
+      "shape": [
+        3,
+        3
+      ],
+      "leaves": 9,
+      "kind": "numeric",
+      "leaf_sha256": "17a452294690aff6f89ceb686b6d7c2c3e98ee554e735936cebb93a08835116f"
+    },
+    {
+      "name": "Default_Segment_Id_Cdf",
+      "cxx_name": "kDefault_Segment_Id_Cdf",
+      "file": "default_segment_id_cdf.h",
+      "dims_raw": "[ SEGMENT_ID_CONTEXTS ][ 8 + 1 ]",
+      "shape": [
+        3,
+        9
+      ],
+      "leaves": 27,
+      "kind": "numeric",
+      "leaf_sha256": "1b47192c3d8318e9aa10688b6f7252fbd8a58a55f01e822d763696e3a367d9ff"
+    },
+    {
+      "name": "Default_Segment_Id_Ext_Cdf",
+      "cxx_name": "kDefault_Segment_Id_Ext_Cdf",
+      "file": "default_segment_id_ext_cdf.h",
+      "dims_raw": "[ SEGMENT_ID_CONTEXTS ][ 8 + 1 ]",
+      "shape": [
+        3,
+        9
+      ],
+      "leaves": 27,
+      "kind": "numeric",
+      "leaf_sha256": "12227d5fbef377db6112e8cdf5f7357d7458cc5abe485292b4a183335c66d5e3"
+    },
+    {
+      "name": "Default_Segment_Id_Predicted_Cdf",
+      "cxx_name": "kDefault_Segment_Id_Predicted_Cdf",
+      "file": "default_segment_id_predicted_cdf.h",
+      "dims_raw": "[ SEGMENT_ID_PREDICTED_CONTEXTS ][ 3 ]",
+      "shape": [
+        3,
+        3
+      ],
+      "leaves": 9,
+      "kind": "numeric",
+      "leaf_sha256": "17a452294690aff6f89ceb686b6d7c2c3e98ee554e735936cebb93a08835116f"
+    },
+    {
+      "name": "Default_Shell_Offset_Class2_Cdf",
+      "cxx_name": "kDefault_Shell_Offset_Class2_Cdf",
+      "file": "default_shell_offset_class2_cdf.h",
+      "dims_raw": "[ 3 ]",
+      "shape": [
+        3
+      ],
+      "leaves": 3,
+      "kind": "numeric",
+      "leaf_sha256": "41e08dd45c9e98952da547799e5b6f986537f61474b62a8437b201a89c80b184"
+    },
+    {
+      "name": "Default_Shell_Offset_Low_Class_Cdf",
+      "cxx_name": "kDefault_Shell_Offset_Low_Class_Cdf",
+      "file": "default_shell_offset_low_class_cdf.h",
+      "dims_raw": "[ 2 ][ 3 ]",
+      "shape": [
+        2,
+        3
+      ],
+      "leaves": 6,
+      "kind": "numeric",
+      "leaf_sha256": "bea79093dc4afd62c091fda297b09b0a90c52fef42bef79a94bb82ce083ac598"
+    },
+    {
+      "name": "Default_Shell_Offset_Other_Class_Cdf",
+      "cxx_name": "kDefault_Shell_Offset_Other_Class_Cdf",
+      "file": "default_shell_offset_other_class_cdf.h",
+      "dims_raw": "[ 16 ][ 3 ]",
+      "shape": [
+        16,
+        3
+      ],
+      "leaves": 48,
+      "kind": "numeric",
+      "leaf_sha256": "0f784a0fb1557cbd9b10ca28276504eeea733597525bfd622a7dc6a3899d814a"
+    },
+    {
+      "name": "Default_Single_Mode_Cdf",
+      "cxx_name": "kDefault_Single_Mode_Cdf",
+      "file": "default_single_mode_cdf.h",
+      "dims_raw": "[SINGLE_MODE_CONTEXTS][ 3 + 1 ]",
+      "shape": [
+        5,
+        4
+      ],
+      "leaves": 20,
+      "kind": "numeric",
+      "leaf_sha256": "e06e3deffea3a2fe9b3db7af12e599a926bbecee8f0d4cf0230826bf80cd1f8f"
+    },
+    {
+      "name": "Default_Single_Ref_Cdf",
+      "cxx_name": "kDefault_Single_Ref_Cdf",
+      "file": "default_single_ref_cdf.h",
+      "dims_raw": "[REF_CONTEXTS][REFS_PER_FRAME - 1][ 3 ]",
+      "shape": [
+        3,
+        6,
+        3
+      ],
+      "leaves": 54,
+      "kind": "numeric",
+      "leaf_sha256": "386f89ecc5a742060ef7083ecf4694812e42261c38e20cccca249f76d027f93c"
+    },
+    {
+      "name": "Default_Skip_Cdf",
+      "cxx_name": "kDefault_Skip_Cdf",
+      "file": "default_skip_cdf.h",
+      "dims_raw": "[ SKIP_CONTEXTS ][ 3 ]",
+      "shape": [
+        6,
+        3
+      ],
+      "leaves": 18,
+      "kind": "numeric",
+      "leaf_sha256": "99f6c671e415c5ccd1621dd29c15bf4e1ca37ac913d0b2c93eea8184aa2eec38"
+    },
+    {
+      "name": "Default_Skip_Drl_Mode_Cdf",
+      "cxx_name": "kDefault_Skip_Drl_Mode_Cdf",
+      "file": "default_skip_drl_mode_cdf.h",
+      "dims_raw": "[ 3 ][ 3 ]",
+      "shape": [
+        3,
+        3
+      ],
+      "leaves": 9,
+      "kind": "numeric",
+      "leaf_sha256": "dfd3caebac50d4e7f9ba0fe860eda5deddeb308c3a51027e48c6b71e63b9c35b"
+    },
+    {
+      "name": "Default_Skip_Mode_Cdf",
+      "cxx_name": "kDefault_Skip_Mode_Cdf",
+      "file": "default_skip_mode_cdf.h",
+      "dims_raw": "[ SKIP_MODE_CONTEXTS ][ 3 ]",
+      "shape": [
+        3,
+        3
+      ],
+      "leaves": 9,
+      "kind": "numeric",
+      "leaf_sha256": "8c3817b1c2dcc7cf2ada91aff48ec2b34ff73c70a239e650d84607f6acda0370"
+    },
+    {
+      "name": "Default_Tip_Drl_Mode_Cdf",
+      "cxx_name": "kDefault_Tip_Drl_Mode_Cdf",
+      "file": "default_tip_drl_mode_cdf.h",
+      "dims_raw": "[ 3 ][ 3 ]",
+      "shape": [
+        3,
+        3
+      ],
+      "leaves": 9,
+      "kind": "numeric",
+      "leaf_sha256": "bbbdcfb651a509b46e6a0574958fdcc8e13ac657da51dc9f1649e9c1ab0e2ee1"
+    },
+    {
+      "name": "Default_Tip_Mode_Cdf",
+      "cxx_name": "kDefault_Tip_Mode_Cdf",
+      "file": "default_tip_mode_cdf.h",
+      "dims_raw": "[TIP_CONTEXTS][3]",
+      "shape": [
+        3,
+        3
+      ],
+      "leaves": 9,
+      "kind": "numeric",
+      "leaf_sha256": "badb7f9252358c16d7886c20001dc7d763d97a6a8f1cd1b1caa55ba4b4a0df1f"
+    },
+    {
+      "name": "Default_Tip_Pred_Mode_Cdf",
+      "cxx_name": "kDefault_Tip_Pred_Mode_Cdf",
+      "file": "default_tip_pred_mode_cdf.h",
+      "dims_raw": "[ 2 + 1 ]",
+      "shape": [
+        3
+      ],
+      "leaves": 3,
+      "kind": "numeric",
+      "leaf_sha256": "fcc7c613ae823a87a546acf9fd0aa4ea7af0fd3635555478d7b6e1676b1780d6"
+    },
+    {
+      "name": "Default_Tx_2or3_Partition_Type_Cdf",
+      "cxx_name": "kDefault_Tx_2or3_Partition_Type_Cdf",
+      "file": "default_tx_2or3_partition_type_cdf.h",
+      "dims_raw": "[FSC_MODES][2][TX_PARTITION_TYPE_NUM_VERT_OR_HORZ - 1][2 + 1]",
+      "shape": [
+        2,
+        2,
+        2,
+        3
+      ],
+      "leaves": 24,
+      "kind": "numeric",
+      "leaf_sha256": "a384cce4f50d7d691bac7d4f677632647763458373b0cca80306f8218232500a"
+    },
+    {
+      "name": "Default_Tx_Do_Partition_Cdf",
+      "cxx_name": "kDefault_Tx_Do_Partition_Cdf",
+      "file": "default_tx_do_partition_cdf.h",
+      "dims_raw": "[FSC_MODES][2][TXFM_SPLIT_GROUP][2 + 1]",
+      "shape": [
+        2,
+        2,
+        9,
+        3
+      ],
+      "leaves": 108,
+      "kind": "numeric",
+      "leaf_sha256": "d3c0e613136a939f7f0c367bb46036767fc4905d930a6e510f7614666a984a91"
+    },
+    {
+      "name": "Default_Tx_Partition_Type_Cdf",
+      "cxx_name": "kDefault_Tx_Partition_Type_Cdf",
+      "file": "default_tx_partition_type_cdf.h",
+      "dims_raw": "[FSC_MODES][2][TX_PARTITION_TYPE_NUM_VERT_AND_HORZ] [TX_PARTITION_TYPE_NUM + 1]",
+      "shape": [
+        2,
+        2,
+        14,
+        8
+      ],
+      "leaves": 448,
+      "kind": "numeric",
+      "leaf_sha256": "c2e9629edcf709c9f6e5b93590a1805fb5f2c14294d2a35cc6e62b647ae396cd"
+    },
+    {
+      "name": "Default_Tx_Partition_Type_Reduced_Cdf",
+      "cxx_name": "kDefault_Tx_Partition_Type_Reduced_Cdf",
+      "file": "default_tx_partition_type_reduced_cdf.h",
+      "dims_raw": "[FSC_MODES][2][TX_PARTITION_TYPE_NUM_VERT_AND_HORZ] [TX_PARTITION_TYPE_NUM + 1]",
+      "shape": [
+        2,
+        2,
+        14,
+        8
+      ],
+      "leaves": 448,
+      "kind": "numeric",
+      "leaf_sha256": "136abc02db8569b503145d5fafb71d4d5e49996bf5e6c781e6a41a4ccf1ca5e8"
+    },
+    {
+      "name": "Default_Txb_Skip_Cdf",
+      "cxx_name": "kDefault_Txb_Skip_Cdf",
+      "file": "default_txb_skip_cdf.h",
+      "dims_raw": "[ COEFF_CDF_Q_CTXS ][ 2 ][ TX_SIZES ] [ TXB_SKIP_CONTEXTS ][ 3 ]",
+      "shape": [
+        4,
+        2,
+        5,
+        10,
+        3
+      ],
+      "leaves": 1200,
+      "kind": "numeric",
+      "leaf_sha256": "a1667658e60b297d3cabcaea686b64ca56ec386867f6796c406fe7ec93f69ff7"
+    },
+    {
+      "name": "Default_Use_Amvd_Cdf",
+      "cxx_name": "kDefault_Use_Amvd_Cdf",
+      "file": "default_use_amvd_cdf.h",
+      "dims_raw": "[9][3][2 + 1]",
+      "shape": [
+        9,
+        3,
+        3
+      ],
+      "leaves": 81,
+      "kind": "numeric",
+      "leaf_sha256": "a9066f12f8f90f84195f3b8102c74ab2a44c87b8a069d21514e99103b9202a62"
+    },
+    {
+      "name": "Default_Use_Bawp_Cdf",
+      "cxx_name": "kDefault_Use_Bawp_Cdf",
+      "file": "default_use_bawp_cdf.h",
+      "dims_raw": "[ 2 + 1 ]",
+      "shape": [
+        3
+      ],
+      "leaves": 3,
+      "kind": "numeric",
+      "leaf_sha256": "db22054d66d05aa6c71b62c15a0b26c513d22c741b136b437f6d2d341af08426"
+    },
+    {
+      "name": "Default_Use_Bawp_Chroma_Cdf",
+      "cxx_name": "kDefault_Use_Bawp_Chroma_Cdf",
+      "file": "default_use_bawp_chroma_cdf.h",
+      "dims_raw": "[ 2 + 1 ]",
+      "shape": [
+        3
+      ],
+      "leaves": 3,
+      "kind": "numeric",
+      "leaf_sha256": "37aef2128a29090cceb9856e3d7ad9cd5ba9981063e90af07c35e9253066c678"
+    },
+    {
+      "name": "Default_Use_Dip_Cdf",
+      "cxx_name": "kDefault_Use_Dip_Cdf",
+      "file": "default_use_dip_cdf.h",
+      "dims_raw": "[DIP_CTXS][2 + 1]",
+      "shape": [
+        3,
+        3
+      ],
+      "leaves": 9,
+      "kind": "numeric",
+      "leaf_sha256": "fe8b5162e61968eff26a807f51a0af8ba6c55f707ece30f88dfbcb4ff3f68923"
+    },
+    {
+      "name": "Default_Use_Dpcm_UV_Cdf",
+      "cxx_name": "kDefault_Use_Dpcm_UV_Cdf",
+      "file": "default_use_dpcm_uv_cdf.h",
+      "dims_raw": "[ 2 + 1 ]",
+      "shape": [
+        3
+      ],
+      "leaves": 3,
+      "kind": "numeric",
+      "leaf_sha256": "c03d6516ddce5cd4af29feb19ae8a47b076757f792543daf4b262ee2e0389ca3"
+    },
+    {
+      "name": "Default_Use_Dpcm_Y_Cdf",
+      "cxx_name": "kDefault_Use_Dpcm_Y_Cdf",
+      "file": "default_use_dpcm_y_cdf.h",
+      "dims_raw": "[ 2 + 1 ]",
+      "shape": [
+        3
+      ],
+      "leaves": 3,
+      "kind": "numeric",
+      "leaf_sha256": "c03d6516ddce5cd4af29feb19ae8a47b076757f792543daf4b262ee2e0389ca3"
+    },
+    {
+      "name": "Default_Use_Extend_Warp_Cdf",
+      "cxx_name": "kDefault_Use_Extend_Warp_Cdf",
+      "file": "default_use_extend_warp_cdf.h",
+      "dims_raw": "[ 3 ][ 3 ]",
+      "shape": [
+        3,
+        3
+      ],
+      "leaves": 9,
+      "kind": "numeric",
+      "leaf_sha256": "6310c885b83dde1af6d343a963737db31992722e0a4bba2c75d05377fadec515"
+    },
+    {
+      "name": "Default_Use_Gdf_Cdf",
+      "cxx_name": "kDefault_Use_Gdf_Cdf",
+      "file": "default_use_gdf_cdf.h",
+      "dims_raw": "[ 2 + 1 ]",
+      "shape": [
+        3
+      ],
+      "leaves": 3,
+      "kind": "numeric",
+      "leaf_sha256": "de31b0acd6575cfef1575b37daa988a148d8797266d09f52cacd065ebe4e9e99"
+    },
+    {
+      "name": "Default_Use_Local_Warp_Cdf",
+      "cxx_name": "kDefault_Use_Local_Warp_Cdf",
+      "file": "default_use_local_warp_cdf.h",
+      "dims_raw": "[ WARP_CAUSAL_MODE_CTX ][ 2 + 1 ]",
+      "shape": [
+        4,
+        3
+      ],
+      "leaves": 12,
+      "kind": "numeric",
+      "leaf_sha256": "15779a392c2be9356f29695baf4ce298938c23d2df548b1fad743ef9f57085db"
+    },
+    {
+      "name": "Default_Use_Most_Probable_Precision_Cdf",
+      "cxx_name": "kDefault_Use_Most_Probable_Precision_Cdf",
+      "file": "default_use_most_probable_precision_cdf.h",
+      "dims_raw": "[3][2 + 1]",
+      "shape": [
+        3,
+        3
+      ],
+      "leaves": 9,
+      "kind": "numeric",
+      "leaf_sha256": "e0a722ae151e6a0f5be560e62dc18ebb20dbc451d582643c37388ba817ce41c9"
+    },
+    {
+      "name": "Default_Use_Optflow_Cdf",
+      "cxx_name": "kDefault_Use_Optflow_Cdf",
+      "file": "default_use_optflow_cdf.h",
+      "dims_raw": "[2][3]",
+      "shape": [
+        2,
+        3
+      ],
+      "leaves": 6,
+      "kind": "numeric",
+      "leaf_sha256": "97f078b481496bd48eb60d3b09404c25f23c09119f92b36db84d3b3d7685d1dd"
+    },
+    {
+      "name": "Default_Use_Pc_Wiener_Cdf",
+      "cxx_name": "kDefault_Use_Pc_Wiener_Cdf",
+      "file": "default_use_pc_wiener_cdf.h",
+      "dims_raw": "[ 2 + 1 ]",
+      "shape": [
+        3
+      ],
+      "leaves": 3,
+      "kind": "numeric",
+      "leaf_sha256": "f123fefe03b7dafaead9bafab60bcd887128442e3e6db5615a48d8d8995579bc"
+    },
+    {
+      "name": "Default_Use_Refinemv_Cdf",
+      "cxx_name": "kDefault_Use_Refinemv_Cdf",
+      "file": "default_use_refinemv_cdf.h",
+      "dims_raw": "[REFINEMV_CONTEXTS][2 + 1]",
+      "shape": [
+        24,
+        3
+      ],
+      "leaves": 72,
+      "kind": "numeric",
+      "leaf_sha256": "90ecdb52a3e02553dd8f7c40eada0aab3d95dfca8f89027803502a5e9bb2acf3"
+    },
+    {
+      "name": "Default_Use_Wiener_Ns_Cdf",
+      "cxx_name": "kDefault_Use_Wiener_Ns_Cdf",
+      "file": "default_use_wiener_ns_cdf.h",
+      "dims_raw": "[ 2 + 1 ]",
+      "shape": [
+        3
+      ],
+      "leaves": 3,
+      "kind": "numeric",
+      "leaf_sha256": "90bb5d0505a5ca6bf36ac335c064a7cd759783f1e3fba7af7dd0be24fd71cae0"
+    },
+    {
+      "name": "Default_Uv_Mode_Cfl_Not_Allowed_Cdf",
+      "cxx_name": "kDefault_Uv_Mode_Cfl_Not_Allowed_Cdf",
+      "file": "default_uv_mode_cfl_not_allowed_cdf.h",
+      "dims_raw": "[ UV_MODE_CONTEXTS ][ CHROMA_MODE_COUNT + 1 ]",
+      "shape": [
+        2,
+        9
+      ],
+      "leaves": 18,
+      "kind": "numeric",
+      "leaf_sha256": "ef6e0b63c46148c565c6f519a90960e3c4990c6505a64bcc37aa7e864e83a383"
+    },
+    {
+      "name": "Default_V_Txb_Skip_Cdf",
+      "cxx_name": "kDefault_V_Txb_Skip_Cdf",
+      "file": "default_v_txb_skip_cdf.h",
+      "dims_raw": "[COEFF_CDF_Q_CTXS][V_TXB_SKIP_CONTEXTS][3]",
+      "shape": [
+        4,
+        12,
+        3
+      ],
+      "leaves": 144,
+      "kind": "numeric",
+      "leaf_sha256": "5a732878cddd36588739c84a6f0a345f14d682151130671fe56fdf1a5743be18"
+    },
+    {
+      "name": "Default_Warp_Delta_Param_High_Cdf",
+      "cxx_name": "kDefault_Warp_Delta_Param_High_Cdf",
+      "file": "default_warp_delta_param_high_cdf.h",
+      "dims_raw": "[ 2 ][ WARP_DELTA_NUM_SYMBOLS_HIGH + 1 ]",
+      "shape": [
+        2,
+        9
+      ],
+      "leaves": 18,
+      "kind": "numeric",
+      "leaf_sha256": "9fc023239b48b2716ea185d663715a84372518bf2993375848e75a9bdc2bf4e9"
+    },
+    {
+      "name": "Default_Warp_Delta_Param_Low_Cdf",
+      "cxx_name": "kDefault_Warp_Delta_Param_Low_Cdf",
+      "file": "default_warp_delta_param_low_cdf.h",
+      "dims_raw": "[ 2 ][ WARP_DELTA_NUM_SYMBOLS_LOW + 1 ]",
+      "shape": [
+        2,
+        9
+      ],
+      "leaves": 18,
+      "kind": "numeric",
+      "leaf_sha256": "7856fa92917145857e06e2664dd104af306b5059ce0683b356ed9e6bbdd986de"
+    },
+    {
+      "name": "Default_Warp_Delta_Param_Sign_Cdf",
+      "cxx_name": "kDefault_Warp_Delta_Param_Sign_Cdf",
+      "file": "default_warp_delta_param_sign_cdf.h",
+      "dims_raw": "[ 2 + 1 ]",
+      "shape": [
+        3
+      ],
+      "leaves": 3,
+      "kind": "numeric",
+      "leaf_sha256": "381745685d31d1dc3d9535dca7b7c3f4f8d132bc22a5400eeacee01b8d945da6"
+    },
+    {
+      "name": "Default_Warp_Idx_Cdf",
+      "cxx_name": "kDefault_Warp_Idx_Cdf",
+      "file": "default_warp_idx_cdf.h",
+      "dims_raw": "[3][ 2 + 1 ]",
+      "shape": [
+        3,
+        3
+      ],
+      "leaves": 9,
+      "kind": "numeric",
+      "leaf_sha256": "cf03430437554c9ab7bfa00b29fbd7f395adba58eed48902c6cd2a726cbe3c48"
+    },
+    {
+      "name": "Default_Warp_Inter_Intra_Cdf",
+      "cxx_name": "kDefault_Warp_Inter_Intra_Cdf",
+      "file": "default_warp_inter_intra_cdf.h",
+      "dims_raw": "[ BLOCK_SIZE_GROUPS ][ 3 ]",
+      "shape": [
+        4,
+        3
+      ],
+      "leaves": 12,
+      "kind": "numeric",
+      "leaf_sha256": "3cd4ce32c59372f23cb0600b421cbb9a1052afb59f01d2d922ec1c0703999858"
+    },
+    {
+      "name": "Default_Warp_Mv_Cdf",
+      "cxx_name": "kDefault_Warp_Mv_Cdf",
+      "file": "default_warp_mv_cdf.h",
+      "dims_raw": "[ 2 + 1 ]",
+      "shape": [
+        3
+      ],
+      "leaves": 3,
+      "kind": "numeric",
+      "leaf_sha256": "8c85301546227666439681e33d68f40abeb28ff2e49212a1cc5bc1e3ac446280"
+    },
+    {
+      "name": "Default_Warp_Precision_Cdf",
+      "cxx_name": "kDefault_Warp_Precision_Cdf",
+      "file": "default_warp_precision_cdf.h",
+      "dims_raw": "[ BLOCK_SIZES ][ 2 + 1 ]",
+      "shape": [
+        29,
+        3
+      ],
+      "leaves": 87,
+      "kind": "numeric",
+      "leaf_sha256": "0792898c5a9554a57b131c089f9b3f497f8c8aa29cbdcaf0013c5f59bbf03766"
+    },
+    {
+      "name": "Default_Warp_With_Mvd_Cdf",
+      "cxx_name": "kDefault_Warp_With_Mvd_Cdf",
+      "file": "default_warp_with_mvd_cdf.h",
+      "dims_raw": "[ 2 + 1 ]",
+      "shape": [
+        3
+      ],
+      "leaves": 3,
+      "kind": "numeric",
+      "leaf_sha256": "aeb8d79d729ceea46e8d4397a40975efd59824c5135ec0422b985cd1bae3d3e8"
+    },
+    {
+      "name": "Default_Wedge_Angle_Cdf",
+      "cxx_name": "kDefault_Wedge_Angle_Cdf",
+      "file": "default_wedge_angle_cdf.h",
+      "dims_raw": "[ 4 ][ 5 + 1 ]",
+      "shape": [
+        4,
+        6
+      ],
+      "leaves": 24,
+      "kind": "numeric",
+      "leaf_sha256": "ad6118a307c9af8a39af476af164bfe492766cea597578b5371e5de6a4760ad2"
+    },
+    {
+      "name": "Default_Wedge_Dist1_Cdf",
+      "cxx_name": "kDefault_Wedge_Dist1_Cdf",
+      "file": "default_wedge_dist1_cdf.h",
+      "dims_raw": "[ NUM_WEDGE_DIST + 1 ]",
+      "shape": [
+        5
+      ],
+      "leaves": 5,
+      "kind": "numeric",
+      "leaf_sha256": "7c49a7ab9966e92b1e086ec4ffd08834553b9a6a659c9368fa166cfa87766ead"
+    },
+    {
+      "name": "Default_Wedge_Dist2_Cdf",
+      "cxx_name": "kDefault_Wedge_Dist2_Cdf",
+      "file": "default_wedge_dist2_cdf.h",
+      "dims_raw": "[ NUM_WEDGE_DIST ]",
+      "shape": [
+        4
+      ],
+      "leaves": 4,
+      "kind": "numeric",
+      "leaf_sha256": "bd1c32f385d5ed36abed54d77d90515f62120fbf9dd7085e4e176731b01a07da"
+    },
+    {
+      "name": "Default_Wedge_Inter_Intra_Cdf",
+      "cxx_name": "kDefault_Wedge_Inter_Intra_Cdf",
+      "file": "default_wedge_inter_intra_cdf.h",
+      "dims_raw": "[ 3 ]",
+      "shape": [
+        3
+      ],
+      "leaves": 3,
+      "kind": "numeric",
+      "leaf_sha256": "5e6aee2759bf69b0055ca2905448547521ed71e2551b06e07fe9d44ca04bc26f"
+    },
+    {
+      "name": "Default_Wedge_Quad_Cdf",
+      "cxx_name": "kDefault_Wedge_Quad_Cdf",
+      "file": "default_wedge_quad_cdf.h",
+      "dims_raw": "[ 4 + 1 ]",
+      "shape": [
+        5
+      ],
+      "leaves": 5,
+      "kind": "numeric",
+      "leaf_sha256": "bf7c1d350fa7afa0134c17015044c7612b96c61bfb1b1b57cb0a36a0b2411b66"
+    },
+    {
+      "name": "Default_Wiener_Ns_Base_Cdf",
+      "cxx_name": "kDefault_Wiener_Ns_Base_Cdf",
+      "file": "default_wiener_ns_base_cdf.h",
+      "dims_raw": "[ 4 + 1 ]",
+      "shape": [
+        5
+      ],
+      "leaves": 5,
+      "kind": "numeric",
+      "leaf_sha256": "8353f7befd87275f44f23e2128ee1ffb676986be800815916378d2d2be2cc2f0"
+    },
+    {
+      "name": "Default_Wiener_Ns_Length_Cdf",
+      "cxx_name": "kDefault_Wiener_Ns_Length_Cdf",
+      "file": "default_wiener_ns_length_cdf.h",
+      "dims_raw": "[2][3]",
+      "shape": [
+        2,
+        3
+      ],
+      "leaves": 6,
+      "kind": "numeric",
+      "leaf_sha256": "431457ea0c8c3947e2042c82f25c8169e40b0db4a630e15bc60fa4abac2defd7"
+    },
+    {
+      "name": "Default_Wiener_Ns_Uv_Sym_Cdf",
+      "cxx_name": "kDefault_Wiener_Ns_Uv_Sym_Cdf",
+      "file": "default_wiener_ns_uv_sym_cdf.h",
+      "dims_raw": "[3]",
+      "shape": [
+        3
+      ],
+      "leaves": 3,
+      "kind": "numeric",
+      "leaf_sha256": "160badb76d39d5abb91adb4f5334673837ade6fe0896dcfde4f3962926e7b4d4"
+    },
+    {
+      "name": "Default_Y_Mode_Index_Cdf",
+      "cxx_name": "kDefault_Y_Mode_Index_Cdf",
+      "file": "default_y_mode_index_cdf.h",
+      "dims_raw": "[Y_MODE_CONTEXTS][MODE_INDEX_COUNT + 1]",
+      "shape": [
+        3,
+        9
+      ],
+      "leaves": 27,
+      "kind": "numeric",
+      "leaf_sha256": "4e4edb99a35af4ad06c53ccfd77a313f147a04be98639de8d9c2fb1f004f64d6"
+    },
+    {
+      "name": "Default_Y_Mode_Offset_Cdf",
+      "cxx_name": "kDefault_Y_Mode_Offset_Cdf",
+      "file": "default_y_mode_offset_cdf.h",
+      "dims_raw": "[Y_MODE_CONTEXTS][MODE_OFFSET_COUNT + 1]",
+      "shape": [
+        3,
+        7
+      ],
+      "leaves": 21,
+      "kind": "numeric",
+      "leaf_sha256": "3d7546c653c9041c553d8c6f579d6045449c8d02316f41cdf98d88d87bf1ee7f"
+    },
+    {
+      "name": "Default_Y_Mode_Set_Cdf",
+      "cxx_name": "kDefault_Y_Mode_Set_Cdf",
+      "file": "default_y_mode_set_cdf.h",
+      "dims_raw": "[INTRA_MODE_SETS + 1]",
+      "shape": [
+        5
+      ],
+      "leaves": 5,
+      "kind": "numeric",
+      "leaf_sha256": "af82be7e5933fce38bdbf1c8a2b44f24ef2560414f15c63d7d618fbaf11c1e65"
+    },
+    {
+      "name": "Dip_Weights",
+      "cxx_name": "kDip_Weights",
+      "file": "dip_weights.h",
+      "dims_raw": "[ 6 ][ 64 ][ 11 ]",
+      "shape": [
+        6,
+        64,
+        11
+      ],
+      "leaves": 4224,
+      "kind": "numeric",
+      "leaf_sha256": "3cf607d7b9ef9190db8921ca365349d3d31cbd40b436eb219a5e84c1b3be6619"
+    },
+    {
+      "name": "Dr_Intra_Derivative",
+      "cxx_name": "kDr_Intra_Derivative",
+      "file": "dr_intra_derivative.h",
+      "dims_raw": "[ 90 ]",
+      "shape": [
+        90
+      ],
+      "leaves": 90,
+      "kind": "numeric",
+      "leaf_sha256": "90d46a48a85ef8afadacfbfd3a369d4fb01b903a202385894c29a799082cb37f"
+    },
+    {
+      "name": "Ext_Warped_Filters",
+      "cxx_name": "kExt_Warped_Filters",
+      "file": "ext_warped_filters.h",
+      "dims_raw": "[EXT_WARP_PHASES + 1][EXT_WARP_TAPS]",
+      "shape": [
+        65,
+        6
+      ],
+      "leaves": 390,
+      "kind": "numeric",
+      "leaf_sha256": "e4f6ce4eec765b07130557cd799229cd82763a36f6563c34f15cd55e287fdb4f"
+    },
+    {
+      "name": "Fdst_Kernel16",
+      "cxx_name": "kFdst_Kernel16",
+      "file": "fdst_kernel16.h",
+      "dims_raw": "[16][16]",
+      "shape": [
+        16,
+        16
+      ],
+      "leaves": 256,
+      "kind": "numeric",
+      "leaf_sha256": "1eb7dc9e57b048dfe9e9387b24041164c3d6f10e1f29d8b703a239c86b80eb94"
+    },
+    {
+      "name": "Fdst_Kernel4",
+      "cxx_name": "kFdst_Kernel4",
+      "file": "fdst_kernel4.h",
+      "dims_raw": "[4][4]",
+      "shape": [
+        4,
+        4
+      ],
+      "leaves": 16,
+      "kind": "numeric",
+      "leaf_sha256": "dc7bcdf40f79e72563dd2984f339073c7eb17232b821f5bbfaebfffa657bd40a"
+    },
+    {
+      "name": "Fdst_Kernel8",
+      "cxx_name": "kFdst_Kernel8",
+      "file": "fdst_kernel8.h",
+      "dims_raw": "[8][8]",
+      "shape": [
+        8,
+        8
+      ],
+      "leaves": 64,
+      "kind": "numeric",
+      "leaf_sha256": "fe4e7ab0dda40f5e292eed588e2e02d2b1db16c0236c1a2071fdda2c2ead185e"
+    },
+    {
+      "name": "Gaussian_Sequence",
+      "cxx_name": "kGaussian_Sequence",
+      "file": "gaussian_sequence.h",
+      "dims_raw": "[ 2048 ]",
+      "shape": [
+        2048
+      ],
+      "leaves": 2048,
+      "kind": "numeric",
+      "leaf_sha256": "3e741acbd388bf3343a86eebc5b8266906546f4b48eed142ca3b5a23731553bb"
+    },
+    {
+      "name": "Gdf_Alpha",
+      "cxx_name": "kGdf_Alpha",
+      "file": "gdf_alpha.h",
+      "dims_raw": "[ 6 ][ 6 ][ 22 ][ 4 ]",
+      "shape": [
+        6,
+        6,
+        22,
+        4
+      ],
+      "leaves": 3168,
+      "kind": "numeric",
+      "leaf_sha256": "a09602c98071439faa1d7d84d2f08657bf37398214d26748286412c434568582"
+    },
+    {
+      "name": "Gdf_Bias",
+      "cxx_name": "kGdf_Bias",
+      "file": "gdf_bias.h",
+      "dims_raw": "[6][6][3]",
+      "shape": [
+        6,
+        6,
+        3
+      ],
+      "leaves": 108,
+      "kind": "numeric",
+      "leaf_sha256": "db0a293421b2def929d23fef6adacde6b56a8724fa03ed8790c14aa1271856cc"
+    },
+    {
+      "name": "Gdf_Inter_Error",
+      "cxx_name": "kGdf_Inter_Error",
+      "file": "gdf_inter_error.h",
+      "dims_raw": "[ 5 ][ 6 ][ 1000 ]",
+      "shape": [
+        5,
+        6,
+        1000
+      ],
+      "leaves": 30000,
+      "kind": "numeric",
+      "leaf_sha256": "6720f13c596c4259f0fc216d488a2df3df7d9876c0e5a9bfdfa1edb7130408bd"
+    },
+    {
+      "name": "Gdf_Intra_Error",
+      "cxx_name": "kGdf_Intra_Error",
+      "file": "gdf_intra_error.h",
+      "dims_raw": "[ 6 ][ 4096 ]",
+      "shape": [
+        6,
+        4096
+      ],
+      "leaves": 24576,
+      "kind": "numeric",
+      "leaf_sha256": "c1eedd82954f523a067217aebdfe25fdf38348f3f48ab1dfbd2e1a440c71d794"
+    },
+    {
+      "name": "Gdf_Weight",
+      "cxx_name": "kGdf_Weight",
+      "file": "gdf_weight.h",
+      "dims_raw": "[ 6 ][ 6 ][ 3 ][ 22 ][ 4 ]",
+      "shape": [
+        6,
+        6,
+        3,
+        22,
+        4
+      ],
+      "leaves": 9504,
+      "kind": "numeric",
+      "leaf_sha256": "b099d88d1cbccec940a44ab414e9d724674326824e9d47d2ca9d6cfea142f6a6"
+    },
+    {
+      "name": "H_Partition_Midsize",
+      "cxx_name": "kH_Partition_Midsize",
+      "file": "h_partition_midsize.h",
+      "dims_raw": "[ BLOCK_SIZES ]",
+      "shape": [
+        29
+      ],
+      "leaves": 29,
+      "kind": "symbolic",
+      "leaf_sha256": "0bbd140b3a11181e530c2065e21b652f35dca59a2dd6473c73a9ea6770749552"
+    },
+    {
+      "name": "Ist_4x4_Kernel",
+      "cxx_name": "kIst_4x4_Kernel",
+      "file": "ist_4x4_kernel.h",
+      "dims_raw": "[IST_SET_SIZE_4X4][STX_TYPES - 1][IST_4X4_HEIGHT][IST_4X4_WIDTH]",
+      "shape": [
+        14,
+        3,
+        8,
+        16
+      ],
+      "leaves": 5376,
+      "kind": "numeric",
+      "leaf_sha256": "a33bfeedf9c0d1f25b07fabcbf85782e599db302333800b999c6f7959ca57b9a"
+    },
+    {
+      "name": "Ist_8x8_Kernel",
+      "cxx_name": "kIst_8x8_Kernel",
+      "file": "ist_8x8_kernel.h",
+      "dims_raw": "[IST_SET_SIZE_8X8][STX_TYPES - 1][IST_8X8_HEIGHT][IST_8X8_WIDTH]",
+      "shape": [
+        11,
+        3,
+        32,
+        48
+      ],
+      "leaves": 50688,
+      "kind": "numeric",
+      "leaf_sha256": "2d5ecafe4919e7c4ee6671b69344320c9346c6e5e4fb3dc4f482ec48b3f842f1"
+    },
+    {
+      "name": "Max_Tx_Size_Rect",
+      "cxx_name": "kMax_Tx_Size_Rect",
+      "file": "max_tx_size_rect.h",
+      "dims_raw": "[ BLOCK_SIZES ]",
+      "shape": [
+        29
+      ],
+      "leaves": 29,
+      "kind": "symbolic",
+      "leaf_sha256": "05d3ef842933d1c6d1e38a576921255a4529bdfdd55a653acb7d495e93365a4e"
+    },
+    {
+      "name": "Md_Idx_To_Type",
+      "cxx_name": "kMd_Idx_To_Type",
+      "file": "md_idx_to_type.h",
+      "dims_raw": "[EXT_TX_SIZES][INTRA_MODES][INTRA_TX_TYPES]",
+      "shape": [
+        4,
+        13,
+        7
+      ],
+      "leaves": 364,
+      "kind": "numeric",
+      "leaf_sha256": "948b652e649dc78f24f3e592ac05998689f5f27d92fb28bd8a5e57b0f6e9da70"
+    },
+    {
+      "name": "Mi_Height_Log2",
+      "cxx_name": "kMi_Height_Log2",
+      "file": "mi_height_log2.h",
+      "dims_raw": "[ BLOCK_SIZES ]",
+      "shape": [
+        29
+      ],
+      "leaves": 29,
+      "kind": "numeric",
+      "leaf_sha256": "aa06c0ecb1be3e60aa23b4a44aa10b789c0ae679e019c15858326460b5b8e801"
+    },
+    {
+      "name": "Mi_Width_Log2",
+      "cxx_name": "kMi_Width_Log2",
+      "file": "mi_width_log2.h",
+      "dims_raw": "[ BLOCK_SIZES ]",
+      "shape": [
+        29
+      ],
+      "leaves": 29,
+      "kind": "numeric",
+      "leaf_sha256": "bc3a8ef7219c3c62038757d0d11eea470c9125e09212ab8bb3cda9d175c733fd"
+    },
+    {
+      "name": "Mode_To_Angle",
+      "cxx_name": "kMode_To_Angle",
+      "file": "mode_to_angle.h",
+      "dims_raw": "[ INTRA_MODES ]",
+      "shape": [
+        13
+      ],
+      "leaves": 13,
+      "kind": "numeric",
+      "leaf_sha256": "63bf76290d7642257394bf981c683cc57a4f5044cf66d443051b656540090611"
+    },
+    {
+      "name": "Mode_To_Txfm",
+      "cxx_name": "kMode_To_Txfm",
+      "file": "mode_to_txfm.h",
+      "dims_raw": "[ UV_INTRA_MODES_CFL_ALLOWED ]",
+      "shape": [
+        14
+      ],
+      "leaves": 14,
+      "kind": "symbolic",
+      "leaf_sha256": "c9b850c068f8ab8c3200e0d5f40b56b3672f7448c3d7ce43bb935238ab007e30"
+    },
+    {
+      "name": "Num_4x4_Blocks_High",
+      "cxx_name": "kNum_4x4_Blocks_High",
+      "file": "num_4x4_blocks_high.h",
+      "dims_raw": "[ BLOCK_SIZES ]",
+      "shape": [
+        29
+      ],
+      "leaves": 29,
+      "kind": "numeric",
+      "leaf_sha256": "e16c80a37f665a36fc5bc2f4fc70fd02293c58d4c23f5a3b4f6dece2bf7082e6"
+    },
+    {
+      "name": "Num_4x4_Blocks_Wide",
+      "cxx_name": "kNum_4x4_Blocks_Wide",
+      "file": "num_4x4_blocks_wide.h",
+      "dims_raw": "[ BLOCK_SIZES ]",
+      "shape": [
+        29
+      ],
+      "leaves": 29,
+      "kind": "numeric",
+      "leaf_sha256": "4073281f583ddb4b6640d4fe9d912d4cf6d84eca7e9e9250c1e834abd18c19bd"
+    },
+    {
+      "name": "Palette_Color_Context",
+      "cxx_name": "kPalette_Color_Context",
+      "file": "palette_color_context.h",
+      "dims_raw": "[ PALETTE_MAX_COLOR_CONTEXT_HASH + 1 ]",
+      "shape": [
+        9
+      ],
+      "leaves": 9,
+      "kind": "numeric",
+      "leaf_sha256": "67174c9f4511967e0f3903c95ec499c42a02c46973d515bdc58ffde1636d2e8e"
+    },
+    {
+      "name": "Palette_Color_Hash_Multipliers",
+      "cxx_name": "kPalette_Color_Hash_Multipliers",
+      "file": "palette_color_hash_multipliers.h",
+      "dims_raw": "[ PALETTE_NUM_NEIGHBORS ]",
+      "shape": [
+        3
+      ],
+      "leaves": 3,
+      "kind": "numeric",
+      "leaf_sha256": "bbd2a111969a64a6fdebb35cd84bc16fe6021578b61b08ba248e8c2749ce8310"
+    },
+    {
+      "name": "Para_Adjustment_List",
+      "cxx_name": "kPara_Adjustment_List",
+      "file": "para_adjustment_list.h",
+      "dims_raw": "[NUM_PARA_COMBINATIONS][NUM_PARA_INTERVALS]",
+      "shape": [
+        125,
+        3
+      ],
+      "leaves": 375,
+      "kind": "numeric",
+      "leaf_sha256": "d545f784ec32762b8d0a5324f5c138dbc659281d7a3a7fb0a2f922aaa2ab9fa9"
+    },
+    {
+      "name": "Partition_Subsize",
+      "cxx_name": "kPartition_Subsize",
+      "file": "partition_subsize.h",
+      "dims_raw": "[EXT_PARTITION_TYPES][BLOCK_SIZES]",
+      "shape": [
+        10,
+        29
+      ],
+      "leaves": 290,
+      "kind": "symbolic",
+      "leaf_sha256": "ea5f53335600012bffa151ccd67c870e0c4e00c26ca848c9328e79bda7a38dd6"
+    },
+    {
+      "name": "Pc_Wiener_Filters",
+      "cxx_name": "kPc_Wiener_Filters",
+      "file": "pc_wiener_filters.h",
+      "dims_raw": "[ 4 ][ NUM_PC_WIENER_FILTERS ][ PC_WIENER_COEFFS ]",
+      "shape": [
+        4,
+        64,
+        13
+      ],
+      "leaves": 3328,
+      "kind": "numeric",
+      "leaf_sha256": "a40bde3389b6b5ed6d7a8306ecc2a2f84a1d527c03dabf57f97ebd8fa9b53833"
+    },
+    {
+      "name": "Pc_Wiener_Lut_To_Class",
+      "cxx_name": "kPc_Wiener_Lut_To_Class",
+      "file": "pc_wiener_lut_to_class.h",
+      "dims_raw": "[4096]",
+      "shape": [
+        4096
+      ],
+      "leaves": 4096,
+      "kind": "numeric",
+      "leaf_sha256": "bbd77e155b099ecc43c95c71dbb0dd1297aec3c7a81487cd9f3fd7181b78a184"
+    },
+    {
+      "name": "Pc_Wiener_Sub_Classify",
+      "cxx_name": "kPc_Wiener_Sub_Classify",
+      "file": "pc_wiener_sub_classify.h",
+      "dims_raw": "[ 4 ][ NUM_PC_WIENER_LUT_CLASSES ]",
+      "shape": [
+        4,
+        256
+      ],
+      "leaves": 1024,
+      "kind": "numeric",
+      "leaf_sha256": "75e9e6d6f1f08ebbd9138b12c76967542f403f8b40ab75293ff8b3530a33eea0"
+    },
+    {
+      "name": "Pc_Wiener_Sub_Classify2",
+      "cxx_name": "kPc_Wiener_Sub_Classify2",
+      "file": "pc_wiener_sub_classify2.h",
+      "dims_raw": "[ 4 ][ 8 ][ NUM_PC_WIENER_LUT_CLASSES ]",
+      "shape": [
+        4,
+        8,
+        256
+      ],
+      "leaves": 8192,
+      "kind": "numeric",
+      "leaf_sha256": "1680196368edf63e5c17c0376958b7e264a9560824aef1150ed4cfebd3a34f07"
+    },
+    {
+      "name": "Prob_Inc",
+      "cxx_name": "kProb_Inc",
+      "file": "prob_inc.h",
+      "dims_raw": "[7][8]",
+      "shape": [
+        7,
+        8
+      ],
+      "leaves": 56,
+      "kind": "numeric",
+      "leaf_sha256": "6a386f3b1cae874d6c7a805273bfc63e7bb4ac9744c4498f87642fa75eb392b2"
+    },
+    {
+      "name": "Q_First",
+      "cxx_name": "kQ_First",
+      "file": "q_first.h",
+      "dims_raw": "[DBL_REG_DECIS_LEN]",
+      "shape": [
+        9
+      ],
+      "leaves": 9,
+      "kind": "numeric",
+      "leaf_sha256": "c08b7268a5b39028b36308ebbc09029cae8cb20d66137541020ef51eda9ef0b8"
+    },
+    {
+      "name": "Q_Thresh_Mults",
+      "cxx_name": "kQ_Thresh_Mults",
+      "file": "q_thresh_mults.h",
+      "dims_raw": "[MAX_DBL_FLT_LEN]",
+      "shape": [
+        8
+      ],
+      "leaves": 8,
+      "kind": "numeric",
+      "leaf_sha256": "47897d9651578387a07f263b169d36e8e433e5b8f3965996043471e6a9e2a60f"
+    },
+    {
+      "name": "Qm_Offset",
+      "cxx_name": "kQm_Offset",
+      "file": "qm_offset.h",
+      "dims_raw": "[ TX_SIZES_ALL ]",
+      "shape": [
+        25
+      ],
+      "leaves": 25,
+      "kind": "numeric",
+      "leaf_sha256": "f43deaf6497862a9da2abeeff5f29f3e048a30bb8519b5270e1ae49092fa582b"
+    },
+    {
+      "name": "Quantizer_Matrix",
+      "cxx_name": "kQuantizer_Matrix",
+      "file": "quantizer_matrix.h",
+      "dims_raw": "[ 15 ][ 2 ][ 3600 ]",
+      "shape": [
+        15,
+        2,
+        3600
+      ],
+      "leaves": 108000,
+      "kind": "numeric",
+      "leaf_sha256": "c0addc8d1cbb7c30dcce388cb03656ceef044deb36fa01ec63ffdf9b03ba3cb6"
+    },
+    {
+      "name": "Side_Thresholds",
+      "cxx_name": "kSide_Thresholds",
+      "file": "side_thresholds.h",
+      "dims_raw": "[MAX_SIDE_TABLE]",
+      "shape": [
+        296
+      ],
+      "leaves": 296,
+      "kind": "numeric",
+      "leaf_sha256": "bd8447db01cb9eef9e6c99eb3738c1b8fdcdfe3728e0a83cd52da31c9605b258"
+    },
+    {
+      "name": "Sig_Ref_Diff_Offset",
+      "cxx_name": "kSig_Ref_Diff_Offset",
+      "file": "sig_ref_diff_offset.h",
+      "dims_raw": "[ 3 ][ SIG_REF_DIFF_OFFSET_NUM ][ 2 ]",
+      "shape": [
+        3,
+        5,
+        2
+      ],
+      "leaves": 30,
+      "kind": "numeric",
+      "leaf_sha256": "0dbb257760c4cf02605792e622f3eac05f22c959641e02b4139a8c207b853bbf"
+    },
+    {
+      "name": "Size_Class",
+      "cxx_name": "kSize_Class",
+      "file": "size_class.h",
+      "dims_raw": "[TX_SIZES_ALL]",
+      "shape": [
+        25
+      ],
+      "leaves": 25,
+      "kind": "numeric",
+      "leaf_sha256": "62c409823da371781a7a91c0a71003a1f24970fe1656a136612a7aa0b5941c0a"
+    },
+    {
+      "name": "Size_Group",
+      "cxx_name": "kSize_Group",
+      "file": "size_group.h",
+      "dims_raw": "[ BLOCK_SIZES ]",
+      "shape": [
+        29
+      ],
+      "leaves": 29,
+      "kind": "numeric",
+      "leaf_sha256": "838d250217490a9fb749a7ad85d22c40f748f08a4ee1c8a18567167cc99da6b5"
+    },
+    {
+      "name": "Size_To_Tx_Part_Group_Lookup",
+      "cxx_name": "kSize_To_Tx_Part_Group_Lookup",
+      "file": "size_to_tx_part_group_lookup.h",
+      "dims_raw": "[BLOCK_SIZES]",
+      "shape": [
+        29
+      ],
+      "leaves": 29,
+      "kind": "numeric",
+      "leaf_sha256": "69b320d57a43104064e1f61384e92db11595c45528fb1da0f0c89491cbe92f66"
+    },
+    {
+      "name": "Size_To_Tx_Type_Group_Vert_And_Horz",
+      "cxx_name": "kSize_To_Tx_Type_Group_Vert_And_Horz",
+      "file": "size_to_tx_type_group_vert_and_horz.h",
+      "dims_raw": "[BLOCK_SIZES]",
+      "shape": [
+        29
+      ],
+      "leaves": 29,
+      "kind": "symbolic",
+      "leaf_sha256": "05197c7a4204dd8ee9579abb02e3ea2115b611a85d1c34ff35a748a81833f725"
+    },
+    {
+      "name": "Size_To_Tx_Type_Group_Vert_Or_Horz",
+      "cxx_name": "kSize_To_Tx_Type_Group_Vert_Or_Horz",
+      "file": "size_to_tx_type_group_vert_or_horz.h",
+      "dims_raw": "[BLOCK_SIZES]",
+      "shape": [
+        29
+      ],
+      "leaves": 29,
+      "kind": "symbolic",
+      "leaf_sha256": "0e5177eb1a209067701a077abf9bb1362d77bcec3d9eecebf39abcd9777fa76d"
+    },
+    {
+      "name": "Stx_Scan_Map",
+      "cxx_name": "kStx_Scan_Map",
+      "file": "stx_scan_map.h",
+      "dims_raw": "[ IST_SET_SIZE_8X8 ][ STX_TYPES - 1 ][ IST_8X8_WIDTH ]",
+      "shape": [
+        11,
+        3,
+        48
+      ],
+      "leaves": 1584,
+      "kind": "numeric",
+      "leaf_sha256": "afe4834ea6d362cc534645423a3d110f8a3a66c2ee60a1218a9f9fea47de937e"
+    },
+    {
+      "name": "Tile_Area_Scaling_Factor",
+      "cxx_name": "kTile_Area_Scaling_Factor",
+      "file": "tile_area_scaling_factor.h",
+      "dims_raw": "[2][31]",
+      "shape": [
+        2,
+        31
+      ],
+      "leaves": 62,
+      "kind": "symbolic",
+      "leaf_sha256": "fbb149000e15a888b578bc0a429d558358ec2c3ba2e46fb6387dc958bdbb30a2"
+    },
+    {
+      "name": "Tile_Width_Scaling_Factor",
+      "cxx_name": "kTile_Width_Scaling_Factor",
+      "file": "tile_width_scaling_factor.h",
+      "dims_raw": "[2][31]",
+      "shape": [
+        2,
+        31
+      ],
+      "leaves": 62,
+      "kind": "symbolic",
+      "leaf_sha256": "689065a653356ed7c2fe798f86090b37ad6188069c181ebe66c2a78f595467d7"
+    },
+    {
+      "name": "Tx_Height",
+      "cxx_name": "kTx_Height",
+      "file": "tx_height.h",
+      "dims_raw": "[ TX_SIZES_ALL ]",
+      "shape": [
+        25
+      ],
+      "leaves": 25,
+      "kind": "numeric",
+      "leaf_sha256": "a732fc88081d7e515e94fded4924c48f00b89d5b9fb3ae8e3c131b3d9c30a3d7"
+    },
+    {
+      "name": "Tx_Height_Log2",
+      "cxx_name": "kTx_Height_Log2",
+      "file": "tx_height_log2.h",
+      "dims_raw": "[ TX_SIZES_ALL ]",
+      "shape": [
+        25
+      ],
+      "leaves": 25,
+      "kind": "numeric",
+      "leaf_sha256": "6381e0f31d8bc773f00f1217a181e567776334644aeca8c0affd32e9b2e0ddeb"
+    },
+    {
+      "name": "Tx_Size_Sqr",
+      "cxx_name": "kTx_Size_Sqr",
+      "file": "tx_size_sqr.h",
+      "dims_raw": "[ TX_SIZES_ALL ]",
+      "shape": [
+        25
+      ],
+      "leaves": 25,
+      "kind": "symbolic",
+      "leaf_sha256": "063ad2c0cf267c0de0d9e775cc4bbaad5fda4cb7da334b09e6c698e4e91de54a"
+    },
+    {
+      "name": "Tx_Size_Sqr_Up",
+      "cxx_name": "kTx_Size_Sqr_Up",
+      "file": "tx_size_sqr_up.h",
+      "dims_raw": "[ TX_SIZES_ALL ]",
+      "shape": [
+        25
+      ],
+      "leaves": 25,
+      "kind": "symbolic",
+      "leaf_sha256": "938481cd95a3b8f324a28479a0cbd5f9710beb27745af8e6b2d6d89386dba642"
+    },
+    {
+      "name": "Tx_Width",
+      "cxx_name": "kTx_Width",
+      "file": "tx_width.h",
+      "dims_raw": "[ TX_SIZES_ALL ]",
+      "shape": [
+        25
+      ],
+      "leaves": 25,
+      "kind": "numeric",
+      "leaf_sha256": "883aac3e72a0c3b5fec1962f6d4a4480212e5865c636f90a36502780f5a2fb3d"
+    },
+    {
+      "name": "Tx_Width_Log2",
+      "cxx_name": "kTx_Width_Log2",
+      "file": "tx_width_log2.h",
+      "dims_raw": "[ TX_SIZES_ALL ]",
+      "shape": [
+        25
+      ],
+      "leaves": 25,
+      "kind": "numeric",
+      "leaf_sha256": "a8a413dd0a24a85f2f7f0ff8e7382b12b8d1d1f2b37e314f0f79998af7d53fda"
+    },
+    {
+      "name": "W_Mult",
+      "cxx_name": "kW_Mult",
+      "file": "w_mult.h",
+      "dims_raw": "[MAX_DBL_FLT_LEN]",
+      "shape": [
+        8
+      ],
+      "leaves": 8,
+      "kind": "numeric",
+      "leaf_sha256": "f3b4fbfb17b079924f9e48ad1decd30f571024f9ccda52ed169c6512e208db32"
+    },
+    {
+      "name": "Warped_Filters",
+      "cxx_name": "kWarped_Filters",
+      "file": "warped_filters.h",
+      "dims_raw": "[WARPEDPIXEL_PREC_SHIFTS * 7 + 1][ 8 ]",
+      "shape": [
+        449,
+        8
+      ],
+      "leaves": 3592,
+      "kind": "numeric",
+      "leaf_sha256": "ac416ca762afd84054906f26dd4d4d5f0dac52bedd620e0eb6fc6d830ccdf83f"
+    },
+    {
+      "name": "Wedge_Bits",
+      "cxx_name": "kWedge_Bits",
+      "file": "wedge_bits.h",
+      "dims_raw": "[ BLOCK_SIZES ]",
+      "shape": [
+        29
+      ],
+      "leaves": 29,
+      "kind": "numeric",
+      "leaf_sha256": "87e844f95fbfca53ce910beb3dab891cb7afb4112c177225f2343f1b2fee3365"
+    }
+  ]
+}

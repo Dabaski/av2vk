@@ -13,12 +13,14 @@ On 2026-12-27 the owner set the GPU target to **Vulkan**, superseding the
 earlier CUDA 13+ target.
 
 **Bootstrap state.** The reference material is captured. The project has a
-root CMake/CTest harness and a first Vulkan compute slice in `src/l2_gpurt`
+root CMake/CTest harness, a first Vulkan compute slice in `src/l2_gpurt`
 (dynamic loader, device enumeration, build-time SPIR-V shader, synchronous
-compute dispatch). There is no AV2 encoder pipeline yet. `docs/` so far holds
-only `docs/index.md` and the historical CUDA toolchain compatibility report.
-Anything described below as "planned" is a rule or a target for future work,
-NOT a claim that the file or tool exists.
+compute dispatch), a spec-table code generator (`tools/codegen/`) with
+generated output in `generated/`, and a parity gap locator
+(`tools/parity_gap/`). There is no AV2 encoder pipeline yet. `docs/` holds
+`docs/index.md`, the historical CUDA toolchain compatibility report, and the
+reference-tooling record. Anything described below as "planned" is a rule or a
+target for future work, NOT a claim that the file or tool exists.
 
 ## 1. Project identity and strategy - READ THIS BEFORE ANY WORK
 
@@ -267,10 +269,9 @@ the current test.**
   file, pinned commit); the verifier must re-check the output against those
   inputs; the self-test must prove the verifier rejects a deliberately
   tampered input, not only that it accepts good input.
-- The working example is the reference-pin pair:
-  `tools/refpin/New-ReferenceLock.ps1` generates `reference.lock.json` and
-  `tools/refpin/Test-ReferenceLock.ps1` verifies it (`-SelfTest` proves
-  discrimination).
+- Working examples: the reference-pin pair (`tools/refpin/`, generator +
+  verifier with `-SelfTest`) and the reference tooling in section 14
+  (`tools/codegen/`, `tools/parity_gap/`), each with a verifier and self-test.
 - **Never hand-edit generated output.** Change the generator and regenerate.
 - **Generated code is not ported behavior.** Transcribing a data table does
   not move encoder behavior and never counts as conformance progress or as a
@@ -296,9 +297,10 @@ the current test.**
 Docs come in two classes, and the rule for each is different. Classifying the
 file is the FIRST step of every doc edit, before a single word is written.
 
-The project `docs/` tree is at bootstrap: it contains `docs/index.md` and the
+The project `docs/` tree is at bootstrap: it contains `docs/index.md`, the
 historical CUDA toolchain compatibility report
-(`docs/cuda_toolchain_compatibility_2026-12-27.md`). `README.md` and the other
+(`docs/cuda_toolchain_compatibility_2026-12-27.md`), and the reference-tooling
+record (`docs/reference_tooling_2026-12-27.md`). `README.md` and the other
 docs named below do not exist yet. When they are created, the tree follows the
 same scheme as the sister AV1 project:
 
@@ -396,56 +398,83 @@ Run the full suite before every commit. Run a single test by name only while
 iterating on one RED/GREEN step (`ctest --test-dir build -C Release -R
 vk_compute --output-on-failure`), then always re-run the full suite.
 
-### 6.2 The reference-software build (upstream AVM v1.0.0; NOT YET VERIFIED HERE)
+### 6.2 The reference-software build (upstream AVM v1.0.0; VERIFIED 2026-12-27)
 
 The CPU reference oracle comes from `third_party/avm/`. Upstream documents
 (README.md, CMakeLists.txt): CMake 3.16 or higher; Git; Perl; yasm (preferred)
 or nasm for x86; Python for unit tests; Visual Studio 2019 (16.7) or later on
-Windows. Upstream's basic Windows commands are:
+Windows. Upstream apps are `avmenc` (`apps/avmenc.c`) and `avmdec`
+(`apps/avmdec.c`). They are created only when `ENABLE_EXAMPLES=ON` (upstream
+`CMakeLists.txt:415-480`). Upstream unit tests are the gtest binary
+`test_libavm` (`test/test.cmake`, `test/test_libavm.cc`), with `runtests` and
+`testdata` targets; the README mentions `LIBAVM_TEST_DATA_PATH` for the
+downloaded test data. Upstream unit tests have not been run here yet.
+
+**Working build procedure (measured 2026-12-27).** Two environment workarounds
+are needed on this machine because upstream's CMake extraction script is not
+space-safe and relies on Unix shell tools:
+
+1. The repository path `...\Av2_cuda 13` contains a space. Upstream
+   `CMakeLists.txt:579-628` interpolates `${CMAKE_CURRENT_SOURCE_DIR}` and
+   `${CMAKE_BINARY_DIR}` into `bash -c "cd ...; tar ... -C ..."` without
+   quoting, which fails with `bash: line 1: cd: too many arguments` and
+   `patch: **** Can't open patch file 13/third_party/avm/third_party/...`.
+   Use no-space NTFS junctions to the same pinned tree and build directory.
+2. `bash`, `patch`, `perl` and `tar` are not on PATH. Git's copies under
+   `C:\Program Files\Git\usr\bin\` and `C:\Program Files\Git\bin\` work when
+   prepended for this command only.
 
 ```powershell
-cmake -S third_party/avm -B build/avm_ref -G "Visual Studio 17 2022" -A x64
-cmake --build build/avm_ref --config Release
+# One-time junctions (no files are copied; they point at this repo's pinned tree/build dir).
+cmd /c mklink /J C:\av2ref_src "C:\Users\Dabaski\Documents\Programming Projects\Av2_cuda 13\third_party\avm"
+cmd /c mklink /J C:\av2ref_build "C:\Users\Dabaski\Documents\Programming Projects\Av2_cuda 13\build\avm_ref"
+
+$env:PATH = "C:\Program Files\Git\usr\bin;C:\Program Files\Git\bin;" + $env:PATH
+cmake -S C:/av2ref_src -B C:/av2ref_build -G "Visual Studio 17 2022" -A x64 -DAVM_TARGET_CPU=generic -DENABLE_TESTS=OFF -DENABLE_EXAMPLES=ON -DENABLE_DOCS=OFF
+cmake --build C:/av2ref_build --config Release --target avmenc avmdec --parallel
 ```
 
-Upstream apps are `avmenc` (`apps/avmenc.c`) and `avmdec` (`apps/avmdec.c`).
-Upstream unit tests are the gtest binary `test_libavm` (see `test/test.cmake`,
-`test/test_libavm.cc`), with `runtests` and `testdata` targets; the README
-mentions `LIBAVM_TEST_DATA_PATH` for the downloaded test data. These upstream
-targets have not been run in this workspace yet.
+Measured results:
 
-**Measured first attempt, 2026-12-27: configure FAILED (exit 1).** Command:
+- Configure exit 0 (95.8 s, including extracting the stored TFLite and dependency
+  archives); build exit 0.
+- `build/avm_ref/Release/avmenc.exe` 32,480,768 bytes;
+  `build/avm_ref/Release/avmdec.exe` 32,408,576 bytes;
+  `build/avm_ref/Release/avm.lib` 37,915,768 bytes.
+- The upstream configure extracts archives into `third_party/avm/third_party/`
+  (untracked generated files). They are never committed. The reference pin
+  verifier ignores untracked files but fails on any tracked modification.
+- `-DAVM_TARGET_CPU=generic` selects AVM's portable C path (no yasm/nasm
+  needed). Any bit-exact oracle run must name this configuration.
+
+**Reference smoke run (measured 2026-12-27).** A deterministic 64x64 I420
+gradient input was written to `build/avm_ref_smoke/input_64x64.yuv` (6,144
+bytes, SHA-256 `0614a5bc6199e6dadbaf8d18eb73a93b7d6d32f653cbf99185a80762518c8d4f`).
+The same encode was run twice:
 
 ```powershell
-cmake -S third_party/avm -B build/avm_ref -G "Visual Studio 17 2022" -A x64 -DAVM_TARGET_CPU=generic
+build\avm_ref\Release\avmenc.exe --codec=av2 --limit=1 --width=64 --height=64 --fps=30/1 --cpu-used=9 --passes=1 --end-usage=q --qp=40 --lag-in-frames=0 --ivf --output=build\avm_ref_smoke\out_1.ivf build\avm_ref_smoke\input_64x64.yuv
+build\avm_ref\Release\avmenc.exe --codec=av2 --limit=1 --width=64 --height=64 --fps=30/1 --cpu-used=9 --passes=1 --end-usage=q --qp=40 --lag-in-frames=0 --ivf --output=build\avm_ref_smoke\out_2.ivf build\avm_ref_smoke\input_64x64.yuv
+build\avm_ref\Release\avmdec.exe --codec=av2 --i420 --output=build\avm_ref_smoke\decoded.yuv build\avm_ref_smoke\out_1.ivf
 ```
 
-Failure, quoted:
+Results:
 
-```
-CMake Error at CMakeLists.txt:673 (add_subdirectory):
-  add_subdirectory given source "third_party/tensorflow/tensorflow/lite/c"
-  which is not an existing directory.
-```
+- Encode run 1 exit 0, 728 ms: `POC:     0 [ KEY ][Level:1][Q: 40]:        138 Bytes,  668.6ms`, `Summary:     33.120000  |     0.7s (1.5 fps)`.
+- Encode run 2 exit 0, 721 ms: same 138 bytes reported.
+- `out_1.ivf` and `out_2.ivf`: 182 bytes each, both SHA-256
+  `ec3afe0f862af1f565752aeff0a70ea42d384c4c795b3d911c8934ef490da0cb` (byte-identical).
+- Decode exit 0; `decoded.yuv` is 6,144 bytes.
 
-Cause and environment facts, measured the same day:
+**Historical first attempts (2026-12-27, kept as a record).**
 
-- AVM's CMake enables `CONFIG_TENSORFLOW_LITE` through its default experiment
-  settings (`cmake/avm_experiment_deps.cmake:46,50` set it when
-  `CONFIG_ML_PART_SPLIT` / `CONFIG_DIP_EXT_PRUNING`, both default 1 in
-  `cmake/avm_config_defaults.cmake`).
-- `CMakeLists.txt:579-628` extracts the stored TFLite archives with
-  `execute_process(COMMAND bash -c ...)` and `patch`/`tar`. On this machine
-  `bash`, `patch` and `sh` are not on PATH (Git's copies exist under
-  `C:\Program Files\Git\usr\bin\`), and the `execute_process` result is not
-  checked upstream, so extraction silently did nothing.
-- Also missing from PATH on 2026-12-27: `perl`, `yasm`, `nasm`,
-  `clang-format`, and `nvcc`. `cmake` is 4.3.2, `git` 2.53.0, Python 3.12.10,
-  Ninja is present, and Visual Studio Community 2022 is 17.14.33.
-
-This is an environment gap, not a defect to patch inside `third_party/avm/`.
-Do not edit the vendored reference to make it build. The reference build is a
-future slice; record whatever command actually works here once it is verified.
+- Direct configure with `cmake -S third_party/avm -B build/avm_ref -G "Visual Studio 17 2022" -A x64 -DAVM_TARGET_CPU=generic` failed (exit 1) at
+  `CMake Error at CMakeLists.txt:673 (add_subdirectory): add_subdirectory given source "third_party/tensorflow/tensorflow/lite/c" which is not an existing directory.`
+  AVM's CMake forces `CONFIG_TENSORFLOW_LITE` on (`cmake/avm_experiment_deps.cmake:46,50` when `CONFIG_ML_PART_SPLIT` / `CONFIG_DIP_EXT_PRUNING`, both default 1). Because `bash`/`patch` were not on PATH, the unchecked `execute_process` extraction silently did nothing.
+- Adding Git's `usr\bin` to PATH on the space-containing path then produced
+  `bash: line 1: cd: too many arguments` and
+  `patch: **** Can't open patch file 13/third_party/avm/third_party/abseil-cpp-add-include.patch : No such file or directory`.
+  The no-space junction solved it without editing any file in `third_party/avm/`.
 
 ### 6.3 The golden gate (planned; does not exist yet)
 
@@ -468,7 +497,13 @@ gate a commit. Everything else is an instrument.
 | `tools/refpin/Test-ReferenceLock.ps1` | Do the working-directory spec files and AVM checkout match `reference.lock.json`? | EXISTS, PASS on 2026-12-27; reference audit, not a build input |
 | `tools/refpin/Test-ReferenceLock.ps1 -SelfTest` | Does the pin verifier reject a tampered lock? | EXISTS, PASS on 2026-12-27 |
 | `tools/refpin/New-ReferenceLock.ps1` | Regenerates the pin (generator). | EXISTS; run only on a legitimate pin change |
-| CTest suite | Does the project suite pass? | EXISTS; 3 tests on 2026-12-27, 3/3 passed (bootstrap, vk_device, vk_compute) |
+| `tools/codegen/av2_spec_tables.py verify` | Are all 245 spec Section 9 tables generated completely and exactly from the pinned files? | EXISTS; PASS on 2026-12-27 (245 tables, 234 numeric, 11 symbolic, 288,400 leaves) |
+| `tools/codegen/av2_spec_tables.py selftest` | Does the codegen verifier reject a tampered value and a missing table? | EXISTS; PASS on 2026-12-27 (both rejected) |
+| `tools/codegen/av2_spec_tables.py benchmark` | How fast is generation/verification? | EXISTS; 2026-12-27: generate median 664.86 ms, verify median 698.27 ms (5 iterations) |
+| `tools/parity_gap/parity_gap.py selftest` | Does the parity gap extractor/matcher work on synthetic fixtures? | EXISTS; PASS on 2026-12-27 |
+| `tools/parity_gap/parity_gap.py scan` | Which pinned AVM encoder/common functions have no name-matched counterpart in `src/`? | EXISTS; 2026-12-27 baseline: 3,377 definitions / 3,363 unique names, 0 matched, 3,363 unmatched unique names |
+| `tools/parity_gap/parity_gap.py benchmark` | How fast is a full reference scan? | EXISTS; 2026-12-27: median 5,935.73 ms (3 iterations) |
+| CTest suite | Does the project suite pass? | EXISTS; 8 tests on 2026-12-27, 8/8 passed (11.37 s) |
 | project golden generator + expected diff | Is primitive/bitstream output byte-identical to the reference? | Planned; no `tools/golden_gen` yet |
 | `tools/bench/` benchmark harness | Frame and per-kernel timings, before/after | Planned; does not exist |
 | `tools/cite_check.ps1` | Are `file:line` doc citations still true? | Planned; does not exist |
@@ -493,8 +528,10 @@ not a substitute for re-running the check. Counts are in the units named.
 - **GPU code**: Vulkan compute bootstrap in place (`av2vk_gpurt` static
   library and `shaders/fill.comp`). No CUDA code. The project target is
   Vulkan compute (see 7.4).
-- **Tests**: 3 CTest tests on 2026-12-27 - `bootstrap`, `vk_device`,
-  `vk_compute`; 3/3 passed (0.61 s total).
+- **Tests**: 8 CTest tests on 2026-12-27 - `bootstrap`, `vk_device`,
+  `vk_compute`, `spec_tables_compile`, `codegen_spec_tables_verify`,
+  `codegen_spec_tables_selftest`, `parity_gap_selftest`, `parity_gap_scan`;
+  8/8 passed (11.37 s total).
 
 ### 7.2 AV2 specification snapshot
 
@@ -572,14 +609,20 @@ Measured with git and directory scans on `third_party/avm/`:
   for the historical compatibility report only.
 - Not on PATH: `perl`, `yasm`, `nasm`, `clang-format`, `bash`, `patch`, `sh`.
   Git's `bash`, `tar`, `patch` exist under `C:\Program Files\Git\usr\bin\`.
-- Reference AVM build: NOT built (configure failed, see section 6.2).
+- Reference AVM build: BUILT on 2026-12-27 (configure and build exit 0).
+  `build/avm_ref/Release/avmenc.exe` and `avmdec.exe` run; a 64x64 one-frame
+  encode produced 182 bytes, identical across two runs
+  (SHA-256 `ec3afe0f862af1f565752aeff0a70ea42d384c4c795b3d911c8934ef490da0cb`),
+  and `avmdec` decoded it to 6,144 bytes (exit 0). See section 6.2.
 - Persistent memory store: `D:\qwen4\memory\memory.cmd` is present.
 
 ### 7.5 Gates
 
-- Test suite: EXISTS, CMake + CTest, 3/3 passed on 2026-12-27.
+- Test suite: EXISTS, CMake + CTest, 8/8 passed on 2026-12-27 (11.37 s).
 - Golden gate: does not exist yet.
-- Benchmark baseline: none recorded yet.
+- Benchmark baseline: encoder benchmark none recorded yet; code-generator and
+  parity-gap tool timings are recorded in
+  `docs/reference_tooling_2026-12-27.md`.
 
 ## 8. General dev environment guidance
 
@@ -729,6 +772,11 @@ are still the PROPOSED starting plan carried over from the AV1 project and
 mapped to AVM concepts, not a description of existing code. When `docs/layers.md`
 is created (planned) it becomes the authoritative layer reference.
 
+`generated/` holds generated AV2 Section 9 reference tables
+(`generated/av2_spec_tables.h`, `generated/av2_spec_tables_manifest.json`) from
+`tools/codegen/av2_spec_tables.py`. They are reference data only, not encoder
+source and not counted as ported behavior.
+
 | Layer (planned) | Responsibility | AVM reference area |
 |---|---|---|
 | `l0_core` | Minimal shared types matching AVM definitions (`av2/common/common.h`, `enums.h`, `blockd.h`). | `av2/common/` |
@@ -856,12 +904,29 @@ rules apply:
   not a PROGRESS bar. Progress is measured by the phase/slice gates plus the
   decoder-verified conformance matrix.
 
-## 14. Reference-derived code generation and parity tooling (planned)
+## 14. Reference-derived code generation and parity tooling
 
-The sister project has `tools/parity_gap.ps1` (function-level gap locator) and
-`tools/cuport/` (CuPort M1 inventory + classification). **Neither exists in
-this project yet.** Do not describe them as available here. When such tooling
-is built for AV2/AVM, these rules apply:
+Two project tools exist as of 2026-12-27; commands and full measured results
+are in `docs/reference_tooling_2026-12-27.md`:
+
+- `tools/codegen/av2_spec_tables.py` - spec-table code generator. Parses all
+  245 pinned Section 9 table headers, cross-checks `all_tables.h`, and emits
+  `generated/av2_spec_tables.h` (245 `constexpr` arrays: 234 numeric, 11
+  symbolic, 288,400 leaves) plus `generated/av2_spec_tables_manifest.json`.
+  `verify` re-parses sources and checks complete exact output; `selftest`
+  rejects a tampered value and a missing table; `benchmark` measures speed.
+  Never hand-edit its output.
+- `tools/parity_gap/parity_gap.py` - parity gap locator. Inventories function
+  definitions in AVM `av2/encoder` and `av2/common` (excluding `x86`, `arm`,
+  `mips`, `ppc`) and matches exact names against definitions in `src/`.
+  Baseline 2026-12-27: 268 reference files, 3,377 definitions / 3,363 unique
+  names; 0 matched; 3,363 unmatched unique names. `selftest` PASS; `benchmark`
+  median 5,935.73 ms. Unmatched is a lower bound: renamed, inlined or
+  rewritten equivalents are not detected.
+
+The sister project also has `tools/cuport/` (CuPort M1 inventory +
+classification). **No CuPort equivalent exists in this project yet.** When
+more such tooling is built for AV2/AVM, these rules apply:
 
 - **Extraction and classification are heuristics.** They can mis-extract or
   mis-classify. `unknown` is not "proven missing" and is never a license to
@@ -875,8 +940,10 @@ is built for AV2/AVM, these rules apply:
   prerequisite, not a verdict.
 - **Never promote on heuristic evidence alone.** A row is `verified` only with
   a recorded corpus, seed, pass/fail list, and source mapping.
-- **Stage generated code under `build/` (for example `build/generated/`),
-  never directly into `src/`.** Promotion into `src/` is a separate,
+- **Stage experimental generated port code under `build/` (for example
+  `build/generated/`), never directly into `src/`.** The committed
+  `generated/av2_spec_tables.h` is reference data only and is never compiled
+  into `src/` as encoder behavior. Promotion into `src/` is a separate,
   human-reviewed TDD slice, with RED evidence and the full suite.
 - **Preserve the reference license/provenance** (AVM is BSD 3-Clause Clear);
   generated code retains the notice and records the source mapping.
@@ -935,9 +1002,10 @@ tokenizer-calibrated estimate, not a measured request size.
 
 At bootstrap, the records are this file, `reference.lock.json`, the pinned
 specification under `spec/`, the pinned AVM checkout under
-`third_party/avm/`, and the first record document
-`docs/cuda_toolchain_compatibility_2026-12-27.md` (historical: it precedes the
-switch to Vulkan). `docs/index.md` is the authoritative map of the docs tree.
+`third_party/avm/`, the historical
+`docs/cuda_toolchain_compatibility_2026-12-27.md`, and
+`docs/reference_tooling_2026-12-27.md`. `docs/index.md` is the authoritative
+map of the docs tree.
 
 | Need | Read |
 |---|---|
@@ -947,6 +1015,8 @@ switch to Vulkan). `docs/index.md` is the authoritative map of the docs tree.
 | Reference tests | `third_party/avm/test/` |
 | What is pinned and whether it still matches | `reference.lock.json`, `tools/refpin/Test-ReferenceLock.ps1` |
 | Common Test Conditions | `spec/ctc/CWG-G082_AV2_CTC_v9.pdf` |
+| Generated AV2 Section 9 tables (reference data) | `generated/av2_spec_tables.h`, `generated/av2_spec_tables_manifest.json` |
+| Code generator / parity gap tool usage and measured results | `docs/reference_tooling_2026-12-27.md` |
 | Current GPU API target | `AGENTS.md` sections 1 and 9: Vulkan compute on RTX 30 series and newer |
 | CUDA 12.9 vs CUDA 13.x compatibility investigation (historical; preceded the 2026-12-27 switch to Vulkan) | `docs/cuda_toolchain_compatibility_2026-12-27.md` |
 | Project status, layers, provenance, todo (planned) | `README.md`, `docs/project_status.md`, `docs/layers.md`, `docs/provenance.md`, `docs/todo.md` - none created yet; `docs/index.md` is the map |

@@ -34,16 +34,32 @@ What exists as of 2026-12-27:
   SPIR-V at build time with `glslc`, creates a logical device, and dispatches
   `av2vk::VulkanCompute::FillInt32`, which writes `base + i` into an `int32`
   buffer and reads it back for verification.
+- `tools/codegen/av2_spec_tables.py` and `generated/`: a code generator that
+  turns all 245 pinned AV2 Section 9 table headers into C++ reference arrays,
+  with a completeness verifier (`verify`), tamper self-test (`selftest`) and
+  timing benchmark (`benchmark`).
+- `tools/parity_gap/parity_gap.py`: inventories function definitions in the
+  pinned AVM encoder/common source and reports which have no exact
+  name-matched counterpart in `src/`, with a `selftest` and `benchmark`.
 - Pinned reference inputs: the AV2 specification v1.0.0 and AVM v1.0.0.
 
 What does **not** exist yet (planned, described in [AGENTS.md](AGENTS.md)):
 the AV2 encoder layers (`l0_core`, `l1_pixels`, `l3_transforms` onward), the
-golden generator, the benchmark harness, the CLI, and the remaining docs.
+golden generator, the encoder benchmark harness, the CLI, and the remaining
+docs.
 
 Measured on 2026-12-27:
 
-- **Tests:** 3 CTest tests (`bootstrap`, `vk_device`, `vk_compute`), 3/3
-  passed in 0.71 s.
+- **Tests:** 8 CTest tests (`bootstrap`, `vk_device`, `vk_compute`,
+  `spec_tables_compile`, `codegen_spec_tables_verify`,
+  `codegen_spec_tables_selftest`, `parity_gap_selftest`, `parity_gap_scan`),
+  8/8 passed in 11.20 s.
+- **Code generator:** 245 tables (234 numeric, 11 symbolic, 288,400 leaves)
+  generated and verified; `selftest` PASS; generate median 664.86 ms and
+  verify median 698.27 ms over 5 iterations.
+- **Parity gap:** 268 AVM files, 3,377 function definitions / 3,363 unique
+  names; 0 matched; 3,363 unmatched unique names at baseline; `selftest` PASS;
+  median scan 5,935.73 ms over 3 iterations.
 - **Reference pin:** `tools/refpin/Test-ReferenceLock.ps1` reported
   `RESULT PASS` (AVM v1.0.0 commit `966a7d7cd6fcf60360caf5dc413b2aeeb65e144d`,
   250 spec files, 14,922,187 bytes). Its `-SelfTest` also passed.
@@ -79,17 +95,20 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\refpin\Test-ReferenceL
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\refpin\Test-ReferenceLock.ps1 -SelfTest
 ```
 
-The pin is authoritative: never edit files under `third_party/avm/` or `spec/`,
-and never build in-source into `third_party/avm/`.
+The pin is authoritative: never edit tracked files under `third_party/avm/` or
+`spec/`. Upstream AVM's configure extracts untracked third-party archives into
+`third_party/avm/third_party/`; build output belongs under `build/`.
 
 ## Building and testing
 
 What the build needs (measured on the development machine on 2026-12-27):
 
-- Windows with Visual Studio 2022 (measured 17.14.37314.3) and a C++17 compiler
+- Windows with Visual Studio 2022 (measured 17.14.33) and a C++17 compiler
 - CMake 4.3.2 (the build files require 3.21 or newer)
 - Vulkan SDK 1.4.370.0 for the Vulkan headers and the `glslc` shader compiler;
-  end users only need the Vulkan loader and a driver at run time
+  installed here at `C:\VulkanSDK\1.4.370.0`; end users only need the Vulkan
+  loader and a driver at run time
+- Python 3.12.10 for the code generator and parity gap tests
 - A Vulkan-capable GPU for the device tests; tests that need one print a line
   starting with `SKIP:` instead of failing when it is absent
 
@@ -101,8 +120,8 @@ cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
 ```
 
-The last command measured `100% tests passed, 0 tests failed out of 3`
-(0.71 s) on 2026-12-27.
+The last command measured `100% tests passed, 0 tests failed out of 8`
+(11.20 s) on 2026-12-27.
 
 ## Repository layout
 
@@ -113,7 +132,10 @@ The last command measured `100% tests passed, 0 tests failed out of 3`
 | `CMakeLists.txt` | Root build configuration |
 | `src/l2_gpurt/` | Vulkan compute runtime: loader, device enumeration, SPIR-V dispatch |
 | `shaders/fill.comp` | First compute shader (GLSL, compiled to SPIR-V at build time) |
-| `tests/` | CTest tests: `bootstrap`, `vk_device`, `vk_compute` |
+| `tests/` | CTest tests: `bootstrap`, `vk_device`, `vk_compute`, `spec_tables_compile`, `codegen_spec_tables_verify`, `codegen_spec_tables_selftest`, `parity_gap_selftest`, `parity_gap_scan` |
+| `generated/` | Generated AV2 Section 9 reference tables (`av2_spec_tables.h`, `av2_spec_tables_manifest.json`); reference data only |
+| `tools/codegen/` | Spec-table code generator |
+| `tools/parity_gap/` | AVM-to-project parity gap locator |
 | `tools/refpin/` | Reference pin generator and verifier |
 | `spec/` | Pinned AV2 specification v1.0.0 and CTC v9 documents |
 | `third_party/avm/` | Pinned AVM v1.0.0 checkout (not tracked, gitignored) |
@@ -128,6 +150,9 @@ The last command measured `100% tests passed, 0 tests failed out of 3`
 - [docs/cuda_toolchain_compatibility_2026-12-27.md](docs/cuda_toolchain_compatibility_2026-12-27.md)
   - historical CUDA 12.9 vs 13.x investigation; it predates the 2026-12-27
   decision to target Vulkan compute and no longer defines the GPU API target.
+- [docs/reference_tooling_2026-12-27.md](docs/reference_tooling_2026-12-27.md)
+  - code generator and parity gap tool: commands, completeness/tamper checks
+  and measured speeds.
 
 ## License
 
