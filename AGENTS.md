@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Working agreement for the AV2 CUDA encoder project. Read this before any work.
+Working agreement for the AV2 Vulkan encoder project. Read this before any work.
 
 **Rules vs records.** The rules below are binding. The measured numbers below
 them are point-in-time observations, not permanent facts: re-measure before
@@ -8,28 +8,37 @@ quoting, and treat `reference.lock.json` plus the pinned artifacts as
 authoritative for what was captured. This file was created on 2026-12-27,
 adapted from the AV1 project's `AGENTS.md` (CuSV1, at
 `C:\Users\Dabaski\Documents\Programming Projects\Av1_cuda 12.2\AGENTS.md`),
-and rewritten for AV2 / AVM v1.0.0 / CUDA 13 / RTX 30 series and newer.
+and rewritten for AV2 / AVM v1.0.0 / Vulkan compute / RTX 30 series and newer.
+On 2026-12-27 the owner set the GPU target to **Vulkan**, superseding the
+earlier CUDA 13+ target.
 
 **Bootstrap state.** The reference material is captured. The project itself
-has no encoder source, no tests, no root build files and no CUDA code yet.
-`docs/` so far holds only `docs/index.md` and the CUDA toolchain compatibility
-report. Anything described below as "planned" is a rule or a target for future
-work, NOT a claim that the file or tool exists.
+has no encoder source, no tests, no root build files and no GPU code yet.
+`docs/` so far holds only `docs/index.md` and the historical CUDA toolchain
+compatibility report. Anything described below as "planned" is a rule or a
+target for future work, NOT a claim that the file or tool exists.
 
 ## 1. Project identity and strategy - READ THIS BEFORE ANY WORK
 
-This project is an AV2 encoder, written as software and accelerated on NVIDIA
-CUDA. It targets **CUDA 13 and higher** and **GeForce RTX 30 series and newer**
-GPUs (RTX 30 = Ampere, compute capability 8.6; later families are higher).
-The development machine's GPU is an RTX 3090 with 24,576 MiB, driver 591.86
-(measured 2026-12-27 with `nvidia-smi`).
+This project is an AV2 encoder, written as software and accelerated with
+**Vulkan compute** (SPIR-V shaders). It targets **Vulkan** on **GeForce RTX 30
+series and newer** GPUs (RTX 30 = Ampere, compute capability 8.6; later
+families are higher). The development machine's GPU is an RTX 3090 with
+24,576 MiB, driver 591.86 (measured 2026-12-27 with `nvidia-smi`); its Vulkan
+loader is 1.4.321.0 and the device reports Vulkan API version 1.4.325
+(measured 2026-12-27 with `vulkaninfo --summary`).
 
 AV2 is the next-generation video codec of the Alliance for Open Media
 (AOMedia), building on AV1. The official reference software is the **AOMedia
 Video Model (AVM)**. The official specification is the **AV2 Bitstream &
 Decoding Process Specification**. The point of this project is to produce a
-real SOFTWARE AV2 encoder that uses CUDA, including on consumer RTX 30-series
+real SOFTWARE AV2 encoder that uses Vulkan, including on consumer RTX 30-series
 and newer hardware, and to optimize it for those GPUs.
+
+The GPU API target was changed by the owner from CUDA to Vulkan on 2026-12-27.
+The earlier CUDA 12.9 vs CUDA 13.x investigation at
+`docs/cuda_toolchain_compatibility_2026-12-27.md` is kept as historical
+evidence; it no longer defines the project's GPU API target.
 
 ### 1.1 Pinned inputs (the only sources of truth)
 
@@ -78,10 +87,10 @@ touching this code:
    phase. Correctness-first execution is SLOW - and that slowness is EXPECTED,
    not a defect.
 2. **Phase 2 (LATER): optimization for RTX 30 series and newer.** Pipelining,
-   batching, removing per-launch synchronization, faster kernels, memory
-   layout for Ampere and later. Real-time/throughput is the goal of this
-   phase. It is gated behind correctness, because you cannot optimize something
-   that is not yet correct.
+   batching, command-buffer reuse, descriptor and pipeline-cache management,
+   removing per-dispatch waits, faster shaders, memory layout for Ampere and
+   later. Real-time/throughput is the goal of this phase. It is gated behind
+   correctness, because you cannot optimize something that is not yet correct.
 
 DO NOT MISREAD THE CURRENT SLOWNESS AS A DEAD END. If you catch yourself
 thinking "this encoder cannot run in real time yet, so what is the point," that
@@ -286,7 +295,7 @@ Docs come in two classes, and the rule for each is different. Classifying the
 file is the FIRST step of every doc edit, before a single word is written.
 
 The project `docs/` tree is at bootstrap: it contains `docs/index.md` and the
-CUDA toolchain compatibility report
+historical CUDA toolchain compatibility report
 (`docs/cuda_toolchain_compatibility_2026-12-27.md`). `README.md` and the other
 docs named below do not exist yet. When they are created, the tree follows the
 same scheme as the sister AV1 project:
@@ -295,7 +304,7 @@ same scheme as the sister AV1 project:
   `README.md` (the front door), `docs/index.md` (the map), the "At a glance"
   intro of `docs/project_status.md`, and `docs/development.md` (the how-to).
   Plain language, short sentences, every term of art explained the first
-  time it appears. A reader who has never heard of AV2, AVM or CUDA must be
+  time it appears. A reader who has never heard of AV2, AVM, Vulkan or CUDA must be
   able to finish the README and know what this project is, why it exists,
   where it stands, and how to build it.
 - **Record docs** are evidence: `docs/provenance.md`, `docs/todo.md`, the
@@ -478,7 +487,8 @@ not a substitute for re-running the check. Counts are in the units named.
 ### 7.1 Project
 
 - **Project encoder source**: none. 0 slices, 0 tests, 0 build targets.
-- **CUDA code**: none. No CUDA 13 toolkit is installed here yet (see 7.4).
+- **GPU code**: none. The project target is Vulkan compute; no Vulkan (or CUDA)
+  code exists yet (see 7.4).
 
 ### 7.2 AV2 specification snapshot
 
@@ -535,13 +545,23 @@ Measured with git and directory scans on `third_party/avm/`:
 
 - OS: Windows. GPU: NVIDIA GeForce RTX 3090, 24,576 MiB, driver 591.86
   (`nvidia-smi`).
+- Vulkan runtime: `vulkan-1.dll` version 1.4.321.0 and `vulkaninfo.exe`
+  version 1.4.321.0 are present. `vulkaninfo --summary` reports `Vulkan
+  Instance Version: 1.4.321`, `GPU0: apiVersion = 1.4.325`,
+  `driverVersion = 591.86.0.0`, `driverInfo = 591.86`, `deviceType =
+  PHYSICAL_DEVICE_TYPE_DISCRETE_GPU`, `deviceName = NVIDIA GeForce RTX 3090`.
+- Vulkan build tools: NOT installed. `VULKAN_SDK` is unset, no Vulkan SDK
+  directory exists under `C:\VulkanSDK` or `C:\Program Files\VulkanSDK`, and
+  `glslc`, `glslangValidator` and `dxc` are not on PATH. The first Vulkan
+  slice needs Vulkan headers and a SPIR-V shader compiler (Vulkan SDK or
+  equivalent).
 - CMake 4.3.2, Git 2.53.0, Python 3.12.10, Node.js present, Ninja present.
 - Visual Studio Community 2022, version 17.14.33.
-- CUDA toolkits present under
+- CUDA toolkits remain installed under
   `C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\`: `v12.2` and `v12.9`.
   `v12.9\bin\nvcc.exe` exists. **CUDA 13.x is NOT installed**, and `nvcc` is
-  not on PATH. The project target is CUDA 13+, so no CUDA slice can be built or
-  measured here until CUDA 13 is installed and selected.
+  not on PATH. CUDA is no longer the project target; these facts are retained
+  for the historical compatibility report only.
 - Not on PATH: `perl`, `yasm`, `nasm`, `clang-format`, `bash`, `patch`, `sh`.
   Git's `bash`, `tar`, `patch` exist under `C:\Program Files\Git\usr\bin\`.
 - Reference AVM build: NOT built (configure failed, see section 6.2).
@@ -582,29 +602,45 @@ Measured with git and directory scans on `third_party/avm/`:
   `--config Release`; output belongs under `build/`.
 - Do not modify global system state or delete files outside the task's
   partition. Local build output belongs under `build/`. Do not install or
-  change global toolchains (including CUDA) as a side effect of a slice.
+  change global toolchains (including CUDA or the Vulkan SDK) as a side effect
+  of a slice.
 - The Python available here is 3.12.10 and is suitable for code generators and
   tooling under `tools/`.
 
-## 9. CUDA/GPU-specific addendum (AV2, CUDA 13+, RTX 30 series and newer)
+## 9. Vulkan/GPU-specific addendum (AV2, Vulkan compute, RTX 30 series and newer)
 
 The Three Laws still apply, but "GREEN" needs sharper definitions for GPU code
 than for ordinary application code. Correctness and performance are separate
-axes here, and a naive kernel can be functionally correct while being close to
+axes here, and a naive shader can be functionally correct while being close to
 useless. Do not conflate them.
 
+- **API target: Vulkan compute with SPIR-V shaders, per the owner's decision
+  on 2026-12-27.** CUDA is NOT the project target. Do not silently build a
+  CUDA backend and call it compliant, and do not depend on a CUDA toolkit or
+  CUDA runtime. Host code may use C++ and the Vulkan C API; device code is
+  SPIR-V compute shaders compiled at build time (GLSL or HLSL to SPIR-V with
+  `glslc`, `glslangValidator` or `dxc`, or committed SPIR-V generated by a
+  committed generator). No shader source may be compiled at runtime unless a
+  later slice explicitly designs and tests that.
 - **Hardware floor: GeForce RTX 30 series (Ampere, compute capability 8.6)
   and newer.** Later families are supported targets too (RTX 40 = Ada, RTX 50
-  = Blackwell). Do not target compute capabilities below 8.6 for project code.
-  The exact `CMAKE_CUDA_ARCHITECTURES` list is pinned in the project's CMake
-  when CUDA is added and must be checked against the installed toolkit; do not
-  guess it.
-- **Software floor: CUDA 13.0 or higher, per the owner.** CUDA 12.2/12.9
-  present on this machine are NOT the project target. Do not silently build
-  with CUDA 12.9 and call it compliant. When no CUDA >= 13 toolkit is found,
-  CUDA tests must emit a `SKIP:` line naming the detected toolkit, not fall
-  back silently.
-- **Correctness-green is not performance-acceptable.** A passing kernel test
+  = Blackwell). The RTX 3090 in this machine is the baseline development
+  device. The exact Vulkan API version floor, enabled device extensions and
+  feature bits are pinned in the project's build/runtime when the first Vulkan
+  slice lands; do not guess them. Measured 2026-12-27 with `vulkaninfo
+  --summary`: Vulkan Instance Version 1.4.321, GPU0 `apiVersion = 1.4.325`,
+  `driverVersion = 591.86.0.0`, `driverInfo = 591.86`, `deviceType =
+  PHYSICAL_DEVICE_TYPE_DISCRETE_GPU`, `deviceName = NVIDIA GeForce RTX 3090`.
+- **Build-time Vulkan tooling is required; the runtime is driver-only.** The
+  Vulkan loader (`vulkan-1.dll` 1.4.321.0 measured) and the NVIDIA driver's
+  Vulkan implementation are already present, so end users do not need the
+  Vulkan SDK. Developers need Vulkan headers and a SPIR-V shader compiler
+  (Vulkan SDK or equivalent). As of 2026-12-27 `VULKAN_SDK` is unset, no
+  Vulkan SDK directory exists under `C:\VulkanSDK` or
+  `C:\Program Files\VulkanSDK`, and `glslc`, `glslangValidator` and `dxc` are
+  not on PATH. This is an environment gap to resolve before the first Vulkan
+  slice; do not silently substitute CUDA.
+- **Correctness-green is not performance-acceptable.** A passing shader test
   only claims "produces correct output," never "is fast enough to ship." Do not
   mark a slice done on the strength of a passing correctness test if the task
   was a performance-motivated port. Track perf status separately.
@@ -619,32 +655,39 @@ useless. Do not conflate them.
   is a bug or expected rounding divergence, stop and explain; do not guess and
   loosen the tolerance.
 - **GPU availability is an environment skip, not a failure.** Tests requiring
-  an actual CUDA device, compute capability >= 8.6, CUDA runtime >= 13.0, or
-  more VRAM than available must use the `SKIP:`-prefixed early-return pattern.
-  Do not "fix" a missing-GPU skip by weakening or removing the assertion - the
-  skip exists so the suite stays honest on machines without the hardware, not
-  so the test becomes meaningless everywhere. RTX 30-series VRAM varies by
-  SKU (8 GB class up to 24 GB on the RTX 3090); tests must state and check
-  their requirement.
-- **A kernel can pass and still be badly formed.** Occupancy problems,
-  register spills to local memory, uncoalesced memory access, and warp
-  divergence are invisible to a functional correctness test. When a kernel
-  reaches GREEN, note in the step report whether a compile/PTX-level sanity
-  check (for example `nvcc --ptxas-options=-v` register/spill output) was
-  reviewed. This is a checklist item during REFACTOR, not a reason to add
-  unrequested generalization.
-- **Synchronization is a performance bug to remove in Phase 2, never a
-  correctness shortcut to add in Phase 1.** Correctness-first code may launch
-  synchronously; records must say so when timings include sync overhead.
+  a Vulkan loader, a Vulkan-capable physical device, RTX 30-series-or-newer
+  hardware, or more VRAM than available must use the `SKIP:`-prefixed
+  early-return pattern. Do not "fix" a missing-GPU skip by weakening or
+  removing the assertion - the skip exists so the suite stays honest on
+  machines without the hardware, not so the test becomes meaningless
+  everywhere. RTX 30-series VRAM varies by SKU (8 GB class up to 24 GB on the
+  RTX 3090); tests must state and check their requirement.
+- **A shader can pass and still be badly formed.** Occupancy problems,
+  register pressure, uncoalesced memory access, and workgroup divergence are
+  invisible to a functional correctness test. When a shader reaches GREEN,
+  note in the step report whether the Vulkan validation layers
+  (`VK_LAYER_KHRONOS_validation` with `VK_EXT_debug_utils`) were run and
+  whether any shader compiler diagnostics or profiling check (for example
+  NVIDIA Nsight Graphics/Systems when installed) were reviewed. Vulkan does
+  not expose CUDA-style `ptxas -v` register/spill counts; record only what was
+  actually measured and never invent register numbers. This is a checklist item
+  during REFACTOR, not a reason to add unrequested generalization.
+- **Synchronization must be correct in Phase 1 and fast in Phase 2.**
+  Correctness-first code may submit and wait synchronously for each dispatch,
+  but buffer memory barriers, execution dependencies, pipeline barriers and
+  queue submission must still be correct. Batching dispatches into reusable
+  command buffers, removing per-dispatch waits, and reducing descriptor and
+  barrier overhead are Phase 2 optimizations. Records must say when timings
+  include wait overhead.
 - **Perf regressions get their own check, run less often than the unit suite.**
   Do not fold throughput assertions into the nano-cycle's RED/GREEN loop - they
   are too slow and too noisy to gate every tiny slice. Maintain a separate
   benchmark pass run at slice-group boundaries, not per assertion. If no
-  harness exists when the first performance-sensitive kernel lands, say so
+  harness exists when the first performance-sensitive shader lands, say so
   explicitly rather than silently skipping perf verification.
-- Hardware measurements include GPU name, driver version, and clocks at run
-  time. SM clocks on this RTX 3090 are not locked by default; record what
-  `nvidia-smi` prints with every benchmark number.
+- Hardware measurements include GPU name, Vulkan loader/API version, driver
+  version, and clocks at run time. SM clocks on this RTX 3090 are not locked by
+  default; record what `nvidia-smi` prints with every benchmark number.
 
 ## 10. Benchmarks
 
@@ -664,10 +707,11 @@ useless. Do not conflate them.
 - No baseline numbers are recorded yet. Every future number must come from an
   actual run on the machine named, and must not be copied from the sister AV1
   project (different codec, different reference, different GPU code).
-- Parked perf ideas for RTX 30+ (do not build unprompted): eliminating
-  per-launch sync, streams/graphs, memory pooling, occupancy tuning for
-  sm_86, later Ada/Blackwell tuning, clock locking via NVML. None is
-  implemented.
+- Parked perf ideas for RTX 30+ on Vulkan (do not build unprompted):
+  eliminating per-dispatch waits, command-buffer reuse and batching,
+  descriptor caching, specialization constants, pipeline caches, memory
+  pooling, occupancy/workgroup tuning for Ampere, later Ada/Blackwell tuning,
+  clock locking via NVML. None is implemented.
 
 ## 11. Reference map and where the code lives
 
@@ -683,7 +727,7 @@ becomes the authoritative layer reference.
 |---|---|---|
 | `l0_core` | Minimal shared types matching AVM definitions (`av2/common/common.h`, `enums.h`, `blockd.h`). | `av2/common/` |
 | `l1_pixels` | Strided pixel plane with padding. | `av2/common/`, `avm_mem/` |
-| `l2_gpurt` | CUDA 13+ runtime: NVRTC JIT and driver API (context, buffers, kernels); synchronous launches, no batching yet. | new (no AVM counterpart) |
+| `l2_gpurt` | Vulkan compute runtime: instance/physical device/device, queues, buffers, command buffers, descriptor sets, SPIR-V compute pipelines; synchronous submits, no batching yet. | new (no AVM counterpart) |
 | `l3_transforms` | AVM transforms, inverse transforms, hybrid transforms, quantization. | `av2/encoder/av2_fwd_txfm2d.c`, `hybrid_fwd_txfm.c`, `av2_quantize.c`; `av2/common/av2_txfm.c`, `av2_inv_txfm2d.c`, `quant_common.c` |
 | `l4_intra` | Intra prediction: DIP, CFL, smooth/filter modes, edge handling, intra mode search helpers. | `av2/common/intra_dip.cc`, `intra_matrix.c`, `cfl.c`, `reconintra.c`; `av2/encoder/intra_mode_search.c` |
 | `l5_motion` | Motion estimation primitives, MV precision, hash motion, global motion, interpolation search. | `hash_motion.c`, `mv_prec.c`, `global_motion*.c`, `interp_search.c`, `motion_search_facade.c`, `av2/common/mvref_common.c` |
@@ -886,8 +930,8 @@ tokenizer-calibrated estimate, not a measured request size.
 At bootstrap, the records are this file, `reference.lock.json`, the pinned
 specification under `spec/`, the pinned AVM checkout under
 `third_party/avm/`, and the first record document
-`docs/cuda_toolchain_compatibility_2026-12-27.md`. `docs/index.md` is the
-authoritative map of the docs tree.
+`docs/cuda_toolchain_compatibility_2026-12-27.md` (historical: it precedes the
+switch to Vulkan). `docs/index.md` is the authoritative map of the docs tree.
 
 | Need | Read |
 |---|---|
@@ -897,7 +941,8 @@ authoritative map of the docs tree.
 | Reference tests | `third_party/avm/test/` |
 | What is pinned and whether it still matches | `reference.lock.json`, `tools/refpin/Test-ReferenceLock.ps1` |
 | Common Test Conditions | `spec/ctc/CWG-G082_AV2_CTC_v9.pdf` |
-| CUDA 12.9 vs CUDA 13.x compatibility investigation | `docs/cuda_toolchain_compatibility_2026-12-27.md` |
+| Current GPU API target | `AGENTS.md` sections 1 and 9: Vulkan compute on RTX 30 series and newer |
+| CUDA 12.9 vs CUDA 13.x compatibility investigation (historical; preceded the 2026-12-27 switch to Vulkan) | `docs/cuda_toolchain_compatibility_2026-12-27.md` |
 | Project status, layers, provenance, todo (planned) | `README.md`, `docs/project_status.md`, `docs/layers.md`, `docs/provenance.md`, `docs/todo.md` - none created yet; `docs/index.md` is the map |
 
 When a doc is added or removed, update `docs/index.md` in the same edit. When a

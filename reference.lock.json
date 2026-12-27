@@ -1,8 +1,8 @@
 {
     "schema":  "av2-cuda-refpin/1",
-    "project":  "Av2_cuda 13 (AV2 encoder on CUDA 13+, RTX 30 series and newer)",
+    "project":  "Av2_cuda 13 (AV2 encoder on Vulkan compute, RTX 30 series and newer)",
     "generated_by":  "tools/refpin/New-ReferenceLock.ps1",
-    "generated_utc":  "2026-12-27T15:10:53Z",
+    "generated_utc":  "2026-12-27T16:34:57Z",
     "verified_by":  "tools/refpin/Test-ReferenceLock.ps1",
     "specification":  {
                           "name":  "AV2 Bitstream \u0026 Decoding Process Specification",

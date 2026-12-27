@@ -90,7 +90,7 @@ Get-ChildItem -LiteralPath $specFull -Recurse -File | Sort-Object FullName | For
 
 $lock = [ordered]@{
   schema         = 'av2-cuda-refpin/1'
-  project        = 'Av2_cuda 13 (AV2 encoder on CUDA 13+, RTX 30 series and newer)'
+  project        = 'Av2_cuda 13 (AV2 encoder on Vulkan compute, RTX 30 series and newer)'
   generated_by   = 'tools/refpin/New-ReferenceLock.ps1'
   generated_utc  = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
   verified_by    = 'tools/refpin/Test-ReferenceLock.ps1'
