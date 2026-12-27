@@ -7,3 +7,7 @@
 
 # Local scratch
 /_probe/
+
+# Python bytecode caches (tools are run by CTest)
+__pycache__/
+*.pyc
