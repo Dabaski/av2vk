@@ -160,6 +160,7 @@ The last command measured `100% tests passed, 0 tests failed out of 20`
 |---|---|
 | `AGENTS.md` | Binding working agreement: project identity, rules, measured state |
 | `README.md` | This front door |
+| `LICENSE` | PolyForm Noncommercial License 1.0.0: free for noncommercial use, no selling |
 | `CMakeLists.txt` | Root build configuration |
 | `src/l2_gpurt/` | Vulkan compute runtime: loader, device enumeration, SPIR-V dispatch |
 | `shaders/fill.comp` | First compute shader (GLSL, compiled to SPIR-V at build time) |
@@ -200,7 +201,21 @@ The last command measured `100% tests passed, 0 tests failed out of 20`
 
 ## License
 
-No project license has been chosen yet. Reference material keeps its own
-terms: AVM is distributed under the BSD 3-Clause Clear License with the
-Alliance for Open Media Patent License 1.0, and `spec/` holds AOMedia's
+**This project is free and will remain free.** It is licensed under the
+[PolyForm Noncommercial License 1.0.0](LICENSE) (SPDX identifier
+`PolyForm-Noncommercial-1.0.0`).
+
+In plain terms: anyone may clone, copy, modify, fork and redistribute this
+project, including as part of any other project, for noncommercial purposes.
+Commercial use is not permitted, so nobody may sell this project or any
+product that includes it. It is a source-available license, not an
+OSI-approved open source license, precisely because it forbids commercial
+use. Redistributors must pass along the license terms (or their URL) and this
+notice line:
+
+`Required Notice: Copyright (c) 2026 Dabaski.`
+
+The PolyForm license covers this project's own code. Reference material keeps
+its own terms: AVM is distributed under the BSD 3-Clause Clear License with
+the Alliance for Open Media Patent License 1.0, and `spec/` holds AOMedia's
 published AV2 specification documents.
