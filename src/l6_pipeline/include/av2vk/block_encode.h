@@ -21,6 +21,10 @@ struct IntraBlock4x4Params {
   std::array<int32_t, 2> quant_shift = {0, 0};
   std::array<int32_t, 2> dequant = {0, 0};
   std::vector<int32_t> scan;  // at least 16 entries
+  // true: lossless inverse (IWHT4x4); false: general inverse DCT_DCT.
+  bool lossless = true;
+  // true: use AVM adaptive quantization (qm_ptr/iqm_ptr are still NULL).
+  bool adaptive_quant = false;
 };
 
 struct IntraBlock4x4Result {
@@ -36,8 +40,11 @@ struct IntraBlock4x4Result {
 //   1. HighbdDcPredictor(4x4) -> prediction
 //   2. residual = src - prediction
 //   3. Fdct4x4(residual, stride 4) -> coeff
-//   4. HighbdQuantizeB(coeff, scan, 16, ...) -> qcoeff, dqcoeff, eob
-//   5. HighbdIwht4x4(dqcoeff, eob, bit_depth, 4, recon=prediction)
+//   4. HighbdQuantizeB(coeff, scan, 16, ..., adaptive_quant) -> qcoeff,
+//      dqcoeff, eob
+//   5. reconstruction starting from prediction:
+//      lossless=true  -> HighbdIwht4x4(dqcoeff, eob, bit_depth, 4)
+//      lossless=false -> HighbdIdct4x4Add(dqcoeff, bit_depth, 4)
 // Every stage is bit-exact with the pinned AVM v1.0.0 CPU functions named in
 // docs/avm_block_encode_2026-12-27.md. Returns false with compute->last_error()
 // set on failure.

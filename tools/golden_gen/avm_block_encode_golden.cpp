@@ -6,9 +6,13 @@
 //   1. avm_highbd_dc_predictor_4x4_c  (avm_dsp/intrapred.c)
 //   2. residual[i] = src[i] - pred[i]
 //   3. avm_fdct4x4_c                  (avm_dsp/fwd_txfm.c)
-//   4. avm_highbd_quantize_b_c        (avm_dsp/quantize.c:204)
-//   5. recon = pred; av2_highbd_iwht4x4_16_add_c if eob > 1 else
-//      av2_highbd_iwht4x4_1_add_c      (av2/common/av2_inv_txfm2d.c)
+//   4. quantization: avm_highbd_quantize_b_c (avm_dsp/quantize.c:204) or
+//      avm_highbd_quantize_b_adaptive_c (:168)
+//   5. reconstruction:
+//      lossless: recon = pred; av2_highbd_iwht4x4_16_add_c if eob > 1 else
+//                 av2_highbd_iwht4x4_1_add_c (av2/common/av2_inv_txfm2d.c)
+//      non-lossless: recon = pred; inv_txfm_c TX_4X4 DCT_DCT
+//                 (av2/common/idct.c:643)
 //
 // Links build/avm_ref/Release/avm.lib and calls the real AVM functions.
 #include <cstddef>
@@ -20,6 +24,8 @@
 #include <sstream>
 #include <string>
 #include <vector>
+
+#include "avm_dsp/txfm_common.h"
 
 extern "C" {
 void avm_highbd_dc_predictor_4x4_c(uint16_t *dst, std::ptrdiff_t stride,
@@ -36,6 +42,14 @@ void av2_highbd_iwht4x4_16_add_c(const int32_t *input, uint16_t *dest,
                                    int stride, int bd);
 void av2_highbd_iwht4x4_1_add_c(const int32_t *in, uint16_t *dest,
                                   int dest_stride, int bd);
+void avm_highbd_quantize_b_adaptive_c(
+    const int32_t *coeff_ptr, intptr_t n_coeffs, const int32_t *zbin_ptr,
+    const int32_t *round_ptr, const int32_t *quant_ptr,
+    const int32_t *quant_shift_ptr, int32_t *qcoeff_ptr,
+    int32_t *dqcoeff_ptr, const int32_t *dequant_ptr, uint16_t *eob_ptr,
+    const int16_t *scan, const int16_t *iscan);
+void inv_txfm_c(const int32_t *input, uint16_t *dest, int stride,
+                 const TxfmParam *txfm_param);
 }
 
 namespace {
@@ -46,6 +60,8 @@ struct CaseCfg {
   const char *name;
   int bit_depth;
   int log_scale;
+  int lossless;
+  int adaptive;
   int32_t zbin[2];
   int32_t rnd[2];
   int32_t quant[2];
@@ -75,12 +91,16 @@ uint32_t Next(uint32_t *state) {
 
 std::vector<GoldenCase> BuildCases() {
   const CaseCfg cfgs[] = {
-      {"rand_bd8_log0", 8, 0, {16, 8}, {8, 4}, {16384, 16384}, {16384, 16384}, {32, 32}, 0x11111111u, 0},
-      {"rand_bd10_log0", 10, 0, {16, 8}, {8, 4}, {16384, 16384}, {16384, 16384}, {32, 32}, 0x22222222u, 0},
-      {"rand_bd12_log0", 12, 0, {32, 16}, {16, 8}, {16384, 16384}, {16384, 16384}, {64, 64}, 0x33333333u, 0},
-      {"rand_bd10_log1", 10, 1, {32, 16}, {16, 8}, {13107, 13107}, {16384, 16384}, {64, 64}, 0x44444444u, 0},
-      {"zero_residual_bd10", 10, 0, {16, 8}, {8, 4}, {16384, 16384}, {16384, 16384}, {32, 32}, 0x55555555u, 1},
-      {"dc_only_residual_bd10", 10, 0, {16, 8}, {8, 4}, {16384, 16384}, {16384, 16384}, {32, 32}, 0x66666666u, 2},
+      {"rand_bd8_log0", 8, 0, 1, 0, {16, 8}, {8, 4}, {16384, 16384}, {16384, 16384}, {32, 32}, 0x11111111u, 0},
+      {"rand_bd10_log0", 10, 0, 1, 0, {16, 8}, {8, 4}, {16384, 16384}, {16384, 16384}, {32, 32}, 0x22222222u, 0},
+      {"rand_bd12_log0", 12, 0, 1, 0, {32, 16}, {16, 8}, {16384, 16384}, {16384, 16384}, {64, 64}, 0x33333333u, 0},
+      {"rand_bd10_log1", 10, 1, 1, 0, {32, 16}, {16, 8}, {13107, 13107}, {16384, 16384}, {64, 64}, 0x44444444u, 0},
+      {"zero_residual_bd10", 10, 0, 1, 0, {16, 8}, {8, 4}, {16384, 16384}, {16384, 16384}, {32, 32}, 0x55555555u, 1},
+      {"dc_only_residual_bd10", 10, 0, 1, 0, {16, 8}, {8, 4}, {16384, 16384}, {16384, 16384}, {32, 32}, 0x66666666u, 2},
+      {"rand_bd8_log0_idct", 8, 0, 0, 0, {16, 8}, {8, 4}, {16384, 16384}, {16384, 16384}, {32, 32}, 0x77777777u, 0},
+      {"rand_bd12_log0_idct", 12, 0, 0, 0, {32, 16}, {16, 8}, {16384, 16384}, {16384, 16384}, {64, 64}, 0x88888888u, 0},
+      {"rand_bd10_adaptive_idct", 10, 0, 0, 1, {16, 8}, {8, 4}, {16384, 16384}, {16384, 16384}, {32, 32}, 0x99999999u, 0},
+      {"rand_bd8_adaptive_lossless", 8, 0, 1, 1, {16, 8}, {8, 4}, {16384, 16384}, {16384, 16384}, {32, 32}, 0xAAAAAAAu, 0},
   };
   std::vector<GoldenCase> cases;
   for (const CaseCfg &cfg : cfgs) {
@@ -129,15 +149,34 @@ std::vector<GoldenCase> BuildCases() {
     c.qcoeff.assign(16, 0);
     c.dqcoeff.assign(16, 0);
     std::vector<int16_t> scan16(std::begin(kScan), std::end(kScan));
-    avm_highbd_quantize_b_c(c.coeff.data(), 16, cfg.zbin, cfg.rnd, cfg.quant,
-                              cfg.qshift, c.qcoeff.data(), c.dqcoeff.data(),
-                              cfg.dequant, &c.eob, scan16.data(), scan16.data(),
-                              cfg.log_scale);
-    c.recon = c.pred;
-    if (c.eob > 1) {
-      av2_highbd_iwht4x4_16_add_c(c.dqcoeff.data(), c.recon.data(), 4, cfg.bit_depth);
+    if (cfg.adaptive) {
+      avm_highbd_quantize_b_adaptive_c(
+          c.coeff.data(), 16, cfg.zbin, cfg.rnd, cfg.quant, cfg.qshift,
+          c.qcoeff.data(), c.dqcoeff.data(), cfg.dequant, &c.eob,
+          scan16.data(), scan16.data());
     } else {
-      av2_highbd_iwht4x4_1_add_c(c.dqcoeff.data(), c.recon.data(), 4, cfg.bit_depth);
+      avm_highbd_quantize_b_c(c.coeff.data(), 16, cfg.zbin, cfg.rnd,
+                                cfg.quant, cfg.qshift, c.qcoeff.data(),
+                                c.dqcoeff.data(), cfg.dequant, &c.eob,
+                                scan16.data(), scan16.data(), cfg.log_scale);
+    }
+    c.recon = c.pred;
+    if (cfg.lossless) {
+      if (c.eob > 1) {
+        av2_highbd_iwht4x4_16_add_c(c.dqcoeff.data(), c.recon.data(), 4, cfg.bit_depth);
+      } else {
+        av2_highbd_iwht4x4_1_add_c(c.dqcoeff.data(), c.recon.data(), 4, cfg.bit_depth);
+      }
+    } else {
+      TxfmParam txfm_param;
+      std::memset(&txfm_param, 0, sizeof(txfm_param));
+      txfm_param.tx_type = DCT_DCT;
+      txfm_param.tx_size = TX_4X4;
+      txfm_param.lossless = 0;
+      txfm_param.bd = cfg.bit_depth;
+      txfm_param.use_ddt = 0;
+      txfm_param.eob = c.eob;
+      inv_txfm_c(c.dqcoeff.data(), c.recon.data(), 4, &txfm_param);
     }
     cases.push_back(c);
   }
@@ -175,6 +214,8 @@ std::string GenerateHeader(const std::vector<GoldenCase> &cases) {
   out << "  const char *name;\n";
   out << "  int bit_depth;\n";
   out << "  int log_scale;\n";
+  out << "  int lossless;\n";
+  out << "  int adaptive;\n";
   out << "  int32_t zbin[2];\n";
   out << "  int32_t rnd[2];\n";
   out << "  int32_t quant[2];\n";
@@ -193,8 +234,9 @@ std::string GenerateHeader(const std::vector<GoldenCase> &cases) {
   for (size_t ci = 0; ci < cases.size(); ++ci) {
     const GoldenCase &c = cases[ci];
     out << "// " << c.cfg.name << ": bd=" << c.cfg.bit_depth
-        << " log_scale=" << c.cfg.log_scale << " eob=" << c.eob
-        << " coeff[0]=" << c.coeff[0] << "\n";
+        << " log_scale=" << c.cfg.log_scale
+        << " lossless=" << c.cfg.lossless << " adaptive=" << c.cfg.adaptive
+        << " eob=" << c.eob << " coeff[0]=" << c.coeff[0] << "\n";
     EmitArray<uint16_t>(out, "uint16_t", ci, "Src", c.src);
     EmitArray<uint16_t>(out, "uint16_t", ci, "Above", c.above);
     EmitArray<uint16_t>(out, "uint16_t", ci, "Left", c.left);
@@ -209,7 +251,8 @@ std::string GenerateHeader(const std::vector<GoldenCase> &cases) {
   for (size_t ci = 0; ci < cases.size(); ++ci) {
     const GoldenCase &c = cases[ci];
     out << "    {\"" << c.cfg.name << "\", " << c.cfg.bit_depth << ", "
-        << c.cfg.log_scale << ", {" << c.cfg.zbin[0] << ", " << c.cfg.zbin[1]
+        << c.cfg.log_scale << ", " << c.cfg.lossless << ", " << c.cfg.adaptive
+        << ", {" << c.cfg.zbin[0] << ", " << c.cfg.zbin[1]
         << "}, {" << c.cfg.rnd[0] << ", " << c.cfg.rnd[1] << "}, {"
         << c.cfg.quant[0] << ", " << c.cfg.quant[1] << "}, {"
         << c.cfg.qshift[0] << ", " << c.cfg.qshift[1] << "}, {"

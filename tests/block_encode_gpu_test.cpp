@@ -38,6 +38,8 @@ int main() {
     av2vk::IntraBlock4x4Params params;
     params.bit_depth = c.bit_depth;
     params.log_scale = c.log_scale;
+    params.lossless = c.lossless != 0;
+    params.adaptive_quant = c.adaptive != 0;
     params.zbin = {c.zbin[0], c.zbin[1]};
     params.rnd = {c.rnd[0], c.rnd[1]};
     params.quant = {c.quant[0], c.quant[1]};
@@ -98,8 +100,8 @@ int main() {
     expect16u16("recon", r.recon, c.recon);
 
     const bool ok = mismatches == 0;
-    std::printf("case=%s bd=%d log_scale=%d expected_eob=%u got_eob=%u pred[0]=%u/%u recon[15]=%u/%u mismatches=%d %s\n",
-                c.name, c.bit_depth, c.log_scale,
+    std::printf("case=%s bd=%d log_scale=%d lossless=%d adaptive=%d expected_eob=%u got_eob=%u pred[0]=%u/%u recon[15]=%u/%u mismatches=%d %s\n",
+                c.name, c.bit_depth, c.log_scale, c.lossless, c.adaptive,
                 static_cast<unsigned>(c.eob), static_cast<unsigned>(r.eob),
                 static_cast<unsigned>(c.pred[0]),
                 static_cast<unsigned>(r.prediction[0]),

@@ -42,16 +42,25 @@ bool EncodeIntraBlock4x4(VulkanCompute *compute,
   if (!compute->HighbdQuantizeB(
           result->coeff, params.scan, 16, params.zbin, params.rnd,
           params.quant, params.quant_shift, params.dequant, params.log_scale,
-          &result->qcoeff, &result->dqcoeff, &result->eob)) {
+          &result->qcoeff, &result->dqcoeff, &result->eob,
+          params.adaptive_quant)) {
     return false;
   }
 
-  // 5. Inverse transform + reconstruction add (iwht4x4.comp / AVM
-  //    av2_highbd_iwht4x4_16_add_c or _1_add_c).
+  // 5. Inverse transform + reconstruction add:
+  //    lossless -> iwht4x4.comp / AVM av2_highbd_iwht4x4_16_add_c or _1_add_c
+  //    non-lossless -> idct4x4.comp / AVM inv_txfm_c TX_4X4 DCT_DCT.
   result->recon = result->prediction;
-  if (!compute->HighbdIwht4x4(result->dqcoeff, result->eob, params.bit_depth,
-                               4, &result->recon)) {
-    return false;
+  if (params.lossless) {
+    if (!compute->HighbdIwht4x4(result->dqcoeff, result->eob, params.bit_depth,
+                                 4, &result->recon)) {
+      return false;
+    }
+  } else {
+    if (!compute->HighbdIdct4x4Add(result->dqcoeff, params.bit_depth, 4,
+                                     &result->recon)) {
+      return false;
+    }
   }
   return true;
 }

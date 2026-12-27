@@ -90,9 +90,10 @@ What exists as of 2026-12-27:
   `DCT_DCT` on 6 golden cases (bd 8/10/12, zero, high/low clipping).
   Golden generator: `tools/golden_gen/avm_idct4x4_golden.cpp`.
 - First composed encoder path (`src/l6_pipeline/`): `EncodeIntraBlock4x4` runs
-  DC prediction -> residual -> FDCT4x4 -> quantization -> IWHT4x4 reconstruction
-  through Vulkan, and matches an AVM v1.0.0 CPU composition on all 6 golden cases
-  (including eob 16, eob 0 and eob 1). Golden generator:
+  DC prediction -> residual -> FDCT4x4 -> quantization -> IWHT4x4 or IDCT4x4
+  reconstruction through Vulkan (lossless and non-lossless, non-adaptive and
+  adaptive quantization), and matches an AVM v1.0.0 CPU composition on all 10
+  golden cases (eob 16/15/1/0). Golden generator:
   `tools/golden_gen/avm_block_encode_golden.cpp`.
 - Pinned reference inputs: the AV2 specification v1.0.0 and AVM v1.0.0.
 
@@ -120,7 +121,7 @@ Measured on 2026-12-27:
   `avm_idct4x4_golden_verify`, `avm_idct4x4_golden_selftest`,
   `avm_block_encode_golden_verify`, `avm_block_encode_golden_selftest`,
   `avm_intra_modes_golden_verify`, `avm_intra_modes_golden_selftest`),
-  45/45 passed in 15.92 s.
+  45/45 passed in 13.91 s.
 - **First AV2 primitive parity:** all 6 AVM golden SATD cases matched bit-exactly
   on the RTX 3090 (`len16_ramp` 64, `len64_lcg` 990311, `len256_lcg`
   4293562, `len1024_lcg` 16361516, `len64_extreme` 2088960, `len16_zeros` 0).
@@ -161,16 +162,17 @@ Measured on 2026-12-27:
   (32-byte IVF header + 12-byte frame header + 138-byte payload), and rebuilds
   its 3 OBUs exactly: temporal delimiter (size 1, payload 0), sequence header
   (size 12, payload 11) and closed-loop key frame (size 122, payload 121).
-- **Composed block pipeline parity:** all 6 cases matched the AVM CPU composition
+- **Composed block pipeline parity:** all 10 cases matched the AVM CPU composition
   for prediction, coefficients, qcoeff, dqcoeff, eob and reconstruction, e.g.
   `rand_bd10_log0` pred[0]=512 recon[15]=340, `zero_residual_bd10` eob=0,
-  `dc_only_residual_bd10` eob=1.
+  `dc_only_residual_bd10` eob=1, `rand_bd10_adaptive_idct` pred[0]=473
+  recon[15]=185, `rand_bd8_adaptive_lossless` eob=15.
 - **Code generator:** 245 tables (234 numeric, 11 symbolic, 288,400 leaves)
   generated and verified; `selftest` PASS; generate median 664.86 ms and
   verify median 698.27 ms over 5 iterations.
 - **Parity gap:** 268 AVM files, 3,377 function definitions / 3,363 unique
   names; 0 matched; 3,363 unmatched unique names at baseline; `selftest` PASS;
-  median scan 5,993.23 ms over 3 iterations.
+  median scan 5,836.69 ms over 3 iterations.
 - **Reference pin:** `tools/refpin/Test-ReferenceLock.ps1` reported
   `RESULT PASS` (AVM v1.0.0 commit `966a7d7cd6fcf60360caf5dc413b2aeeb65e144d`,
   250 spec files, 14,922,187 bytes). Its `-SelfTest` also passed.
@@ -237,7 +239,7 @@ ctest --test-dir build -C Release --output-on-failure
 ```
 
 The last command measured `100% tests passed, 0 tests failed out of 45`
-(15.92 s) on 2026-12-27.
+(13.91 s) on 2026-12-27.
 
 ## Repository layout
 
