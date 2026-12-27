@@ -20,7 +20,8 @@ generated output in `generated/`, a parity gap locator (`tools/parity_gap/`),
 and first AVM-parity primitives (`VulkanCompute::Satd`, `VulkanCompute::Sad`,
 `VulkanCompute::Fdct4x4`, `VulkanCompute::HighbdDcPredictor`,
 `VulkanCompute::HighbdQuantizeB`, `VulkanCompute::HighbdIwht4x4`,
-`VulkanCompute::HighbdIdct4x4Add`, `VulkanCompute::HighbdFdct8x8`),
+`VulkanCompute::HighbdIdct4x4Add`, `VulkanCompute::HighbdFdct8x8`,
+`VulkanCompute::HighbdIdct8x8Add`),
 plus a first composed encoder path in `src/l6_pipeline`, a host entropy writer
 in `src/l7_entropy`, and bitstream bit writer / OBU+IVF framing in
 `src/l8_bitstream`. There is no complete AV2 encoder pipeline yet. `docs/` holds
@@ -250,7 +251,8 @@ the current test.**
   `avm_bitwriter_golden.cpp`, `avm_quantize_golden.cpp`,
   `avm_iwht4x4_golden.cpp`, `avm_block_encode_golden.cpp`,
   `avm_intra_modes_golden.cpp`, `avm_quantize_adaptive_golden.cpp`,
-  `avm_idct4x4_golden.cpp`, `avm_fdct8x8_golden.cpp`).
+  `avm_idct4x4_golden.cpp`, `avm_fdct8x8_golden.cpp`,
+  `avm_idct8x8_golden.cpp`).
 - **Deviations and limitations are named in the slice report**, never silent.
   If a port intentionally differs from the reference, say so, with the reason.
 - **Range conditions are enumerated, never spot-checked** (audit rule,
@@ -448,8 +450,8 @@ gate a commit. Everything else is an instrument.
 | `tools/codegen/av2_spec_tables.py benchmark` | How fast is generation/verification? | EXISTS; 2026-12-27: generate median 664.86 ms, verify median 698.27 ms (5 iterations) |
 | `tools/parity_gap/parity_gap.py selftest` | Does the parity gap extractor/matcher work on synthetic fixtures? | EXISTS; PASS on 2026-12-27 |
 | `tools/parity_gap/parity_gap.py scan` | Which pinned AVM encoder/common functions have no name-matched counterpart in `src/`? | EXISTS; 2026-12-27 baseline: 3,377 definitions / 3,363 unique names, 0 matched, 3,363 unmatched unique names |
-| `tools/parity_gap/parity_gap.py benchmark` | How fast is a full reference scan? | EXISTS; 2026-12-27: median 5,948.43 ms (3 iterations) |
-| CTest suite | Does the project suite pass? | EXISTS; 48 tests on 2026-12-27, 48/48 passed (14.63 s) |
+| `tools/parity_gap/parity_gap.py benchmark` | How fast is a full reference scan? | EXISTS; 2026-12-27: median 5,847.55 ms (3 iterations) |
+| CTest suite | Does the project suite pass? | EXISTS; 51 tests on 2026-12-27, 51/51 passed (14.84 s) |
 | `tools/golden_gen/avm_*_golden.cpp` (SATD, SAD, entropy, FDCT4x4, FDCT8x8, DC pred, bitwriter, quantize, adaptive quantize, IWHT4x4, IDCT4x4, block encode, intra modes) | Do goldens come from AVM and stay untampered? | EXIST; `--verify` and `--selftest` PASS 2026-12-27 (SATD 12,010 B/6; SAD 3,554 B/35; entropy 2,024 B/4; FDCT4x4 3,157 B/6; FDCT8x8 6,287 B/6; DC pred 294,144 B/75; bitwriter 3,509 B/6+29; quantize 44,176 B/5; adaptive quantize 166,158 B/7; IWHT4x4 8,299 B/12; IDCT4x4 4,495 B/6; block encode 14,127 B/10; intra modes 388,821 B/100); full bitstream golden gate still planned |
 | `tools/bench/` benchmark harness | Frame and per-kernel timings, before/after | Planned; does not exist |
 | `tools/cite_check.ps1` | Are `file:line` doc citations still true? | Planned; does not exist |
@@ -476,7 +478,7 @@ not a substitute for re-running the check. Counts are in the units named.
 - **GPU code**: Vulkan compute in place (`av2vk_gpurt` static library;
   `shaders/fill.comp`, `satd.comp`, `sad.comp`, `fdct4x4.comp`, `dc_pred.comp`).
   No CUDA code. Target is Vulkan compute (see 7.4).
-- **Tests**: 48 CTest tests on 2026-12-27; 48/48 passed (14.63 s). Names are
+- **Tests**: 51 CTest tests on 2026-12-27; 51/51 passed (14.84 s). Names are
   in README.md and `docs/reference_tooling_2026-12-27.md`.
 - **First AV2 primitives on Vulkan**: `VulkanCompute::Satd` matches pinned AVM
   v1.0.0 `avm_satd_c` (`avm_dsp/avg.c:210`) bit-exactly on 6 golden cases in
@@ -614,7 +616,7 @@ Measured with git and directory scans on `third_party/avm/`:
 
 ### 7.5 Gates
 
-- Test suite: EXISTS, CMake + CTest, 48/48 passed on 2026-12-27 (14.63 s).
+- Test suite: EXISTS, CMake + CTest, 51/51 passed on 2026-12-27 (14.84 s).
 - Golden gate: does not exist yet.
 - Benchmark baseline: encoder benchmark none recorded yet; code-generator and
   parity-gap tool timings are recorded in
@@ -896,7 +898,7 @@ are in `docs/reference_tooling_2026-12-27.md`:
   `mips`, `ppc`) and matches exact names against definitions in `src/`.
   Baseline 2026-12-27: 268 reference files, 3,377 definitions / 3,363 unique
   names; 0 matched; 3,363 unmatched unique names. `selftest` PASS; `benchmark`
-  median 5,948.43 ms (3 iterations). Unmatched is a lower
+  median 5,847.55 ms (3 iterations). Unmatched is a lower
   bound: renamed, inlined or rewritten equivalents are not detected.
 
 The sister project also has `tools/cuport/` (CuPort M1 inventory +
@@ -929,49 +931,15 @@ more such tooling is built for AV2/AVM, these rules apply:
 
 ## 15. Persistent memory checkpoints (external memory CLI)
 
-The active context window is finite and compaction summaries lose precision. A
-persistent memory database lives outside the harness at `D:\qwen4\memory` and is
-used through the shell tool. The harness's own compaction stays the in-session
-safety net; this store is for what must survive sessions, compactions and
-restarts. Invoke it as:
+A persistent memory database at `D:\qwen4\memory` (invoke `D:\qwen4\memory\memory.cmd <command> [args]`) carries knowledge across sessions, compactions and restarts.
 
-```
-D:\qwen4\memory\memory.cmd <command> [args]
-```
-
-**RECALL at session start.** In a new session, or immediately after a
-compaction notice, run
-`D:\qwen4\memory\memory.cmd recall --project av2-cuda --budget 8000` before
-planning. Pinned memories and the latest checkpoint come first. Do not
-re-derive facts the store already holds; `search "<keywords>" --project
-av2-cuda` retrieves them on demand.
-
-**SAVE at every gate close, not per message.** When a slice goes GREEN and is
-committed, when the goal state changes, when an experiment FAILS, or when a bug
-and its fix are understood, record one distilled memory:
-
-```
-D:\qwen4\memory\memory.cmd save --category project --project av2-cuda --title "<stable title>" --body "<facts>" --source "<commit hash | test name | file:line | session id>" --tags <tags> --importance <1-5>
-```
-
-- Re-saving an updated title replaces the old version (the old row is kept for
-  provenance and hidden from search; `get` reports the chain). Do not re-save
-  an unchanged fact.
-- Record failures with the same discipline as successes: what was tried, what
-  broke, what ruled it out. A failed approach that is not recorded will be
-  retried.
-- **Provenance is mandatory.** `--source` must point at something checkable. A
-  hypothesis, estimate, or unverified reading gets `--confidence 0.5`; never
-  silently promote it to an established fact.
-- Save distilled knowledge, not transcripts: numbers, decisions, file/symbol
-  relationships, gotchas. The session log keeps the raw history.
-
-**BACKUP after imports or large saves:**
-`D:\qwen4\memory\memory.cmd backup` (keeps the 20 most recent snapshots).
-
-Token budgets in `search`/`recall` are enforced with the real served-model
-tokenizer; `count --stdin` is exact. A `~` before a token count means a
-tokenizer-calibrated estimate, not a measured request size.
+- **RECALL at session start / after compaction:** `D:\qwen4\memory\memory.cmd recall --project av2-cuda --budget 8000`; use `search "<keywords>" --project av2-cuda` on demand.
+- **SAVE at every gate close, failure, or goal-state change:** `D:\qwen4\memory\memory.cmd save --category project --project av2-cuda --title "<stable title>" --body "<facts>" --source "<commit hash | test name | file:line | session id>" --tags <tags> --importance <1-5>`. Re-saving an updated title replaces the old row (old row kept for provenance); do not re-save an unchanged fact.
+- Record failures as well as successes: what was tried, what broke, what ruled it out.
+- **Provenance is mandatory.** `--source` must be checkable; hypotheses/estimates need `--confidence 0.5`.
+- Save distilled knowledge (numbers, decisions, file/symbol relationships, gotchas), not transcripts.
+- **Backup after large saves:** `D:\qwen4\memory\memory.cmd backup` (keeps 20 snapshots).
+- Token budgets use the real served-model tokenizer; `count --stdin` is exact and `~` marks a calibrated estimate.
 
 ## 16. Where the records live
 
@@ -985,7 +953,8 @@ specification under `spec/`, the pinned AVM checkout under
 `docs/avm_dc_pred_gpu_2026-12-27.md`, `docs/avm_bitwriter_2026-12-27.md`, and
 `docs/avm_quantize_gpu_2026-12-27.md`, `docs/avm_reference_build_2026-12-27.md`,
 `docs/avm_iwht4x4_gpu_2026-12-27.md`, `docs/avm_bitstream_container_2026-12-27.md`,
-`docs/avm_block_encode_2026-12-27.md`, and `docs/avm_fdct8x8_gpu_2026-12-27.md`.
+`docs/avm_block_encode_2026-12-27.md`, `docs/avm_fdct8x8_gpu_2026-12-27.md`,
+and `docs/avm_idct8x8_gpu_2026-12-27.md`.
 `docs/index.md` is the authoritative map of the docs tree.
 
 | Need | Read |

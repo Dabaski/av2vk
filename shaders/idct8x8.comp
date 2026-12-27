@@ -1,0 +1,122 @@
+#version 450
+// AV2 general 8x8 inverse DCT_DCT (non-lossless) + add, 1:1 with AVM v1.0.0
+// av2/common/idct.c:643 inv_txfm_c and :57 inv_txfm_dct2_size8_c for TX_8X8.
+// Kernel matrix tx_kernel_dct2_size8 (av2/common/txb_common.c:411).
+// inv_tx_shift[TX_8X8] = {7, 11}; intermediate clamp bd+8 bits; final add+clip.
+layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
+
+layout(set = 0, binding = 0) readonly buffer In { int coeff[]; };
+layout(set = 0, binding = 1) buffer Dest { int dest[]; };
+
+layout(push_constant) uniform Params {
+  int bit_depth;
+  int stride;
+} p;
+
+int clamp_int(int v, int lo, int hi) {
+  return min(max(v, lo), hi);
+}
+
+void main() {
+  // tx_kernel_dct2_size8[INV_TXFM], flattened row-major.
+  const int M[64] = int[64](
+    64, 64, 64, 64, 64, 64, 64, 64,
+    89, 75, 50, 18, -18, -50, -75, -89,
+    83, 35, -35, -83, -83, -35, 35, 83,
+    75, -18, -89, -50, 50, 89, 18, -75,
+    64, -64, -64, 64, 64, -64, -64, 64,
+    50, -89, 18, 75, -75, -18, 89, -50,
+    35, -83, 83, -35, -35, 83, -83, 35,
+    18, -50, 75, -89, 89, -75, 50, -18);
+
+  int block[64];
+  int tmp[64];
+  const int rng_min = -(1 << (p.bit_depth + 7));
+  const int rng_max = (1 << (p.bit_depth + 7)) - 1;
+  for (int i = 0; i < 64; ++i) {
+    block[i] = clamp_int(coeff[i], rng_min, rng_max);
+  }
+
+  // First 1D inverse pass, shift 7, line 8.
+  const int add1 = 1 << (7 - 1);
+  for (int j = 0; j < 8; ++j) {
+    const int s0 = block[j * 8 + 0];
+    const int s1 = block[j * 8 + 1];
+    const int s2 = block[j * 8 + 2];
+    const int s3 = block[j * 8 + 3];
+    const int s4 = block[j * 8 + 4];
+    const int s5 = block[j * 8 + 5];
+    const int s6 = block[j * 8 + 6];
+    const int s7 = block[j * 8 + 7];
+
+    int b[4];
+    for (int k = 0; k < 4; ++k) {
+      b[k] = M[1 * 8 + k] * s1 + M[3 * 8 + k] * s3 +
+             M[5 * 8 + k] * s5 + M[7 * 8 + k] * s7;
+    }
+    const int d0 = M[2 * 8 + 0] * s2 + M[6 * 8 + 0] * s6;
+    const int d1 = M[2 * 8 + 1] * s2 + M[6 * 8 + 1] * s6;
+    const int c0 = M[0 * 8 + 0] * s0 + M[4 * 8 + 0] * s4;
+    const int c1 = M[0 * 8 + 1] * s0 + M[4 * 8 + 1] * s4;
+
+    int a[4];
+    a[0] = c0 + d0;
+    a[3] = c0 - d0;
+    a[1] = c1 + d1;
+    a[2] = c1 - d1;
+
+    for (int k = 0; k < 4; ++k) {
+      tmp[k * 8 + j] =
+          clamp_int((a[k] + b[k] + add1) >> 7, rng_min, rng_max);
+      tmp[(k + 4) * 8 + j] =
+          clamp_int((a[3 - k] - b[3 - k] + add1) >> 7, rng_min, rng_max);
+    }
+  }
+
+  // Second 1D inverse pass, shift 11, line 8, clip to bit depth.
+  const int add2 = 1 << (11 - 1);
+  const int cmin = -(1 << p.bit_depth);
+  const int cmax = (1 << p.bit_depth) - 1;
+  for (int j = 0; j < 8; ++j) {
+    const int s0 = tmp[j * 8 + 0];
+    const int s1 = tmp[j * 8 + 1];
+    const int s2 = tmp[j * 8 + 2];
+    const int s3 = tmp[j * 8 + 3];
+    const int s4 = tmp[j * 8 + 4];
+    const int s5 = tmp[j * 8 + 5];
+    const int s6 = tmp[j * 8 + 6];
+    const int s7 = tmp[j * 8 + 7];
+
+    int b[4];
+    for (int k = 0; k < 4; ++k) {
+      b[k] = M[1 * 8 + k] * s1 + M[3 * 8 + k] * s3 +
+             M[5 * 8 + k] * s5 + M[7 * 8 + k] * s7;
+    }
+    const int d0 = M[2 * 8 + 0] * s2 + M[6 * 8 + 0] * s6;
+    const int d1 = M[2 * 8 + 1] * s2 + M[6 * 8 + 1] * s6;
+    const int c0 = M[0 * 8 + 0] * s0 + M[4 * 8 + 0] * s4;
+    const int c1 = M[0 * 8 + 1] * s0 + M[4 * 8 + 1] * s4;
+
+    int a[4];
+    a[0] = c0 + d0;
+    a[3] = c0 - d0;
+    a[1] = c1 + d1;
+    a[2] = c1 - d1;
+
+    for (int k = 0; k < 4; ++k) {
+      block[k * 8 + j] =
+          clamp_int((a[k] + b[k] + add2) >> 11, cmin, cmax);
+      block[(k + 4) * 8 + j] =
+          clamp_int((a[3 - k] - b[3 - k] + add2) >> 11, cmin, cmax);
+    }
+  }
+
+  // Add to destination and clip to the bit depth.
+  const int maxval = (1 << p.bit_depth) - 1;
+  for (int y = 0; y < 8; ++y) {
+    for (int x = 0; x < 8; ++x) {
+      const int idx = y * p.stride + x;
+      dest[idx] = clamp(dest[idx] + block[y * 8 + x], 0, maxval);
+    }
+  }
+}
