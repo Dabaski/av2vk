@@ -60,6 +60,16 @@ class VulkanCompute {
   bool Fdct4x4(const std::vector<int16_t> &input, int stride,
                 std::vector<int32_t> *output);
 
+  // Dispatches the build-time SPIR-V shader shaders/iwht4x4.comp.spv.
+  // Lossless 4x4 inverse Walsh-Hadamard transform + pixel add, mirroring
+  // AVM v1.0.0 av2_highbd_iwht4x4_16_add_c when eob > 1, else
+  // av2_highbd_iwht4x4_1_add_c (av2/common/av2_inv_txfm2d.c; dispatch in
+  // av2/common/idct.c:817). input must hold 16 coefficients; dest holds
+  // 4 * dst_stride samples (active 4x4 overwritten via add+clip). Returns
+  // false with last_error() set on failure.
+  bool HighbdIwht4x4(const std::vector<int32_t> &input, int eob, int bit_depth,
+                      int dst_stride, std::vector<uint16_t> *dest);
+
   // Dispatches the build-time SPIR-V shader shaders/quantize.comp.spv.
   // Mirrors AVM v1.0.0 avm_highbd_quantize_b_c (avm_dsp/quantize.c:204) with
   // qm_ptr/iqm_ptr = NULL. coeff and scan must hold at least n_coeffs entries;

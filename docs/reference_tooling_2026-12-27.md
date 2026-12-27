@@ -83,13 +83,13 @@ python tools\parity_gap\parity_gap.py benchmark --iterations 3
   - `area av2/encoder  files=162 functions=1911 unique_names=1902`
   - `area av2/common   files=106 functions=1466 unique_names=1464`
   - `reference: files=268 functions=3377 unique_names=3363`
-  - `project:   files=10 functions=76 unique_names=71` (re-measured after the SATD, SAD, entropy, FDCT4x4, DC-predictor, bit-writer and quantization slices)
+  - `project:   files=10 functions=77 unique_names=72` (re-measured after the SATD, SAD, entropy, FDCT4x4, DC-predictor, bit-writer, quantization and IWHT4x4 slices)
   - `matched unique names=0; unmatched unique names=3363`
-  - `elapsed_ms=5890.44`
-  - JSON report written to `build/reports/parity_gap.json` (460,880 bytes at this run; `build/` is gitignored).
-- **Project function names found in `src/`:** 71 unique names from `src/l2_gpurt`, `src/l7_entropy` and `src/l8_bitstream`; the full list is in the JSON report. It includes `VulkanCompute`, `Satd`, `Sad`, `Fdct4x4`, `HighbdDcPredictor`, `HighbdQuantizeB`, `EntropyWriter`, `BitWriter`, `WriteObuHeader`, `WriteUlebObuSize`, `WriteUleb`, `WritePrimitiveRefsubexpfin`, `UpdateCdf`, `GetProb`, `OdEcProbScale`, `GetAdjustedProb` and internal helpers.
+  - `elapsed_ms=5746.60`
+  - JSON report written to `build/reports/parity_gap.json` (460,902 bytes at this run; `build/` is gitignored).
+- **Project function names found in `src/`:** 72 unique names from `src/l2_gpurt`, `src/l7_entropy` and `src/l8_bitstream`; the full list is in the JSON report. It includes `VulkanCompute`, `Satd`, `Sad`, `Fdct4x4`, `HighbdDcPredictor`, `HighbdQuantizeB`, `HighbdIwht4x4`, `EntropyWriter`, `BitWriter`, `WriteObuHeader`, `WriteUlebObuSize`, `WriteUleb`, `WritePrimitiveRefsubexpfin`, `UpdateCdf`, `GetProb`, `OdEcProbScale`, `GetAdjustedProb` and internal helpers.
 - **Live anchor check:** the reference names `avm_strcmp`, `avm_write_one_yuv_frame`, `avm_band_search`, `get_ref_frame`, `frame_is_intra_only` are all present in the inventory.
-- **Speed (3 iterations of a full live scan, after the quantization slice):** min 5,842.43 ms, median 5,889.54 ms, max 5,909.77 ms, mean 5,880.58 ms; samples `[5889.54, 5842.43, 5909.77]` ms. (Earlier medians: before SATD 5,935.73 ms; after SATD 5,862.83 ms; after SAD 5,785.09 ms; after l7_entropy 5,784.24 ms; after FDCT4x4 5,879.95 ms; after bitwriter 5,950.13 ms.)
+- **Speed (3 iterations of a full live scan, after the IWHT4x4 slice):** min 5,771.14 ms, median 5,816.53 ms, max 5,822.45 ms, mean 5,803.37 ms; samples `[5771.14, 5822.45, 5816.53]` ms. (Earlier medians: before SATD 5,935.73 ms; after SATD 5,862.83 ms; after SAD 5,785.09 ms; after l7_entropy 5,784.24 ms; after FDCT4x4 5,879.95 ms; after bitwriter 5,950.13 ms; after quantization 5,889.54 ms.)
 
 ### CTest integration
 - `parity_gap_selftest`: synthetic fixture test (prototypes, comments, strings, inline functions, multiline signatures, `extern "C"` blocks, excluded `x86` directory, namespace-wrapped project code, tamper check).

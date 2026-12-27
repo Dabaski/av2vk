@@ -18,7 +18,8 @@ root CMake/CTest harness, a first Vulkan compute slice in `src/l2_gpurt`
 compute dispatch), a spec-table code generator (`tools/codegen/`) with
 generated output in `generated/`, a parity gap locator (`tools/parity_gap/`),
 and first AVM-parity primitives (`VulkanCompute::Satd`, `VulkanCompute::Sad`,
-`VulkanCompute::Fdct4x4`, `VulkanCompute::HighbdDcPredictor`),
+`VulkanCompute::Fdct4x4`, `VulkanCompute::HighbdDcPredictor`,
+`VulkanCompute::HighbdQuantizeB`, `VulkanCompute::HighbdIwht4x4`),
 plus a host entropy writer in `src/l7_entropy` and bitstream bit writer in
 `src/l8_bitstream`. There is no AV2 encoder pipeline yet. `docs/` holds
 `docs/index.md` and the record documents listed there. Anything described below
@@ -244,7 +245,8 @@ the current test.**
   `tools/golden_gen/` contains the first committed generators
   (`avm_satd_golden.cpp`, `avm_sad_golden.cpp`, `avm_entropy_golden.cpp`,
   `avm_fdct4x4_golden.cpp`, `avm_dc_pred_golden.cpp`,
-  `avm_bitwriter_golden.cpp`, `avm_quantize_golden.cpp`).
+  `avm_bitwriter_golden.cpp`, `avm_quantize_golden.cpp`,
+  `avm_iwht4x4_golden.cpp`).
 - **Deviations and limitations are named in the slice report**, never silent.
   If a port intentionally differs from the reference, say so, with the reason.
 - **Range conditions are enumerated, never spot-checked** (audit rule,
@@ -412,77 +414,11 @@ vk_compute --output-on-failure`), then always re-run the full suite.
 
 ### 6.2 The reference-software build (upstream AVM v1.0.0; VERIFIED 2026-12-27)
 
-The CPU reference oracle comes from `third_party/avm/`. Upstream documents
-(README.md, CMakeLists.txt): CMake 3.16 or higher; Git; Perl; yasm (preferred)
-or nasm for x86; Python for unit tests; Visual Studio 2019 (16.7) or later on
-Windows. Upstream apps are `avmenc` (`apps/avmenc.c`) and `avmdec`
-(`apps/avmdec.c`). They are created only when `ENABLE_EXAMPLES=ON` (upstream
-`CMakeLists.txt:415-480`). Upstream unit tests are the gtest binary
-`test_libavm` (`test/test.cmake`, `test/test_libavm.cc`), with `runtests` and
-`testdata` targets; the README mentions `LIBAVM_TEST_DATA_PATH` for the
-downloaded test data. Upstream unit tests have not been run here yet.
+The CPU reference oracle is `third_party/avm/` (tag `v1.0.0`, commit `966a7d7c...`), built with MSVC 2022 and CMake 4.3.2. Upstream apps `avmenc` (`apps/avmenc.c`) and `avmdec` (`apps/avmdec.c`) are created only when `ENABLE_EXAMPLES=ON` (upstream `CMakeLists.txt:415-480`). The complete working build procedure, measured results, the reference smoke run, and the historical first-attempt failures (space in the repo path, missing `bash`/`patch` on PATH, no-space NTFS junctions) are in `docs/avm_reference_build_2026-12-27.md`.
 
-**Working build procedure (measured 2026-12-27).** Two environment workarounds
-are needed on this machine because upstream's CMake extraction script is not
-space-safe and relies on Unix shell tools:
+Summary: configure exit 0 (95.8 s) and build exit 0; `build/avm_ref/Release/avmenc.exe` 32,480,768 bytes, `avmdec.exe` 32,408,576 bytes, `avm.lib` 37,915,768 bytes. A 64x64 one-frame encode of a deterministic gradient produced byte-identical 182-byte IVFs across two runs (SHA-256 `ec3afe0f862af1f565752aeff0a70ea42d384c4c795b3d911c8934ef490da0cb`), and `avmdec` decoded it to 6,144 bytes (exit 0).
 
-1. The repository path `...\Av2_cuda 13` contains a space. Upstream
-   `CMakeLists.txt:579-628` interpolates `${CMAKE_CURRENT_SOURCE_DIR}` and
-   `${CMAKE_BINARY_DIR}` into `bash -c "cd ...; tar ... -C ..."` without
-   quoting, which fails with `bash: line 1: cd: too many arguments` and
-   `patch: **** Can't open patch file 13/third_party/avm/third_party/...`.
-   Use no-space NTFS junctions to the same pinned tree and build directory.
-2. `bash`, `patch`, `perl` and `tar` are not on PATH. Git's copies under
-   `C:\Program Files\Git\usr\bin\` and `C:\Program Files\Git\bin\` work when
-   prepended for this command only.
-
-```powershell
-# One-time junctions (no files are copied; they point at this repo's pinned tree/build dir).
-cmd /c mklink /J C:\av2ref_src "C:\Users\Dabaski\Documents\Programming Projects\Av2_cuda 13\third_party\avm"
-cmd /c mklink /J C:\av2ref_build "C:\Users\Dabaski\Documents\Programming Projects\Av2_cuda 13\build\avm_ref"
-
-$env:PATH = "C:\Program Files\Git\usr\bin;C:\Program Files\Git\bin;" + $env:PATH
-cmake -S C:/av2ref_src -B C:/av2ref_build -G "Visual Studio 17 2022" -A x64 -DAVM_TARGET_CPU=generic -DENABLE_TESTS=OFF -DENABLE_EXAMPLES=ON -DENABLE_DOCS=OFF
-cmake --build C:/av2ref_build --config Release --target avmenc avmdec --parallel
-```
-
-Measured results:
-
-- Configure exit 0 (95.8 s, including extracting the stored TFLite and dependency
-  archives); build exit 0.
-- `build/avm_ref/Release/avmenc.exe` 32,480,768 bytes;
-  `build/avm_ref/Release/avmdec.exe` 32,408,576 bytes;
-  `build/avm_ref/Release/avm.lib` 37,915,768 bytes.
-- The upstream configure extracts archives into `third_party/avm/third_party/`
-  (untracked generated files). They are never committed. The reference pin
-  verifier ignores untracked files but fails on any tracked modification.
-- `-DAVM_TARGET_CPU=generic` selects AVM's portable C path (no yasm/nasm
-  needed). Any bit-exact oracle run must name this configuration.
-
-**Reference smoke run (measured 2026-12-27).** A deterministic 64x64 I420
-gradient input was written to `build/avm_ref_smoke/input_64x64.yuv` (6,144
-bytes, SHA-256 `0614a5bc6199e6dadbaf8d18eb73a93b7d6d32f653cbf99185a80762518c8d4f`).
-The same encode was run twice:
-
-```powershell
-build\avm_ref\Release\avmenc.exe --codec=av2 --limit=1 --width=64 --height=64 --fps=30/1 --cpu-used=9 --passes=1 --end-usage=q --qp=40 --lag-in-frames=0 --ivf --output=build\avm_ref_smoke\out_1.ivf build\avm_ref_smoke\input_64x64.yuv
-build\avm_ref\Release\avmdec.exe --codec=av2 --i420 --output=build\avm_ref_smoke\decoded.yuv build\avm_ref_smoke\out_1.ivf
-```
-
-The encode command was run a second time with `--output=...\out_2.ivf`.
-
-Results:
-
-- Encode runs: exit 0 in 728 ms and 721 ms; both reported `138 Bytes` for the
-  KEY frame and produced 182-byte `out_1.ivf`/`out_2.ivf` with identical
-  SHA-256 `ec3afe0f862af1f565752aeff0a70ea42d384c4c795b3d911c8934ef490da0cb`.
-- Decode: exit 0; `decoded.yuv` is 6,144 bytes.
-
-**Historical first attempts (2026-12-27).** Direct configure failed at
-`CMakeLists.txt:673` (AVM forces `CONFIG_TENSORFLOW_LITE` on; its unchecked
-`bash -c` extraction needs `bash`/`patch`), then on the space-containing path
-(`bash: line 1: cd: too many arguments`). The no-space junction solved both
-without editing `third_party/avm/`.
+Upstream unit tests are the gtest binary `test_libavm` (`test/test.cmake`, `test/test_libavm.cc`), with `runtests` and `testdata` targets; the README mentions `LIBAVM_TEST_DATA_PATH` for downloaded test data. They have not been run here yet.
 
 ### 6.3 The golden gate (planned; does not exist yet)
 
@@ -510,9 +446,9 @@ gate a commit. Everything else is an instrument.
 | `tools/codegen/av2_spec_tables.py benchmark` | How fast is generation/verification? | EXISTS; 2026-12-27: generate median 664.86 ms, verify median 698.27 ms (5 iterations) |
 | `tools/parity_gap/parity_gap.py selftest` | Does the parity gap extractor/matcher work on synthetic fixtures? | EXISTS; PASS on 2026-12-27 |
 | `tools/parity_gap/parity_gap.py scan` | Which pinned AVM encoder/common functions have no name-matched counterpart in `src/`? | EXISTS; 2026-12-27 baseline: 3,377 definitions / 3,363 unique names, 0 matched, 3,363 unmatched unique names |
-| `tools/parity_gap/parity_gap.py benchmark` | How fast is a full reference scan? | EXISTS; 2026-12-27: median 5,889.54 ms (3 iterations) |
-| CTest suite | Does the project suite pass? | EXISTS; 29 tests on 2026-12-27, 29/29 passed (12.85 s) |
-| `tools/golden_gen/avm_*_golden.cpp` (SATD, SAD, entropy, FDCT4x4, DC pred, bitwriter, quantize) | Do goldens come from AVM and stay untampered? | EXIST; `--verify` and `--selftest` PASS 2026-12-27 (SATD 12,010 B/6; SAD 3,554 B/35; entropy 2,024 B/4; FDCT4x4 3,157 B/6; DC pred 294,144 B/75; bitwriter 3,509 B/6+29; quantize 44,176 B/5); full bitstream golden gate still planned |
+| `tools/parity_gap/parity_gap.py benchmark` | How fast is a full reference scan? | EXISTS; 2026-12-27: median 5,816.53 ms (3 iterations) |
+| CTest suite | Does the project suite pass? | EXISTS; 32 tests on 2026-12-27, 32/32 passed (12.64 s) |
+| `tools/golden_gen/avm_*_golden.cpp` (SATD, SAD, entropy, FDCT4x4, DC pred, bitwriter, quantize, IWHT4x4) | Do goldens come from AVM and stay untampered? | EXIST; `--verify` and `--selftest` PASS 2026-12-27 (SATD 12,010 B/6; SAD 3,554 B/35; entropy 2,024 B/4; FDCT4x4 3,157 B/6; DC pred 294,144 B/75; bitwriter 3,509 B/6+29; quantize 44,176 B/5; IWHT4x4 8,299 B/12); full bitstream golden gate still planned |
 | `tools/bench/` benchmark harness | Frame and per-kernel timings, before/after | Planned; does not exist |
 | `tools/cite_check.ps1` | Are `file:line` doc citations still true? | Planned; does not exist |
 
@@ -531,13 +467,13 @@ not a substitute for re-running the check. Counts are in the units named.
 ### 7.1 Project
 
 - **Project encoder source**: `src/l2_gpurt` (Vulkan loader, compute device
-  enumeration, SPIR-V fill/SATD/SAD/FDCT4x4/DC-pred/quantize dispatch),
+  enumeration, SPIR-V fill/SATD/SAD/FDCT4x4/DC-pred/quantize/IWHT4x4 dispatch),
   `src/l7_entropy` (host entropy writer) and `src/l8_bitstream` (host bit
   writer). No AV2 encoder pipeline yet; the layer map is still a plan.
 - **GPU code**: Vulkan compute in place (`av2vk_gpurt` static library;
   `shaders/fill.comp`, `satd.comp`, `sad.comp`, `fdct4x4.comp`, `dc_pred.comp`).
   No CUDA code. Target is Vulkan compute (see 7.4).
-- **Tests**: 29 CTest tests on 2026-12-27; 29/29 passed (12.85 s). Names are
+- **Tests**: 32 CTest tests on 2026-12-27; 32/32 passed (12.64 s). Names are
   in README.md and `docs/reference_tooling_2026-12-27.md`.
 - **First AV2 primitives on Vulkan**: `VulkanCompute::Satd` matches pinned AVM
   v1.0.0 `avm_satd_c` (`avm_dsp/avg.c:210`) bit-exactly on 6 golden cases in
@@ -561,6 +497,11 @@ not a substitute for re-running the check. Counts are in the units named.
   qcoeff, dqcoeff and eob on 5 golden cases in
   `generated/avm_quantize_golden.h` (n=16/64/256/1024; log_scale 0/1/2);
   generator: `tools/golden_gen/avm_quantize_golden.cpp`.
+- **First AV2 inverse transform on Vulkan**: `VulkanCompute::HighbdIwht4x4`
+  matches pinned AVM `av2_highbd_iwht4x4_16_add_c` / `_1_add_c`
+  (`av2/common/av2_inv_txfm2d.c`) bit-exactly on 12 golden cases in
+  `generated/avm_iwht4x4_golden.h` (eob 0/1/2/16 x bit depth 8/10/12; strides
+  5-7); generator: `tools/golden_gen/avm_iwht4x4_golden.cpp`.
 - **Bitstream bit writer (host)**: `src/l8_bitstream` ports AVM
   `avm_write_bit_buffer` (`avm_wb_*`), OBU header, ULEB128 and trailing-bit
   helpers; 6 byte cases (99/25/2/1/8/14 bytes) and 29 count cases are bit-exact.
@@ -648,7 +589,7 @@ Measured with git and directory scans on `third_party/avm/`:
 
 ### 7.5 Gates
 
-- Test suite: EXISTS, CMake + CTest, 29/29 passed on 2026-12-27 (12.85 s).
+- Test suite: EXISTS, CMake + CTest, 32/32 passed on 2026-12-27 (12.64 s).
 - Golden gate: does not exist yet.
 - Benchmark baseline: encoder benchmark none recorded yet; code-generator and
   parity-gap tool timings are recorded in
@@ -797,7 +738,7 @@ useless. Do not conflate them.
 
 `src/l2_gpurt` exists with the Vulkan loader/device/compute bootstrap and the
 first AV2 primitives (`VulkanCompute::Satd`, `Sad`, `Fdct4x4`,
-`HighbdDcPredictor`, `HighbdQuantizeB`); `src/l7_entropy` exists with the host entropy writer and
+`HighbdDcPredictor`, `HighbdQuantizeB`, `HighbdIwht4x4`); `src/l7_entropy` exists with the host entropy writer and
 `src/l8_bitstream` with the bit writer. The remaining layers are still the
 PROPOSED starting plan carried over from the AV1 project and mapped to AVM
 concepts, not a description of existing code. When `docs/layers.md` is created
@@ -931,7 +872,7 @@ are in `docs/reference_tooling_2026-12-27.md`:
   `mips`, `ppc`) and matches exact names against definitions in `src/`.
   Baseline 2026-12-27: 268 reference files, 3,377 definitions / 3,363 unique
   names; 0 matched; 3,363 unmatched unique names. `selftest` PASS; `benchmark`
-  median 5,950.13 ms (3 iterations). Unmatched is a lower
+  median 5,816.53 ms (3 iterations). Unmatched is a lower
   bound: renamed, inlined or rewritten equivalents are not detected.
 
 The sister project also has `tools/cuport/` (CuPort M1 inventory +
@@ -1018,8 +959,9 @@ specification under `spec/`, the pinned AVM checkout under
 `docs/avm_satd_golden_2026-12-27.md`, `docs/avm_sad_gpu_2026-12-27.md`,
 `docs/avm_entropy_writer_2026-12-27.md`, `docs/avm_fdct4x4_gpu_2026-12-27.md`,
 `docs/avm_dc_pred_gpu_2026-12-27.md`, `docs/avm_bitwriter_2026-12-27.md`, and
-`docs/avm_quantize_gpu_2026-12-27.md`. `docs/index.md` is the authoritative map
-of the docs tree.
+`docs/avm_quantize_gpu_2026-12-27.md`, `docs/avm_reference_build_2026-12-27.md`,
+and `docs/avm_iwht4x4_gpu_2026-12-27.md`. `docs/index.md` is the authoritative
+map of the docs tree.
 
 | Need | Read |
 |---|---|
@@ -1038,6 +980,8 @@ of the docs tree.
 | Intra DC prediction golden and Vulkan parity | `docs/avm_dc_pred_gpu_2026-12-27.md` |
 | Bitstream bit writer (l8_bitstream) golden and parity | `docs/avm_bitwriter_2026-12-27.md` |
 | Quantization golden and Vulkan parity | `docs/avm_quantize_gpu_2026-12-27.md` |
+| Reference AVM v1.0.0 build procedure and smoke run | `docs/avm_reference_build_2026-12-27.md` |
+| Inverse transform (IWHT4x4) golden and Vulkan parity | `docs/avm_iwht4x4_gpu_2026-12-27.md` |
 | Current GPU API target | `AGENTS.md` sections 1 and 9: Vulkan compute on RTX 30 series and newer |
 | CUDA 12.9 vs CUDA 13.x compatibility investigation (historical; preceded the 2026-12-27 switch to Vulkan) | `docs/cuda_toolchain_compatibility_2026-12-27.md` |
 | Project status, layers, provenance, todo (planned) | `README.md`, `docs/project_status.md`, `docs/layers.md`, `docs/provenance.md`, `docs/todo.md` - none created yet; `docs/index.md` is the map |
