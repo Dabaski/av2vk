@@ -2074,7 +2074,7 @@ bool VulkanCompute::HighbdQuantizeB(
     const std::array<int32_t, 2> &quant_shift,
     const std::array<int32_t, 2> &dequant, int log_scale,
     std::vector<int32_t> *qcoeff, std::vector<int32_t> *dqcoeff,
-    uint16_t *eob) {
+    uint16_t *eob, bool adaptive) {
   Impl &s = *impl_;
   if (!s.initialized) {
     s.last_error = "VulkanCompute is not initialized";
@@ -2132,9 +2132,10 @@ bool VulkanCompute::HighbdQuantizeB(
     int32_t qshift1;
     int32_t dequant0;
     int32_t dequant1;
+    int32_t adaptive;
   };
-  static_assert(sizeof(QuantPushConstants) == 48,
-                "quantize push constants must be 48 bytes");
+  static_assert(sizeof(QuantPushConstants) == 52,
+                "quantize push constants must be 52 bytes");
 
   const int32_t n = n_coeffs;
   std::vector<int32_t> coeff_in(coeff.begin(), coeff.begin() + n);
@@ -2414,6 +2415,7 @@ bool VulkanCompute::HighbdQuantizeB(
   pc.qshift1 = quant_shift[1];
   pc.dequant0 = dequant[0];
   pc.dequant1 = dequant[1];
+  pc.adaptive = adaptive ? 1 : 0;
   s.cmd_push_constants(command_buffer, pipeline_layout,
                         VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(pc), &pc);
   s.cmd_dispatch(command_buffer, 1, 1, 1);

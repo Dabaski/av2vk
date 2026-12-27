@@ -110,7 +110,8 @@ class VulkanCompute {
                          const std::array<int32_t, 2> &quant_shift,
                          const std::array<int32_t, 2> &dequant,
                          int log_scale, std::vector<int32_t> *qcoeff,
-                         std::vector<int32_t> *dqcoeff, uint16_t *eob);
+                         std::vector<int32_t> *dqcoeff, uint16_t *eob,
+                         bool adaptive = false);
 
   // Dispatches the build-time SPIR-V shader shaders/dc_pred.comp.spv.
   // above must hold at least width samples, left at least height samples,

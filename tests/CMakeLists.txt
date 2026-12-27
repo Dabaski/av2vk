@@ -46,6 +46,11 @@ target_link_libraries(quantize_gpu_test PRIVATE av2vk_gpurt)
 target_include_directories(quantize_gpu_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
 add_test(NAME quantize_gpu COMMAND quantize_gpu_test)
 
+add_executable(quantize_adaptive_gpu_test quantize_adaptive_gpu_test.cpp)
+target_link_libraries(quantize_adaptive_gpu_test PRIVATE av2vk_gpurt)
+target_include_directories(quantize_adaptive_gpu_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
+add_test(NAME quantize_adaptive_gpu COMMAND quantize_adaptive_gpu_test)
+
 add_executable(iwht4x4_gpu_test iwht4x4_gpu_test.cpp)
 target_link_libraries(iwht4x4_gpu_test PRIVATE av2vk_gpurt)
 target_include_directories(iwht4x4_gpu_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")

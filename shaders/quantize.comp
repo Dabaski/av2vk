@@ -1,10 +1,12 @@
 #version 450
 #extension GL_EXT_shader_explicit_arithmetic_types_int64 : require
-// AV2 high-bit-depth quantization, 1:1 with AVM v1.0.0
-// avm_highbd_quantize_b_c (avm_dsp/quantize.c:204) via
-// avm_highbd_quantize_b_helper_c (:108) with qm_ptr = iqm_ptr = NULL.
-// AVM_QM_BITS = 5, QUANT_TABLE_BITS = 3 (avm_dsp/avm_dsp_common.h).
-// One invocation processes one coefficient block in scan order.
+// AV2 high-bit-depth quantization, 1:1 with AVM v1.0.0:
+//   non-adaptive: avm_dsp/quantize.c:204 avm_highbd_quantize_b_c -> helper :108
+//   adaptive:     avm_dsp/quantize.c:17  avm_highbd_quantize_b_adaptive_helper_c
+//                  (wrappers :168 log_scale=0, :180 log_scale=1, :192 log_scale=2)
+// AVM_QM_BITS=5, QUANT_TABLE_BITS=3 (avm_dsp/avm_dsp_common.h),
+// EOB_FACTOR=325, SKIP_EOB_FACTOR_ADJUST=200 (av2/encoder/av2_quantize.h:26-27).
+// qm_ptr = iqm_ptr = NULL in both paths.
 layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
 
 layout(set = 0, binding = 0) readonly buffer Coeff { int coeff[]; };
@@ -26,17 +28,51 @@ layout(push_constant) uniform Params {
   int qshift1;
   int dequant0;
   int dequant1;
+  int adaptive;
 } p;
+
+const int AVM_QM_BITS = 5;
+const int QUANT_TABLE_BITS = 3;
+const int EOB_FACTOR = 325;
+const int SKIP_EOB_FACTOR_ADJUST = 200;
 
 void main() {
   int eob = -1;
+  int first = -1;
   const int round_add = (1 << p.log_scale) >> 1;
-  for (int i = 0; i < p.n_coeffs; ++i) {
+  // zbins[i] = ROUND_POWER_OF_TWO(zbin_ptr[i], log_scale)
+  const int zbins0 = (p.zbin0 + round_add) >> p.log_scale;
+  const int zbins1 = (p.zbin1 + round_add) >> p.log_scale;
+
+  int non_zero_count = p.n_coeffs;
+  if (p.adaptive != 0) {
+    // Adaptive pre-scan from the end of scan order (AVM quantize.c:54-68).
+    const int prescan0 =
+        (p.dequant0 * EOB_FACTOR + (1 << (7 + QUANT_TABLE_BITS - 1))) >>
+        (7 + QUANT_TABLE_BITS);
+    const int prescan1 =
+        (p.dequant1 * EOB_FACTOR + (1 << (7 + QUANT_TABLE_BITS - 1))) >>
+        (7 + QUANT_TABLE_BITS);
+    for (int i = p.n_coeffs - 1; i >= 0; --i) {
+      const int rc = scan[i];
+      const int c = coeff[rc] * (1 << AVM_QM_BITS);
+      const int zbin = rc != 0 ? zbins1 : zbins0;
+      const int pa = rc != 0 ? prescan1 : prescan0;
+      if (c < zbin * (1 << AVM_QM_BITS) + pa &&
+          c > -(zbin * (1 << AVM_QM_BITS)) - pa) {
+        non_zero_count--;
+      } else {
+        break;
+      }
+    }
+  }
+
+  for (int i = 0; i < non_zero_count; ++i) {
     const int rc = scan[i];
     const int c = coeff[rc];
     const int coeff_sign = c < 0 ? -1 : 0;
     const int abs_coeff = (c ^ coeff_sign) - coeff_sign;
-    const int zbin = rc != 0 ? p.zbin1 : p.zbin0;
+    const int zbin = rc != 0 ? zbins1 : zbins0;
     if (abs_coeff >= zbin) {
       const int rnd = rc != 0 ? p.rnd1 : p.rnd0;
       const int quant = rc != 0 ? p.quant1 : p.quant0;
@@ -45,25 +81,49 @@ void main() {
 
       const int round_val = (rnd + round_add) >> p.log_scale;
       const int64_t tmp1 = int64_t(abs_coeff) + int64_t(round_val);
-      const int64_t tmpw = tmp1 * 32;  // wt = 1 << AVM_QM_BITS (32)
+      const int64_t tmpw = tmp1 * (1 << AVM_QM_BITS);
       const int64_t tmp2 = ((tmpw * int64_t(quant)) >> 16) + tmpw;
       const int abs_qcoeff =
-          int((tmp2 * int64_t(qshift)) >> (16 - p.log_scale + 5));
+          int((tmp2 * int64_t(qshift)) >>
+              (16 - p.log_scale + AVM_QM_BITS));
       qcoeff[rc] = (abs_qcoeff ^ coeff_sign) - coeff_sign;
 
-      // dequant = (dequant_ptr * iwt + (1 << 4)) >> 5 with iwt = 32
-      //          = dequant_ptr.
       const int64_t dequant_val = int64_t(dequant);
       int abs_dqcoeff =
-          int((int64_t(abs_qcoeff) * dequant_val + 4) >> 3);
+          int((int64_t(abs_qcoeff) * dequant_val +
+               (1 << (QUANT_TABLE_BITS - 1))) >>
+              QUANT_TABLE_BITS);
       abs_dqcoeff = abs_dqcoeff >> p.log_scale;
       dqcoeff[rc] = (abs_dqcoeff ^ coeff_sign) - coeff_sign;
       if (abs_qcoeff != 0) {
         eob = i;
+        if (first == -1) {
+          first = eob;
+        }
       }
     } else {
       qcoeff[rc] = 0;
       dqcoeff[rc] = 0;
+    }
+  }
+
+  if (p.adaptive != 0 && eob >= 0 && first == eob) {
+    // SKIP_EOB_FACTOR_ADJUST path (AVM quantize.c:76-96).
+    const int rc = scan[eob];
+    if (qcoeff[rc] == 1 || qcoeff[rc] == -1) {
+      const int c = coeff[rc] * (1 << AVM_QM_BITS);
+      const int factor = EOB_FACTOR + SKIP_EOB_FACTOR_ADJUST;
+      const int dequant = rc != 0 ? p.dequant1 : p.dequant0;
+      const int pa = (dequant * factor +
+                       (1 << (7 + QUANT_TABLE_BITS - 1))) >>
+                      (7 + QUANT_TABLE_BITS);
+      const int zbin = rc != 0 ? zbins1 : zbins0;
+      if (c < zbin * (1 << AVM_QM_BITS) + pa &&
+          c > -(zbin * (1 << AVM_QM_BITS)) - pa) {
+        qcoeff[rc] = 0;
+        dqcoeff[rc] = 0;
+        eob = -1;
+      }
     }
   }
   eob_out = eob + 1;

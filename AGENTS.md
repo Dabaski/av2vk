@@ -248,7 +248,7 @@ the current test.**
   `avm_fdct4x4_golden.cpp`, `avm_dc_pred_golden.cpp`,
   `avm_bitwriter_golden.cpp`, `avm_quantize_golden.cpp`,
   `avm_iwht4x4_golden.cpp`, `avm_block_encode_golden.cpp`,
-  `avm_intra_modes_golden.cpp`).
+  `avm_intra_modes_golden.cpp`, `avm_quantize_adaptive_golden.cpp`).
 - **Deviations and limitations are named in the slice report**, never silent.
   If a port intentionally differs from the reference, say so, with the reason.
 - **Range conditions are enumerated, never spot-checked** (audit rule,
@@ -448,9 +448,9 @@ gate a commit. Everything else is an instrument.
 | `tools/codegen/av2_spec_tables.py benchmark` | How fast is generation/verification? | EXISTS; 2026-12-27: generate median 664.86 ms, verify median 698.27 ms (5 iterations) |
 | `tools/parity_gap/parity_gap.py selftest` | Does the parity gap extractor/matcher work on synthetic fixtures? | EXISTS; PASS on 2026-12-27 |
 | `tools/parity_gap/parity_gap.py scan` | Which pinned AVM encoder/common functions have no name-matched counterpart in `src/`? | EXISTS; 2026-12-27 baseline: 3,377 definitions / 3,363 unique names, 0 matched, 3,363 unmatched unique names |
-| `tools/parity_gap/parity_gap.py benchmark` | How fast is a full reference scan? | EXISTS; 2026-12-27: median 5,805.42 ms (3 iterations) |
-| CTest suite | Does the project suite pass? | EXISTS; 39 tests on 2026-12-27, 39/39 passed (13.56 s) |
-| `tools/golden_gen/avm_*_golden.cpp` (SATD, SAD, entropy, FDCT4x4, DC pred, bitwriter, quantize, IWHT4x4, block encode, intra modes) | Do goldens come from AVM and stay untampered? | EXIST; `--verify` and `--selftest` PASS 2026-12-27 (SATD 12,010 B/6; SAD 3,554 B/35; entropy 2,024 B/4; FDCT4x4 3,157 B/6; DC pred 294,144 B/75; bitwriter 3,509 B/6+29; quantize 44,176 B/5; IWHT4x4 8,299 B/12; block encode 8,725 B/6; intra modes 388,821 B/100); full bitstream golden gate still planned |
+| `tools/parity_gap/parity_gap.py benchmark` | How fast is a full reference scan? | EXISTS; 2026-12-27: median 5,875.78 ms (3 iterations) |
+| CTest suite | Does the project suite pass? | EXISTS; 42 tests on 2026-12-27, 42/42 passed (13.88 s) |
+| `tools/golden_gen/avm_*_golden.cpp` (SATD, SAD, entropy, FDCT4x4, DC pred, bitwriter, quantize, adaptive quantize, IWHT4x4, block encode, intra modes) | Do goldens come from AVM and stay untampered? | EXIST; `--verify` and `--selftest` PASS 2026-12-27 (SATD 12,010 B/6; SAD 3,554 B/35; entropy 2,024 B/4; FDCT4x4 3,157 B/6; DC pred 294,144 B/75; bitwriter 3,509 B/6+29; quantize 44,176 B/5; adaptive quantize 166,158 B/7; IWHT4x4 8,299 B/12; block encode 8,725 B/6; intra modes 388,821 B/100); full bitstream golden gate still planned |
 | `tools/bench/` benchmark harness | Frame and per-kernel timings, before/after | Planned; does not exist |
 | `tools/cite_check.ps1` | Are `file:line` doc citations still true? | Planned; does not exist |
 
@@ -476,7 +476,7 @@ not a substitute for re-running the check. Counts are in the units named.
 - **GPU code**: Vulkan compute in place (`av2vk_gpurt` static library;
   `shaders/fill.comp`, `satd.comp`, `sad.comp`, `fdct4x4.comp`, `dc_pred.comp`).
   No CUDA code. Target is Vulkan compute (see 7.4).
-- **Tests**: 39 CTest tests on 2026-12-27; 39/39 passed (13.56 s). Names are
+- **Tests**: 42 CTest tests on 2026-12-27; 42/42 passed (13.88 s). Names are
   in README.md and `docs/reference_tooling_2026-12-27.md`.
 - **First AV2 primitives on Vulkan**: `VulkanCompute::Satd` matches pinned AVM
   v1.0.0 `avm_satd_c` (`avm_dsp/avg.c:210`) bit-exactly on 6 golden cases in
@@ -506,7 +506,11 @@ not a substitute for re-running the check. Counts are in the units named.
   matches pinned AVM `avm_highbd_quantize_b_c` (`avm_dsp/quantize.c:204`) for
   qcoeff, dqcoeff and eob on 5 golden cases in
   `generated/avm_quantize_golden.h` (n=16/64/256/1024; log_scale 0/1/2);
-  generator: `tools/golden_gen/avm_quantize_golden.cpp`.
+  generator: `tools/golden_gen/avm_quantize_golden.cpp`. The adaptive variants
+  (`avm_highbd_quantize_b_adaptive_c`, `_32x32_adaptive_c`, `_64x64_adaptive_c`,
+  including the EOB-adjustment branch and rounded odd zbins) match on 7 further
+  golden cases in `generated/avm_quantize_adaptive_golden.h`; generator:
+  `tools/golden_gen/avm_quantize_adaptive_golden.cpp`.
 - **First AV2 inverse transform on Vulkan**: `VulkanCompute::HighbdIwht4x4`
   matches pinned AVM `av2_highbd_iwht4x4_16_add_c` / `_1_add_c`
   (`av2/common/av2_inv_txfm2d.c`) bit-exactly on 12 golden cases in
@@ -604,7 +608,7 @@ Measured with git and directory scans on `third_party/avm/`:
 
 ### 7.5 Gates
 
-- Test suite: EXISTS, CMake + CTest, 39/39 passed on 2026-12-27 (13.56 s).
+- Test suite: EXISTS, CMake + CTest, 42/42 passed on 2026-12-27 (13.88 s).
 - Golden gate: does not exist yet.
 - Benchmark baseline: encoder benchmark none recorded yet; code-generator and
   parity-gap tool timings are recorded in
@@ -889,7 +893,7 @@ are in `docs/reference_tooling_2026-12-27.md`:
   `mips`, `ppc`) and matches exact names against definitions in `src/`.
   Baseline 2026-12-27: 268 reference files, 3,377 definitions / 3,363 unique
   names; 0 matched; 3,363 unmatched unique names. `selftest` PASS; `benchmark`
-  median 5,805.42 ms (3 iterations). Unmatched is a lower
+  median 5,875.78 ms (3 iterations). Unmatched is a lower
   bound: renamed, inlined or rewritten equivalents are not detected.
 
 The sister project also has `tools/cuport/` (CuPort M1 inventory +
@@ -999,6 +1003,7 @@ map of the docs tree.
 | Additional intra modes (Paeth, Smooth, Smooth-V, Smooth-H) golden and Vulkan parity | `docs/avm_intra_modes_gpu_2026-12-27.md` |
 | Bitstream bit writer (l8_bitstream) golden and parity | `docs/avm_bitwriter_2026-12-27.md` |
 | Quantization golden and Vulkan parity | `docs/avm_quantize_gpu_2026-12-27.md` |
+| Adaptive quantization golden and Vulkan parity | `docs/avm_quantize_adaptive_gpu_2026-12-27.md` |
 | Reference AVM v1.0.0 build procedure and smoke run | `docs/avm_reference_build_2026-12-27.md` |
 | Inverse transform (IWHT4x4) golden and Vulkan parity | `docs/avm_iwht4x4_gpu_2026-12-27.md` |
 | OBU framing / IVF container golden and parity | `docs/avm_bitstream_container_2026-12-27.md` |

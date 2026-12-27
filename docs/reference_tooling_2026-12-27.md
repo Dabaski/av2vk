@@ -85,11 +85,11 @@ python tools\parity_gap\parity_gap.py benchmark --iterations 3
   - `reference: files=268 functions=3377 unique_names=3363`
   - `project:   files=12 functions=82 unique_names=77` (re-measured after the SATD, SAD, entropy, FDCT4x4, DC-predictor, bit-writer, quantization, IWHT4x4, OBU/IVF-container, composed `l6_pipeline` block-encode and additional-intra-modes slices)
   - `matched unique names=0; unmatched unique names=3363`
-  - `elapsed_ms=5872.84`
+  - `elapsed_ms=5781.68`
   - JSON report written to `build/reports/parity_gap.json` (461,022 bytes at this run; `build/` is gitignored).
 - **Project function names found in `src/`:** 77 unique names from `src/l2_gpurt`, `src/l6_pipeline`, `src/l7_entropy` and `src/l8_bitstream`; the full list is in the JSON report. It includes `VulkanCompute`, `Satd`, `Sad`, `Fdct4x4`, `HighbdDcPredictor`, `HighbdIntraPredictor`, `HighbdQuantizeB`, `HighbdIwht4x4`, `EncodeIntraBlock4x4`, `EntropyWriter`, `BitWriter`, `WriteObuHeader`, `WriteUlebObuSize`, `AppendObu`, `MakeIvfHeader`, `AppendIvfFrame`, `WriteUleb`, `WritePrimitiveRefsubexpfin`, `UpdateCdf`, `GetProb`, `OdEcProbScale`, `GetAdjustedProb` and internal helpers.
 - **Live anchor check:** the reference names `avm_strcmp`, `avm_write_one_yuv_frame`, `avm_band_search`, `get_ref_frame`, `frame_is_intra_only` are all present in the inventory.
-- **Speed (3 iterations of a full live scan, after the additional-intra-modes slice):** min 5,782.93 ms, median 5,805.42 ms, max 5,808.30 ms, mean 5,798.88 ms; samples `[5805.42, 5782.93, 5808.3]` ms. (Earlier medians: before SATD 5,935.73 ms; after SATD 5,862.83 ms; after SAD 5,785.09 ms; after l7_entropy 5,784.24 ms; after FDCT4x4 5,879.95 ms; after bitwriter 5,950.13 ms; after quantization 5,889.54 ms; after IWHT4x4 5,816.53 ms; after OBU/IVF 5,841.79 ms; after block encode 5,730.13 ms.)
+- **Speed (3 iterations of a full live scan, after the adaptive-quantization slice):** min 5,870.64 ms, median 5,875.78 ms, max 5,875.83 ms, mean 5,874.08 ms; samples `[5875.78, 5870.64, 5875.83]` ms. (Earlier medians: before SATD 5,935.73 ms; after SATD 5,862.83 ms; after SAD 5,785.09 ms; after l7_entropy 5,784.24 ms; after FDCT4x4 5,879.95 ms; after bitwriter 5,950.13 ms; after quantization 5,889.54 ms; after IWHT4x4 5,816.53 ms; after OBU/IVF 5,841.79 ms; after block encode 5,730.13 ms; after additional intra modes 5,805.42 ms.)
 
 ### CTest integration
 - `parity_gap_selftest`: synthetic fixture test (prototypes, comments, strings, inline functions, multiline signatures, `extern "C"` blocks, excluded `x86` directory, namespace-wrapped project code, tamper check).
