@@ -257,7 +257,7 @@ the current test.**
   `avm_idct8x8_golden.cpp`, `avm_dc_edge_golden.cpp`,
   `avm_frame_encode_golden.cpp`, `avm_fwht4x4_golden.cpp`,
   `avm_entropy_reader_golden.cpp`, `avm_quant_builder_golden.cpp`,
-  `avm_block8x8_golden.cpp`, `avm_fdct16x16_golden.cpp`, `avm_idct16x16_golden.cpp`, `avm_block16x16_golden.cpp`, `avm_fdct32x32_golden.cpp`, `avm_idct32x32_golden.cpp`).
+  `avm_block8x8_golden.cpp`, `avm_fdct16x16_golden.cpp`, `avm_idct16x16_golden.cpp`, `avm_block16x16_golden.cpp`, `avm_fdct32x32_golden.cpp`, `avm_idct32x32_golden.cpp`, `avm_block32x32_golden.cpp`).
 - **Deviations and limitations are named in the slice report**, never silent.
   If a port intentionally differs from the reference, say so, with the reason.
 - **Range conditions are enumerated, never spot-checked** (audit rule,
@@ -454,8 +454,8 @@ gate a commit. Everything else is an instrument.
 | `tools/parity_gap/parity_gap.py selftest` | Does the parity gap extractor/matcher work on synthetic fixtures? | EXISTS; PASS on 2026-12-27 |
 | `tools/parity_gap/parity_gap.py scan` | Which pinned AVM encoder/common functions have no name-matched counterpart in `src/`? | EXISTS; 2026-12-27 baseline: 3,377 definitions / 3,363 unique names, 0 matched, 3,363 unmatched unique names |
 | `tools/parity_gap/parity_gap.py benchmark` | How fast is a full reference scan? | EXISTS; 2026-12-28 median 6,039.49 ms (3 iterations) |
-| CTest suite | Does the project suite pass? | EXISTS; 85 tests on 2026-12-28, 85/85 passed (18.68 s) |
-| `tools/golden_gen/avm_*_golden.cpp` (SATD, SAD, entropy, FDCT4x4, FDCT8x8, FDCT16x16, FDCT32x32, FWHT4x4, DC pred, DC edge, bitwriter, quantize, adaptive quantize, IWHT4x4, IDCT4x4, IDCT8x8, IDCT16x16, IDCT32x32, block encode, block8x8, block16x16, frame encode, intra modes) | Do goldens come from AVM and stay untampered? | EXIST; `--verify` and `--selftest` PASS 2026-12-27 (SATD 12,010 B/6; SAD 3,554 B/35; entropy 2,024 B/4; entropy reader 4,352 B/5; FDCT4x4 3,157 B/6; FDCT8x8 6,287 B/6; FDCT16x16 18,310 B/6; FDCT32x32 63,782 B/6; FWHT4x4 3,189 B/6; DC pred 294,144 B/75; DC edge 8,854 B/125; bitwriter 3,509 B/6+29; quantize 44,176 B/5; adaptive quantize 166,158 B/7; quant builder 5,064 B/8; IWHT4x4 8,299 B/12; IDCT4x4 4,495 B/6; IDCT8x8 9,137 B/6; IDCT16x16 26,625 B/6; IDCT32x32 93,971 B/6; block encode 14,105 B/10; block8x8 19,004 B/6; block16x16 58,740 B/6; frame encode 9,524 B/2; intra modes 388,821 B/100); full bitstream golden gate still planned |
+| CTest suite | Does the project suite pass? | EXISTS; 88 tests on 2026-12-28, 88/88 passed (19.58 s) |
+| `tools/golden_gen/avm_*_golden.cpp` (SATD, SAD, entropy, FDCT4x4, FDCT8x8, FDCT16x16, FDCT32x32, FWHT4x4, DC pred, DC edge, bitwriter, quantize, adaptive quantize, IWHT4x4, IDCT4x4, IDCT8x8, IDCT16x16, IDCT32x32, block encode, block8x8, block16x16, block32x32, frame encode, intra modes) | Do goldens come from AVM and stay untampered? | EXIST; `--verify` and `--selftest` PASS 2026-12-27 (SATD 12,010 B/6; SAD 3,554 B/35; entropy 2,024 B/4; entropy reader 4,352 B/5; FDCT4x4 3,157 B/6; FDCT8x8 6,287 B/6; FDCT16x16 18,310 B/6; FDCT32x32 63,782 B/6; FWHT4x4 3,189 B/6; DC pred 294,144 B/75; DC edge 8,854 B/125; bitwriter 3,509 B/6+29; quantize 44,176 B/5; adaptive quantize 166,158 B/7; quant builder 5,064 B/8; IWHT4x4 8,299 B/12; IDCT4x4 4,495 B/6; IDCT8x8 9,137 B/6; IDCT16x16 26,625 B/6; IDCT32x32 93,971 B/6; block encode 14,105 B/10; block8x8 19,004 B/6; block16x16 58,740 B/6; block32x32 208,597 B/6; frame encode 9,524 B/2; intra modes 388,821 B/100); full bitstream golden gate still planned |
 | `tools/bench/av2vk_bench` | Kernel/pipeline latencies, before/after | EXISTS (non-CTest); 15/15 benchmarks PASS 2026-12-27 after AVM-golden verification; baseline in `docs/benchmark_harness_2026-12-27.md` |
 | `tools/cite_check.ps1` | Are `file:line` doc citations still true? | Planned; does not exist |
 
@@ -481,8 +481,8 @@ not a substitute for re-running the check. Counts are in the units named.
   writer, OBU/IVF framing, sequence header). The full AV2 encoder pipeline does
   not exist yet; the layer map is still mostly a plan.
 - **GPU code**: Vulkan compute in place (`av2vk_gpurt` static library, shaders in
-  `shaders/`). No CUDA code. Target is Vulkan compute (see section 7.4).
-- **Tests**: 85 CTest tests on 2026-12-28; 85/85 passed (18.68 s). Names are
+  `shaders/`). No CUDA code. Target is Vulkan compute (see section 7.3).
+- **Tests**: 88 CTest tests on 2026-12-28; 88/88 passed (19.58 s). Names are
   in README.md and `docs/reference_tooling_2026-12-27.md`.
 - **First AV2 primitives on Vulkan**: `VulkanCompute::Satd` matches pinned AVM
   v1.0.0 `avm_satd_c` (`avm_dsp/avg.c:210`) bit-exactly on 6 golden cases in
@@ -579,6 +579,11 @@ not a substitute for re-running the check. Counts are in the units named.
   `HighbdQuantizeB` (n=256, adaptive flag) -> `HighbdIdct16x16Add`; all 6
   AVM-composed golden cases match (bd 8/10/12, log_scale 0/1, adaptive, zero residual).
   Generator: `tools/golden_gen/avm_block16x16_golden.cpp`.
+- **32x32 composed block path (`l6_pipeline`)**: `EncodeIntraBlock32x32` runs
+  `HighbdIntraPredictor` (32x32) -> residual -> `HighbdFdct32x32` ->
+  `HighbdQuantizeB` (n=1024, adaptive flag) -> `HighbdIdct32x32Add`; all 6
+  AVM-composed golden cases match (bd 8/10/12, log_scale 0/1, adaptive, zero residual).
+  Generator: `tools/golden_gen/avm_block32x32_golden.cpp`.
 - **First frame-level intra encode core (`l6_pipeline`)**: `EncodeIntraFrameDc4x4`
   walks 4x4 blocks in raster order using availability DC modes (`kDc128`/
   `kDcLeft`/`kDcTop`/`kDc`), FDCT4x4, quantization and IWHT4x4/IDCT4x4
@@ -600,18 +605,13 @@ not a substitute for re-running the check. Counts are in the units named.
 
 - 250 files, 14,922,187 bytes under `spec/` (index.html, dated PDF, syntax_browser.html, `all_tables.h` + 245 table headers, CTC v9 PDF); all SHA-256 in `reference.lock.json`.
 
-### 7.3 AVM v1.0.0 reference checkout
-
-- Pin: tag `v1.0.0`, commit `966a7d7cd6fcf60360caf5dc413b2aeeb65e144d` (2026-05-26), 1,520 tracked files, BSD-3-Clause-Clear. Upstream `main` is newer and is NOT the pin.
-- Scale: `av2/` 368 files (encoder 188, common 138, decoder 26); `test/` 185, `tools/` 281.
-
-### 7.4 Environment (this machine)
+### 7.3 Environment (this machine)
 
 - Windows, RTX 3090 (24 GiB), driver 591.86, Vulkan 1.4.321/GPU0 1.4.325, SDK 1.4.370.0; CMake 4.3.2, Python 3.12.10, VS 2022; no CUDA 13. AVM built 2026-12-27.
 
-### 7.5 Gates
+### 7.4 Gates
 
-- Test suite: EXISTS, CMake + CTest, 85/85 passed on 2026-12-28 (18.68 s).
+- Test suite: EXISTS, CMake + CTest, 88/88 passed on 2026-12-28 (19.58 s).
 - Golden gate: does not exist yet.
 - Benchmark baseline: EXISTS, `tools/bench/av2vk_bench`, 15/15 PASS on
   2026-12-27; Phase-1 per-call medians include Vulkan setup/wait (e.g.
@@ -673,7 +673,7 @@ useless. Do not conflate them.
   = Blackwell). The RTX 3090 here is the baseline development device. The
   exact Vulkan API version floor, enabled extensions and feature bits are
   pinned when the first Vulkan slice lands; do not guess them.
-  Device details are measured in section 7.4.
+  Device details are measured in section 7.3.
 - **Build-time Vulkan tooling is required; the runtime is driver-only.** End users need only the display driver. Developers need Vulkan headers and a SPIR-V shader compiler (SDK at `C:\VulkanSDK\1.4.370.0`); if absent, fail clearly rather than substitute CUDA.
 - **Correctness-green is not performance-acceptable.** A passing shader test
   only claims "produces correct output," never "is fast enough to ship." Do not
@@ -972,6 +972,7 @@ is the authoritative map of every record; the table below names the main ones.
 | Composed 4x4 intra encode path (predict/transform/quantize/reconstruct) | `docs/avm_block_encode_2026-12-27.md` |
 | Frame-level intra encode loop (DC family + reconstruction feedback) | `docs/avm_frame_encode_gpu_2026-12-27.md` |
 | 16x16 composed block encode path | `docs/avm_block16x16_gpu_2026-12-28.md` |
+| 32x32 composed block encode path | `docs/avm_block32x32_gpu_2026-12-28.md` |
 | 8x8 composed block encode path | `docs/avm_block8x8_gpu_2026-12-28.md` |
 | Quantizer parameter derivation (qindex -> per-plane arrays) | `docs/avm_quant_builder_2026-12-28.md` |
 | Current GPU API target | `AGENTS.md` sections 1 and 9: Vulkan compute on RTX 30 series and newer |

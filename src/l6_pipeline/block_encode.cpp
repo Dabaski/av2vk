@@ -274,4 +274,57 @@ bool EncodeIntraBlock16x16(VulkanCompute *compute,
   return true;
 }
 
+bool EncodeIntraBlock32x32(VulkanCompute *compute,
+                             const std::vector<uint16_t> &src,
+                             const std::vector<uint16_t> &above,
+                             const std::vector<uint16_t> &left,
+                             const IntraBlock4x4Params &params,
+                             IntraBlock32x32Result *result) {
+  if (compute == nullptr || result == nullptr) return false;
+  if (src.size() < 1024) return false;
+  if (above.size() < 32) return false;
+  if (left.size() < 32) return false;
+  if (params.scan.size() < 1024) return false;
+  if (params.lossless) return false;  // no 32x32 lossless IWHT in the port
+
+  std::vector<uint16_t> above_ext(34, 0);
+  std::vector<uint16_t> left_ext(34, 0);
+  for (int i = 0; i < 32; ++i) {
+    above_ext[static_cast<size_t>(1 + i)] = above[static_cast<size_t>(i)];
+    left_ext[static_cast<size_t>(1 + i)] = left[static_cast<size_t>(i)];
+  }
+  result->prediction.assign(1024, 0);
+  if (!compute->HighbdIntraPredictor(params.predictor_mode, above_ext,
+                                      left_ext, 32, 32, 32,
+                                      &result->prediction, params.bit_depth)) {
+    return false;
+  }
+
+  std::vector<int16_t> residual(1024);
+  for (int i = 0; i < 1024; ++i) {
+    const int v = static_cast<int>(src[static_cast<size_t>(i)]) -
+                   static_cast<int>(result->prediction[static_cast<size_t>(i)]);
+    residual[static_cast<size_t>(i)] = static_cast<int16_t>(v);
+  }
+
+  if (!compute->HighbdFdct32x32(residual, 32, &result->coeff)) {
+    return false;
+  }
+
+  if (!compute->HighbdQuantizeB(
+          result->coeff, params.scan, 1024, params.zbin, params.rnd,
+          params.quant, params.quant_shift, params.dequant, params.log_scale,
+          &result->qcoeff, &result->dqcoeff, &result->eob,
+          params.adaptive_quant)) {
+    return false;
+  }
+
+  result->recon = result->prediction;
+  if (!compute->HighbdIdct32x32Add(result->dqcoeff, params.bit_depth, 32,
+                                     &result->recon)) {
+    return false;
+  }
+  return true;
+}
+
 }  // namespace av2vk
