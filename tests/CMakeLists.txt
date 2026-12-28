@@ -176,6 +176,11 @@ target_link_libraries(frame_modes_gpu_test PRIVATE av2vk_pipeline)
 target_include_directories(frame_modes_gpu_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
 add_test(NAME frame_modes_gpu COMMAND frame_modes_gpu_test)
 
+add_executable(mode_search_gpu_test mode_search_gpu_test.cpp)
+target_link_libraries(mode_search_gpu_test PRIVATE av2vk_pipeline)
+target_include_directories(mode_search_gpu_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
+add_test(NAME mode_search_gpu COMMAND mode_search_gpu_test)
+
 add_executable(frame_yuv_gpu_test frame_yuv_gpu_test.cpp)
 target_link_libraries(frame_yuv_gpu_test PRIVATE av2vk_pipeline)
 target_include_directories(frame_yuv_gpu_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")

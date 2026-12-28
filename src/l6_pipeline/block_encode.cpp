@@ -156,6 +156,7 @@ bool EncodeIntraChromaPlane(
   result->blocks_x = blocks_x;
   result->blocks_y = blocks_y;
   result->coeffs_per_block = ncoeff;
+  result->predictor_modes.clear();
   result->recon.assign(static_cast<size_t>(plane_width) * plane_height, 0);
   result->qcoeff.assign(num_blocks * static_cast<size_t>(ncoeff), 0);
   result->eob.assign(num_blocks, 0);
@@ -399,6 +400,7 @@ bool EncodeIntraFrameDc(VulkanCompute *compute,
   result->blocks_x = blocks_x;
   result->blocks_y = blocks_y;
   result->coeffs_per_block = ncoeff;
+  result->predictor_modes.clear();
   result->recon.assign(static_cast<size_t>(width) * height, 0);
   result->qcoeff.assign(num_blocks * static_cast<size_t>(ncoeff), 0);
   result->eob.assign(num_blocks, 0);
@@ -955,6 +957,7 @@ bool EncodeIntraFrameDr(VulkanCompute *compute,
   result->blocks_x = blocks_x;
   result->blocks_y = blocks_y;
   result->coeffs_per_block = ncoeff;
+  result->predictor_modes.clear();
   result->recon.assign(static_cast<size_t>(width) * height, 0);
   result->qcoeff.assign(num_blocks * static_cast<size_t>(ncoeff), 0);
   result->eob.assign(num_blocks, 0);
@@ -1154,6 +1157,7 @@ bool EncodeIntraFrameMode(VulkanCompute *compute,
   result->blocks_x = blocks_x;
   result->blocks_y = blocks_y;
   result->coeffs_per_block = ncoeff;
+  result->predictor_modes.clear();
   result->recon.assign(static_cast<size_t>(width) * height, 0);
   result->qcoeff.assign(num_blocks * static_cast<size_t>(ncoeff), 0);
   result->eob.assign(num_blocks, 0);
@@ -1246,6 +1250,217 @@ bool EncodeIntraFrameMode(VulkanCompute *compute,
         }
       }
       const size_t bi = static_cast<size_t>(by) * blocks_x + bx;
+      for (int k = 0; k < ncoeff; ++k) {
+        result->qcoeff[bi * static_cast<size_t>(ncoeff) +
+                        static_cast<size_t>(k)] =
+            block_qcoeff[static_cast<size_t>(k)];
+      }
+      result->eob[bi] = block_eob;
+    }
+  }
+  return true;
+}
+
+bool SelectIntraMode(VulkanCompute *compute,
+                       const std::vector<uint16_t> &src,
+                       const std::vector<uint16_t> &above_ext,
+                       const std::vector<uint16_t> &left_ext, int width,
+                       int height, int bit_depth,
+                       const std::vector<IntraPredictorMode> &candidates,
+                       IntraPredictorMode *best_mode, int64_t *best_sad) {
+  if (compute == nullptr || best_mode == nullptr || best_sad == nullptr) {
+    return false;
+  }
+  if (candidates.empty()) return false;
+  if (width <= 0 || height <= 0) return false;
+  if (src.size() < static_cast<size_t>(width) * static_cast<size_t>(height)) {
+    return false;
+  }
+  if (above_ext.size() < static_cast<size_t>(width) + 2 ||
+      left_ext.size() < static_cast<size_t>(height) + 2) {
+    return false;
+  }
+  if (bit_depth != 8 && bit_depth != 10 && bit_depth != 12) return false;
+
+  bool have_best = false;
+  int64_t best = 0;
+  IntraPredictorMode best_val = candidates[0];
+  const int area = width * height;
+  for (IntraPredictorMode mode : candidates) {
+    std::vector<uint16_t> pred(static_cast<size_t>(area), 0);
+    if (!compute->HighbdIntraPredictor(mode, above_ext, left_ext, width,
+                                        height, width, &pred, bit_depth)) {
+      return false;
+    }
+    int64_t sad = 0;
+    for (int k = 0; k < area; ++k) {
+      const int d = static_cast<int>(src[static_cast<size_t>(k)]) -
+                     static_cast<int>(pred[static_cast<size_t>(k)]);
+      sad += (d < 0) ? -d : d;
+    }
+    if (!have_best || sad < best) {
+      have_best = true;
+      best = sad;
+      best_val = mode;
+    }
+  }
+  *best_mode = best_val;
+  *best_sad = best;
+  return true;
+}
+
+bool EncodeIntraFrameSearch(VulkanCompute *compute,
+                              const std::vector<uint16_t> &src, int width,
+                              int height, int block_size,
+                              const IntraBlock4x4Params &params,
+                              IntraFrameMultiBlockResult *result) {
+  if (compute == nullptr || result == nullptr) return false;
+  if (block_size != 4 && block_size != 8 && block_size != 16 &&
+      block_size != 32 && block_size != 64) {
+    return false;
+  }
+  if (width <= 0 || height <= 0 || (width % block_size) != 0 ||
+      (height % block_size) != 0) {
+    return false;
+  }
+  if (src.size() < static_cast<size_t>(width) * static_cast<size_t>(height)) {
+    return false;
+  }
+  if (params.lossless) return false;
+  if (params.bit_depth != 8 && params.bit_depth != 10 &&
+      params.bit_depth != 12) {
+    return false;
+  }
+  if (params.transform_type == IntraTransformType::kIdtx && block_size == 64) {
+    return false;
+  }
+  const int area = block_size * block_size;
+  const int ncoeff = (block_size == 64) ? 1024 : area;
+  if (params.scan.size() < static_cast<size_t>(ncoeff)) return false;
+
+  const int blocks_x = width / block_size;
+  const int blocks_y = height / block_size;
+  const size_t num_blocks = static_cast<size_t>(blocks_x) * blocks_y;
+  result->block_size = block_size;
+  result->blocks_x = blocks_x;
+  result->blocks_y = blocks_y;
+  result->coeffs_per_block = ncoeff;
+  result->predictor_modes.clear();
+  result->recon.assign(static_cast<size_t>(width) * height, 0);
+  result->qcoeff.assign(num_blocks * static_cast<size_t>(ncoeff), 0);
+  result->eob.assign(num_blocks, 0);
+  result->predictor_modes.assign(num_blocks, 0);
+
+  const int base = 128 << (params.bit_depth - 8);
+  for (int by = 0; by < blocks_y; ++by) {
+    for (int bx = 0; bx < blocks_x; ++bx) {
+      const bool have_top = by > 0;
+      const bool have_left = bx > 0;
+      const int x0 = bx * block_size;
+      const int y0 = by * block_size;
+      std::vector<uint16_t> block_src(static_cast<size_t>(area));
+      for (int y = 0; y < block_size; ++y) {
+        for (int x = 0; x < block_size; ++x) {
+          block_src[static_cast<size_t>(y * block_size + x)] =
+              src[static_cast<size_t>(y0 + y) * width + x0 + x];
+        }
+      }
+      std::vector<uint16_t> above_ext(static_cast<size_t>(block_size) + 2, 0);
+      std::vector<uint16_t> left_ext(static_cast<size_t>(block_size) + 2, 0);
+      uint16_t tl = static_cast<uint16_t>(base);
+      if (have_top && have_left) {
+        tl = result->recon[static_cast<size_t>(y0 - 1) * width + (x0 - 1)];
+      } else if (have_top) {
+        tl = result->recon[static_cast<size_t>(y0 - 1) * width + x0];
+      } else if (have_left) {
+        tl = result->recon[static_cast<size_t>(y0) * width + (x0 - 1)];
+      }
+      above_ext[0] = tl;
+      left_ext[0] = tl;
+      const uint16_t left0 =
+          have_left ? result->recon[static_cast<size_t>(y0) * width + (x0 - 1)]
+                     : static_cast<uint16_t>(base + 1);
+      const uint16_t above0 =
+          have_top ? result->recon[static_cast<size_t>(y0 - 1) * width + x0]
+                    : static_cast<uint16_t>(base - 1);
+      for (int i = 0; i < block_size; ++i) {
+        if (have_top) {
+          above_ext[static_cast<size_t>(1 + i)] =
+              result->recon[static_cast<size_t>(y0 - 1) * width + x0 + i];
+        } else if (have_left) {
+          above_ext[static_cast<size_t>(1 + i)] = left0;
+        } else {
+          above_ext[static_cast<size_t>(1 + i)] =
+              static_cast<uint16_t>(base - 1);
+        }
+        if (have_left) {
+          left_ext[static_cast<size_t>(1 + i)] =
+              result->recon[static_cast<size_t>(y0 + i) * width + (x0 - 1)];
+        } else if (have_top) {
+          left_ext[static_cast<size_t>(1 + i)] = above0;
+        } else {
+          left_ext[static_cast<size_t>(1 + i)] =
+              static_cast<uint16_t>(base + 1);
+        }
+      }
+      if (have_top && (x0 + block_size) < width) {
+        above_ext[static_cast<size_t>(block_size + 1)] =
+            result->recon[static_cast<size_t>(y0 - 1) * width +
+                           x0 + block_size];
+      } else {
+        above_ext[static_cast<size_t>(block_size + 1)] =
+            above_ext[static_cast<size_t>(block_size)];
+      }
+      left_ext[static_cast<size_t>(block_size + 1)] =
+          left_ext[static_cast<size_t>(block_size)];
+
+      std::vector<IntraPredictorMode> candidates;
+      if (!have_top && !have_left) {
+        candidates.push_back(IntraPredictorMode::kDc128);
+      } else if (!have_top && have_left) {
+        candidates.push_back(IntraPredictorMode::kDcLeft);
+      } else if (have_top && !have_left) {
+        candidates.push_back(IntraPredictorMode::kDcTop);
+      } else {
+        candidates.push_back(IntraPredictorMode::kDc);
+      }
+      if (have_top) candidates.push_back(IntraPredictorMode::kVertical);
+      if (have_left) candidates.push_back(IntraPredictorMode::kHorizontal);
+      if (have_top && have_left) {
+        candidates.push_back(IntraPredictorMode::kPaeth);
+        candidates.push_back(IntraPredictorMode::kSmooth);
+        candidates.push_back(IntraPredictorMode::kSmoothV);
+        candidates.push_back(IntraPredictorMode::kSmoothH);
+      }
+      IntraPredictorMode chosen = IntraPredictorMode::kDc;
+      int64_t sad = 0;
+      if (!SelectIntraMode(compute, block_src, above_ext, left_ext,
+                            block_size, block_size, params.bit_depth,
+                            candidates, &chosen, &sad)) {
+        return false;
+      }
+      const size_t bi = static_cast<size_t>(by) * blocks_x + bx;
+      result->predictor_modes[bi] = static_cast<int32_t>(chosen);
+      std::vector<uint16_t> pred(static_cast<size_t>(area), 0);
+      if (!compute->HighbdIntraPredictor(
+              chosen, above_ext, left_ext, block_size, block_size, block_size,
+              &pred, params.bit_depth)) {
+        return false;
+      }
+      std::vector<uint16_t> block_recon;
+      std::vector<int32_t> block_qcoeff;
+      uint16_t block_eob = 0;
+      if (!EncodeIntraBlockFromPrediction(
+              compute, block_src, pred, block_size, params, &block_recon,
+              &block_qcoeff, &block_eob)) {
+        return false;
+      }
+      for (int y = 0; y < block_size; ++y) {
+        for (int x = 0; x < block_size; ++x) {
+          result->recon[static_cast<size_t>(y0 + y) * width + x0 + x] =
+              block_recon[static_cast<size_t>(y * block_size + x)];
+        }
+      }
       for (int k = 0; k < ncoeff; ++k) {
         result->qcoeff[bi * static_cast<size_t>(ncoeff) +
                         static_cast<size_t>(k)] =

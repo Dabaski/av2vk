@@ -219,6 +219,9 @@ struct IntraFrameMultiBlockResult {
   std::vector<uint16_t> recon;  // width * height
   std::vector<int32_t> qcoeff;  // num_blocks * coeffs_per_block
   std::vector<uint16_t> eob;    // num_blocks
+  // Filled by EncodeIntraFrameSearch: chosen IntraPredictorMode per block in
+  // raster order. Empty for the fixed-mode frame entry points.
+  std::vector<int32_t> predictor_modes;
 };
 
 // Multi-size raster-order frame-level intra encode core. width and height
@@ -286,6 +289,37 @@ bool EncodeIntraFrameMode(VulkanCompute *compute,
                            IntraPredictorMode predictor_mode,
                            const IntraBlock4x4Params &params,
                            IntraFrameMultiBlockResult *result);
+
+// Heuristic mode selection over caller-provided AVM-parity predictors.
+// Predicts the block with each candidate through HighbdIntraPredictor and
+// returns the candidate with minimum sum of absolute differences against src.
+// Ties keep the earliest candidate. src holds width*height samples;
+// above_ext/left_ext use the HighbdIntraPredictor layout and must hold at
+// least width+2 / height+2 samples; bit_depth must be 8, 10 or 12.
+bool SelectIntraMode(VulkanCompute *compute,
+                       const std::vector<uint16_t> &src,
+                       const std::vector<uint16_t> &above_ext,
+                       const std::vector<uint16_t> &left_ext, int width,
+                       int height, int bit_depth,
+                       const std::vector<IntraPredictorMode> &candidates,
+                       IntraPredictorMode *best_mode, int64_t *best_sad);
+
+// Heuristic-search frame-level intra encode core. For every block it builds the
+// same availability edge buffers as EncodeIntraFrameMode and selects the best
+// predictor by minimum SAD among:
+//   - the availability DC mode (kDc128/kDcLeft/kDcTop/kDc),
+//   - kVertical when a reconstructed row above exists,
+//   - kHorizontal when a reconstructed column to the left exists,
+//   - kPaeth/kSmooth/kSmoothV/kSmoothH when both top and left exist.
+// Selected modes are stored in result->predictor_modes. The block is then
+// reconstructed with that prediction and params.transform_type (DCT_DCT, or
+// IDTX for sizes up to 32); non-lossless only; square block sizes 4/8/16/32/64.
+// This is a heuristic SAD selection, not AVM's RD-based mode decision.
+bool EncodeIntraFrameSearch(VulkanCompute *compute,
+                              const std::vector<uint16_t> &src, int width,
+                              int height, int block_size,
+                              const IntraBlock4x4Params &params,
+                              IntraFrameMultiBlockResult *result);
 
 struct IntraYuv420FrameResult {
   IntraFrameMultiBlockResult y;
