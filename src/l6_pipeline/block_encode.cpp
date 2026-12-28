@@ -451,4 +451,109 @@ bool EncodeIntraBlock64x64(VulkanCompute *compute,
   return true;
 }
 
+bool EncodeIntraBlockDr(VulkanCompute *compute,
+                          const std::vector<uint16_t> &src,
+                          const std::vector<uint16_t> &above_ext,
+                          const std::vector<uint16_t> &left_ext, int width,
+                          int height, int angle, bool use_idif,
+                          bool disable_edge_filter, int filter_type,
+                          const IntraBlock4x4Params &params,
+                          IntraBlockDrResult *result) {
+  if (compute == nullptr || result == nullptr) return false;
+  if (width != height ||
+      (width != 4 && width != 8 && width != 16 && width != 32 &&
+       width != 64)) {
+    return false;
+  }
+  const int area = width * height;
+  const int ncoeff = (width == 64) ? 1024 : area;
+  if (src.size() < static_cast<size_t>(area)) return false;
+  const size_t edge_needed =
+      static_cast<size_t>(width) + static_cast<size_t>(height) + 3;
+  if (above_ext.size() < edge_needed || left_ext.size() < edge_needed) {
+    return false;
+  }
+  if (params.scan.size() < static_cast<size_t>(ncoeff)) return false;
+  if (params.lossless && width != 4) return false;
+
+  result->width = width;
+  result->height = height;
+  result->prediction.assign(static_cast<size_t>(area), 0);
+  if (!compute->HighbdDrIntraPredictor(
+          angle, use_idif, disable_edge_filter, filter_type, above_ext,
+          left_ext, width, height, width, params.bit_depth,
+          &result->prediction)) {
+    return false;
+  }
+
+  std::vector<int16_t> residual(static_cast<size_t>(area));
+  for (int i = 0; i < area; ++i) {
+    const int v = static_cast<int>(src[static_cast<size_t>(i)]) -
+                   static_cast<int>(result->prediction[static_cast<size_t>(i)]);
+    residual[static_cast<size_t>(i)] = static_cast<int16_t>(v);
+  }
+
+  bool ok = false;
+  if (width == 4) {
+    if (params.lossless) {
+      ok = compute->HighbdFwht4x4(residual, 4, &result->coeff);
+    } else {
+      ok = compute->Fdct4x4(residual, 4, &result->coeff);
+    }
+  } else if (width == 8) {
+    ok = compute->HighbdFdct8x8(residual, 8, &result->coeff);
+  } else if (width == 16) {
+    ok = compute->HighbdFdct16x16(residual, 16, &result->coeff);
+  } else if (width == 32) {
+    ok = compute->HighbdFdct32x32(residual, 32, &result->coeff);
+  } else {
+    ok = compute->HighbdFdct64x64(residual, 64, &result->coeff);
+  }
+  if (!ok) return false;
+
+  if (!compute->HighbdQuantizeB(
+          result->coeff, params.scan, ncoeff, params.zbin, params.rnd,
+          params.quant, params.quant_shift, params.dequant, params.log_scale,
+          &result->qcoeff, &result->dqcoeff, &result->eob,
+          params.adaptive_quant)) {
+    return false;
+  }
+
+  result->recon = result->prediction;
+  if (width == 4) {
+    if (params.lossless) {
+      if (!compute->HighbdIwht4x4(result->dqcoeff, result->eob,
+                                    params.bit_depth, 4, &result->recon)) {
+        return false;
+      }
+    } else {
+      if (!compute->HighbdIdct4x4Add(result->dqcoeff, params.bit_depth, 4,
+                                      &result->recon)) {
+        return false;
+      }
+    }
+  } else if (width == 8) {
+    if (!compute->HighbdIdct8x8Add(result->dqcoeff, params.bit_depth, 8,
+                                     &result->recon)) {
+      return false;
+    }
+  } else if (width == 16) {
+    if (!compute->HighbdIdct16x16Add(result->dqcoeff, params.bit_depth, 16,
+                                      &result->recon)) {
+      return false;
+    }
+  } else if (width == 32) {
+    if (!compute->HighbdIdct32x32Add(result->dqcoeff, params.bit_depth, 32,
+                                      &result->recon)) {
+      return false;
+    }
+  } else {
+    if (!compute->HighbdIdct64x64Add(result->dqcoeff, params.bit_depth, 64,
+                                      &result->recon)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 }  // namespace av2vk

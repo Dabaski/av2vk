@@ -75,6 +75,17 @@ struct IntraBlock64x64Result {
   std::vector<uint16_t> recon;       // 4096, stride 64
 };
 
+struct IntraBlockDrResult {
+  int width = 0;
+  int height = 0;
+  std::vector<uint16_t> prediction;  // width * height
+  std::vector<int32_t> coeff;        // ncoeff (area, or 1024 for 64x64)
+  std::vector<int32_t> qcoeff;       // ncoeff
+  std::vector<int32_t> dqcoeff;      // ncoeff
+  uint16_t eob = 0;
+  std::vector<uint16_t> recon;       // width * height
+};
+
 // Runs the composed 4x4 intra encode path on Vulkan:
 //   1. HighbdDcPredictor(4x4) -> prediction
 //   2. residual = src - prediction
@@ -155,6 +166,23 @@ bool EncodeIntraBlock64x64(VulkanCompute *compute,
                             const std::vector<uint16_t> &left,
                             const IntraBlock4x4Params &params,
                             IntraBlock64x64Result *result);
+
+// Runs the composed directional intra block encode path on Vulkan for a square
+// block of size 4, 8, 16, 32 or 64. Prediction uses HighbdDrIntraPredictor
+// (AVM filtered directional prediction, including IDIF when use_idif is true,
+// and V/H at angles 90/180). above_ext/left_ext use the HighbdIntraPredictor
+// edge layout and must hold at least width + height + 3 samples. angle is
+// 1..269; filter_type is 0 or 1; disable_edge_filter disables AVM edge
+// filtering. params.scan must hold at least ncoeff entries (area, or 1024 for
+// block size 64). params.lossless is supported only for width == 4.
+bool EncodeIntraBlockDr(VulkanCompute *compute,
+                          const std::vector<uint16_t> &src,
+                          const std::vector<uint16_t> &above_ext,
+                          const std::vector<uint16_t> &left_ext, int width,
+                          int height, int angle, bool use_idif,
+                          bool disable_edge_filter, int filter_type,
+                          const IntraBlock4x4Params &params,
+                          IntraBlockDrResult *result);
 
 struct IntraFrameEncodeResult {
   std::vector<uint16_t> recon;  // width * height
