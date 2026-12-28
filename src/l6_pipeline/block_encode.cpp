@@ -1,5 +1,6 @@
 // Pipeline layer (l6_pipeline) for the AV2 Vulkan encoder.
 #include "av2vk/block_encode.h"
+#include "av2vk/cfl_alpha.h"
 
 #include <cstdint>
 #include <vector>
@@ -7,6 +8,51 @@
 namespace av2vk {
 
 namespace {
+
+bool ComputeCflLumaQ3(const std::vector<uint16_t> &luma_crop, int luma_bs,
+                        int filter_type, std::vector<uint16_t> *q3) {
+  if (q3 == nullptr || luma_crop.size() < static_cast<size_t>(luma_bs) * luma_bs) {
+    return false;
+  }
+  if (filter_type < 0 || filter_type > 2) return false;
+  const int bs = luma_bs / 2;
+  q3->assign(static_cast<size_t>(bs) * 128u, 0);
+  const int S = luma_bs;
+  for (int r = 0; r < bs; ++r) {
+    for (int c = 0; c < bs; ++c) {
+      const int i = 2 * c;
+      const int j = 2 * r;
+      int v = 0;
+      if (filter_type == 0) {
+        v = (static_cast<int>(luma_crop[static_cast<size_t>(j * S + i)]) +
+             static_cast<int>(luma_crop[static_cast<size_t>(j * S + i + 1)]) +
+             static_cast<int>(luma_crop[static_cast<size_t>((j + 1) * S + i)]) +
+             static_cast<int>(luma_crop[static_cast<size_t>((j + 1) * S + i + 1)]))
+            << 1;
+      } else if (filter_type == 1) {
+        const int left = (i & (-64)) > (i - 1) ? (i & (-64)) : (i - 1);
+        v = static_cast<int>(luma_crop[static_cast<size_t>(j * S + left)]) +
+            2 * static_cast<int>(luma_crop[static_cast<size_t>(j * S + i)]) +
+            static_cast<int>(luma_crop[static_cast<size_t>(j * S + i + 1)]) +
+            static_cast<int>(luma_crop[static_cast<size_t>((j + 1) * S + left)]) +
+            2 * static_cast<int>(luma_crop[static_cast<size_t>((j + 1) * S + i)]) +
+            static_cast<int>(luma_crop[static_cast<size_t>((j + 1) * S + i + 1)]);
+      } else {
+        const int left = (i & (-64)) > (i - 1) ? (i & (-64)) : (i - 1);
+        const int top = ((j & 63) == 0) ? i : (i - S);
+        const int bot = i + S;
+        v = static_cast<int>(luma_crop[static_cast<size_t>(j * S + left)]) +
+            4 * static_cast<int>(luma_crop[static_cast<size_t>(j * S + i)]) +
+            static_cast<int>(luma_crop[static_cast<size_t>(j * S + i + 1)]) +
+            static_cast<int>(luma_crop[static_cast<size_t>(j * S + top)]) +
+            static_cast<int>(luma_crop[static_cast<size_t>(j * S + bot)]);
+      }
+      (*q3)[static_cast<size_t>(r) * 128u + static_cast<size_t>(c)] =
+          static_cast<uint16_t>(v);
+    }
+  }
+  return true;
+}
 
 bool EncodeIntraBlockFromPrediction(
     VulkanCompute *compute, const std::vector<uint16_t> &src,
@@ -82,7 +128,8 @@ bool EncodeIntraChromaPlane(
     VulkanCompute *compute, const std::vector<uint16_t> &src,
     int plane_width, int plane_height, int block_size,
     const IntraBlock4x4Params &params, const std::vector<uint16_t> &luma_recon,
-    int luma_width, bool use_cfl, int alpha_q3, int filter_type,
+    int luma_width, bool use_cfl, bool auto_alpha, int alpha_q3,
+    int filter_type,
     IntraFrameMultiBlockResult *result) {
   if (compute == nullptr || result == nullptr) return false;
   if (plane_width <= 0 || plane_height <= 0 ||
@@ -174,9 +221,19 @@ bool EncodeIntraChromaPlane(
                             luma_x0 + xx];
           }
         }
+        int effective_alpha = alpha_q3;
+        if (auto_alpha) {
+          std::vector<uint16_t> luma_q3;
+          if (!ComputeCflLumaQ3(luma_crop, luma_bs, filter_type, &luma_q3)) {
+            return false;
+          }
+          effective_alpha = DeriveCflAlpha(
+              luma_q3.data(), block_src.data(), block_size, block_size, 128,
+              block_size);
+        }
         if (!compute->HighbdCflPredictLuma(
                 luma_crop, luma_bs, block_size, block_size, filter_type,
-                alpha_q3, params.bit_depth, block_size, &pred)) {
+                effective_alpha, params.bit_depth, block_size, &pred)) {
           return false;
         }
       }
@@ -1000,12 +1057,14 @@ bool EncodeIntraFrameDcYuv420(VulkanCompute *compute,
   if (use_cfl_u || use_cfl_v) {
     if (!EncodeIntraChromaPlane(compute, u, cw, ch, block_size, params,
                                  result->y.recon, width, use_cfl_u,
+                                 cfl->auto_alpha_u,
                                  cfl->alpha_u_q3, cfl->filter_type,
                                  &result->u)) {
       return false;
     }
     if (!EncodeIntraChromaPlane(compute, v, cw, ch, block_size, params,
                                  result->y.recon, width, use_cfl_v,
+                                 cfl->auto_alpha_v,
                                  cfl->alpha_v_q3, cfl->filter_type,
                                  &result->v)) {
       return false;

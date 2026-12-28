@@ -279,6 +279,11 @@ struct IntraYuv420FrameResult {
 struct IntraCflParams {
   bool use_cfl_u = false;
   bool use_cfl_v = false;
+  // If true, derive alpha per chroma block from AVM's least-squares formula
+  // (DeriveCflAlpha in l3_transforms) using the reconstructed luma q3 and the
+  // source chroma block; alpha_u_q3/alpha_v_q3 are then ignored.
+  bool auto_alpha_u = false;
+  bool auto_alpha_v = false;
   int alpha_u_q3 = 0;
   int alpha_v_q3 = 0;
   int filter_type = 0;  // 0 = 2x2 average, 1 = 1-2-1, 2 = colocated
