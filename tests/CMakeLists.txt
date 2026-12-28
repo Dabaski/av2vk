@@ -131,6 +131,11 @@ target_link_libraries(block_dr_gpu_test PRIVATE av2vk_pipeline)
 target_include_directories(block_dr_gpu_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
 add_test(NAME block_dr_gpu COMMAND block_dr_gpu_test)
 
+add_executable(block_dr_rect_gpu_test block_dr_rect_gpu_test.cpp)
+target_link_libraries(block_dr_rect_gpu_test PRIVATE av2vk_pipeline)
+target_include_directories(block_dr_rect_gpu_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
+add_test(NAME block_dr_rect_gpu COMMAND block_dr_rect_gpu_test)
+
 add_executable(block_idtx_gpu_test block_idtx_gpu_test.cpp)
 target_link_libraries(block_idtx_gpu_test PRIVATE av2vk_pipeline)
 target_include_directories(block_idtx_gpu_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")

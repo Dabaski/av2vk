@@ -761,13 +761,20 @@ bool EncodeIntraBlockDr(VulkanCompute *compute,
                           const IntraBlock4x4Params &params,
                           IntraBlockDrResult *result) {
   if (compute == nullptr || result == nullptr) return false;
-  if (width != height ||
-      (width != 4 && width != 8 && width != 16 && width != 32 &&
-       width != 64)) {
-    return false;
+  auto valid_dim = [](int v) {
+    return v == 4 || v == 8 || v == 16 || v == 32 || v == 64;
+  };
+  if (!valid_dim(width) || !valid_dim(height)) return false;
+  const bool is_square = (width == height);
+  if (!is_square) {
+    // Rectangular composed blocks currently support only IDTX, with both
+    // dimensions in {4,8,16,32}.
+    if (width > 32 || height > 32) return false;
+    if (params.transform_type != IntraTransformType::kIdtx) return false;
+    if (params.lossless) return false;
   }
   const int area = width * height;
-  const int ncoeff = (width == 64) ? 1024 : area;
+  const int ncoeff = (is_square && width == 64) ? 1024 : area;
   if (src.size() < static_cast<size_t>(area)) return false;
   const size_t edge_needed =
       static_cast<size_t>(width) + static_cast<size_t>(height) + 3;
@@ -775,7 +782,7 @@ bool EncodeIntraBlockDr(VulkanCompute *compute,
     return false;
   }
   if (params.scan.size() < static_cast<size_t>(ncoeff)) return false;
-  if (params.lossless && width != 4) return false;
+  if (params.lossless && (width != 4 || height != 4)) return false;
   if (params.lossless && params.transform_type == IntraTransformType::kIdtx) {
     return false;
   }
@@ -801,7 +808,10 @@ bool EncodeIntraBlockDr(VulkanCompute *compute,
     return false;
   }
   bool ok = false;
-  if (width == 4) {
+  if (!is_square) {
+    ok = compute->HighbdIdtxForward2D(residual, width, width, height,
+                                      &result->coeff);
+  } else if (width == 4) {
     if (params.lossless) {
       ok = compute->HighbdFwht4x4(residual, 4, &result->coeff);
     } else if (params.transform_type == IntraTransformType::kIdtx) {
@@ -835,7 +845,13 @@ bool EncodeIntraBlockDr(VulkanCompute *compute,
   }
 
   result->recon = result->prediction;
-  if (width == 4) {
+  if (!is_square) {
+    if (!compute->HighbdIdtxInverseAdd2D(result->dqcoeff, width, height,
+                                          params.bit_depth, width,
+                                          &result->recon)) {
+      return false;
+    }
+  } else if (width == 4) {
     if (params.lossless) {
       if (!compute->HighbdIwht4x4(result->dqcoeff, result->eob,
                                     params.bit_depth, 4, &result->recon)) {

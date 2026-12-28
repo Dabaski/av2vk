@@ -85,11 +85,11 @@ python tools\parity_gap\parity_gap.py benchmark --iterations 3
   - `reference: files=268 functions=3377 unique_names=3363`
   - `project:   files=22 functions=170 unique_names=157` (re-measured after adding BuildIvfStillPicture)
   - `matched unique names=0; unmatched unique names=3363`
-  - `elapsed_ms=5807.85`
+  - `elapsed_ms=5830.44`
   - JSON report written to `build/reports/parity_gap.json` (463,047 bytes at this run; `build/` is gitignored).
 - **Project function names found in `src/`:** 155 unique names from `src/l2_gpurt`, `src/l3_transforms`, `src/l6_pipeline`, `src/l7_entropy` and `src/l8_bitstream`; the full list is in the JSON report. It includes `VulkanCompute`, `Satd`, `Sad`, `Fdct4x4`, `Fwht4x4`, `HighbdFwht4x4`, `HighbdIdtxForward`, `HighbdIdtxForward2D`, `HighbdIdtxInverseAdd2D`, `HighbdIdtxInverseAdd`, `HighbdFdct8x8`, `HighbdFdct16x16`, `HighbdFdct32x32`, `HighbdFdct64x64`, `HighbdDcPredictor`, `HighbdIntraPredictor`, `HighbdDirectionalPredictor`, `HighbdDrIntraPredictor`, `HighbdCflPredict`, `HighbdCflPredictLuma`, `ComputeCflLumaQ3`, `HighbdQuantizeB`, `HighbdIwht4x4`, `HighbdIdct4x4Add`, `HighbdIdct8x8Add`, `HighbdIdct16x16Add`, `HighbdIdct32x32Add`, `HighbdIdct64x64Add`, `BuildQuantizerParams`, `DeriveCflAlpha`, `EncodeIntraBlock4x4`, `EncodeIntraBlock8x8`, `EncodeIntraBlock16x16`, `EncodeIntraBlock32x32`, `EncodeIntraBlock64x64`, `EncodeIntraBlockDr`, `EncodeIntraFrameDc4x4`, `EncodeIntraFrameDc`, `EncodeIntraFrameDr`, `EncodeIntraFrameDcYuv420`, `EncodeIntraChromaPlane`, `EntropyWriter`, `EntropyReader`, `OdEcTellFrac`, `BitWriter`, `WriteObuHeader`, `WriteUlebObuSize`, `AppendObu`, `MakeIvfHeader`, `AppendIvfFrame`, `WriteSequenceHeader`, `AppendSequenceHeaderObu`, `KeyFrameHeader`, `WriteKeyFrameHeader`, `AppendTemporalDelimiterObu`, `AppendStillPicturePrefix`, `AppendStillPictureBitstream`, `BuildIvfStillPicture`, `AppendKeyFrameObu`.
 - **Live anchor check:** the reference names `avm_strcmp`, `avm_write_one_yuv_frame`, `avm_band_search`, `get_ref_frame`, `frame_is_intra_only` are all present in the inventory.
-- **Speed (3 iterations of a full live scan, after adding BuildIvfStillPicture):** min 5,699.23 ms, median 5,750.62 ms, max 5,772.64 ms, mean 5,740.83 ms; samples `[5772.64, 5750.62, 5699.23]` ms.
+- **Speed (3 iterations of a full live scan, after adding rectangular directional IDTX blocks):** min 5,789.66 ms, median 5,820.00 ms, max 5,823.19 ms, mean 5,810.95 ms; samples `[5823.19, 5820.0, 5789.66]` ms.
 
 ### CTest integration
 - `parity_gap_selftest`: synthetic fixture test (prototypes, comments, strings, inline functions, multiline signatures, `extern "C"` blocks, excluded `x86` directory, namespace-wrapped project code, tamper check).
