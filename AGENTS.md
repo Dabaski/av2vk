@@ -23,8 +23,9 @@ and first AVM-parity primitives (`VulkanCompute::Satd`, `VulkanCompute::Sad`,
 `VulkanCompute::HighbdIdct4x4Add`, `VulkanCompute::HighbdFdct8x8`,
 `VulkanCompute::HighbdIdct8x8Add`, `VulkanCompute::HighbdFwht4x4`),
 plus a first composed encoder path in `src/l6_pipeline`, a host entropy writer
-in `src/l7_entropy`, and bitstream bit writer / OBU+IVF framing in
-`src/l8_bitstream`. There is no complete AV2 encoder pipeline yet. `docs/` holds
+in `src/l7_entropy`, and bitstream bit writer / OBU+IVF framing / sequence
+header writer in `src/l8_bitstream`. There is no complete AV2 encoder pipeline
+yet. `docs/` holds
 `docs/index.md` and the record documents listed there. Anything described below
 as "planned" is a rule or a target for future work, NOT a claim that the file
 or tool exists.
@@ -450,8 +451,8 @@ gate a commit. Everything else is an instrument.
 | `tools/codegen/av2_spec_tables.py benchmark` | How fast is generation/verification? | EXISTS; 2026-12-27: generate median 664.86 ms, verify median 698.27 ms (5 iterations) |
 | `tools/parity_gap/parity_gap.py selftest` | Does the parity gap extractor/matcher work on synthetic fixtures? | EXISTS; PASS on 2026-12-27 |
 | `tools/parity_gap/parity_gap.py scan` | Which pinned AVM encoder/common functions have no name-matched counterpart in `src/`? | EXISTS; 2026-12-27 baseline: 3,377 definitions / 3,363 unique names, 0 matched, 3,363 unmatched unique names |
-| `tools/parity_gap/parity_gap.py benchmark` | How fast is a full reference scan? | EXISTS; 2026-12-28: median 5,983.73 ms (3 iterations) |
-| CTest suite | Does the project suite pass? | EXISTS; 63 tests on 2026-12-28, 63/63 passed (21.65 s) |
+| `tools/parity_gap/parity_gap.py benchmark` | How fast is a full reference scan? | EXISTS: 2026-12-28 median 5,900.29 ms (3 iterations) |
+| CTest suite | Does the project suite pass? | EXISTS; 64 tests on 2026-12-28, 64/64 passed (16.65 s) |
 | `tools/golden_gen/avm_*_golden.cpp` (SATD, SAD, entropy, FDCT4x4, FDCT8x8, FWHT4x4, DC pred, DC edge, bitwriter, quantize, adaptive quantize, IWHT4x4, IDCT4x4, IDCT8x8, block encode, frame encode, intra modes) | Do goldens come from AVM and stay untampered? | EXIST; `--verify` and `--selftest` PASS 2026-12-27 (SATD 12,010 B/6; SAD 3,554 B/35; entropy 2,024 B/4; entropy reader 4,352 B/5; FDCT4x4 3,157 B/6; FDCT8x8 6,287 B/6; FWHT4x4 3,189 B/6; DC pred 294,144 B/75; DC edge 8,854 B/125; bitwriter 3,509 B/6+29; quantize 44,176 B/5; adaptive quantize 166,158 B/7; IWHT4x4 8,299 B/12; IDCT4x4 4,495 B/6; IDCT8x8 9,137 B/6; block encode 14,105 B/10; frame encode 9,524 B/2; intra modes 388,821 B/100); full bitstream golden gate still planned |
 | `tools/bench/av2vk_bench` | Kernel/pipeline latencies, before/after | EXISTS (non-CTest); 15/15 benchmarks PASS 2026-12-27 after AVM-golden verification; baseline in `docs/benchmark_harness_2026-12-27.md` |
 | `tools/cite_check.ps1` | Are `file:line` doc citations still true? | Planned; does not exist |
@@ -478,7 +479,7 @@ not a substitute for re-running the check. Counts are in the units named.
 - **GPU code**: Vulkan compute in place (`av2vk_gpurt` static library;
   `shaders/fill.comp`, `satd.comp`, `sad.comp`, `fdct4x4.comp`, `dc_pred.comp`).
   No CUDA code. Target is Vulkan compute (see 7.4).
-- **Tests**: 63 CTest tests on 2026-12-28; 63/63 passed (21.65 s). Names are
+- **Tests**: 64 CTest tests on 2026-12-28; 64/64 passed (16.65 s). Names are
   in README.md and `docs/reference_tooling_2026-12-27.md`.
 - **First AV2 primitives on Vulkan**: `VulkanCompute::Satd` matches pinned AVM
   v1.0.0 `avm_satd_c` (`avm_dsp/avg.c:210`) bit-exactly on 6 golden cases in
@@ -550,7 +551,7 @@ not a substitute for re-running the check. Counts are in the units named.
   (`HighbdIwht4x4` if lossless, else `HighbdIdct4x4Add`), with non-adaptive or
   adaptive quantization. All 10 AVM-composed golden cases match for
   prediction, coeff, qcoeff, dqcoeff, eob and recon (lossless/non-lossless,
-  adaptive/non-adaptive, eob 16/15/1/0); generator:
+  adaptive/non-adaptive, eob 16/1/0); generator:
   `tools/golden_gen/avm_block_encode_golden.cpp`.
 - **First frame-level intra encode core (`l6_pipeline`)**: `EncodeIntraFrameDc4x4`
   walks 4x4 blocks in raster order using availability DC modes (`kDc128`/
@@ -558,22 +559,16 @@ not a substitute for re-running the check. Counts are in the units named.
   reconstruction with pixel feedback. Both 16x16 AVM-composed golden frames
   match for recon plane, qcoeff and eob (lossless bd8 non-adaptive and
   IDCT+adaptive bd10).
+- **AV2 sequence header writer (`l8_bitstream`)**: `WriteSequenceHeader` and
+  `AppendSequenceHeaderObu` reproduce AVM's sequence-header payload and full
+  OBU bytes for the single-picture artifact (11/11 payload, 13/13 OBU) and the
+  `--full-still-picture-hdr` artifact (19/19 payload, 21/21 OBU). Defaults
+  match the AVM smoke encode; tile info, segment info, layer dependency info
+  and sequence extensions return explicit errors.
 
 ### 7.2 AV2 specification snapshot
 
-Measured from the files via `tools/refpin/New-ReferenceLock.ps1` and
-`tools/refpin/Test-ReferenceLock.ps1`:
-
-- **250 files, 14,922,187 bytes** total under `spec/`, all SHA-256 recorded
-  in `reference.lock.json`.
-- `spec/av2_v1.0.0/index.html`: 3,968,947 bytes (complete spec v1.0.0 HTML).
-- `spec/av2_v1.0.0/20260528_38f28e7_AV2_Spec_v1.0.0.pdf`: 3,904,791 bytes.
-- `spec/av2_v1.0.0/syntax_browser.html`: 1,922,958 bytes.
-- `spec/av2_v1.0.0/attachments/all_tables.h`: 1,687,958 bytes, 35,627 lines,
-  header says it contains **245 table definitions** extracted from Section 9.
-- `spec/av2_v1.0.0/attachments/` holds 246 files: `all_tables.h` plus the
-  245 individual table headers; 3,314,440 bytes.
-- `spec/ctc/CWG-G082_AV2_CTC_v9.pdf`: 1,811,051 bytes.
+- 250 files, 14,922,187 bytes under `spec/` (index.html, dated PDF, syntax_browser.html, `all_tables.h` + 245 table headers, CTC v9 PDF); all SHA-256 in `reference.lock.json`.
 - Spec structure (`index.html`): sections 1-9 (Scope..Additional tables) and Annexes A-G.
 
 ### 7.3 AVM v1.0.0 reference checkout
@@ -590,12 +585,9 @@ Measured with git and directory scans on `third_party/avm/`:
   Media).
 - **Source scale** (file counts include `.c`, `.h`, `.cc`; line counts are
   non-blank lines counted by PowerShell `Get-Content`):
-  - `av2/encoder/`: 188 files, 174,013 non-blank lines.
-  - `av2/common/`: 138 files, 112,478 non-blank lines.
-  - `av2/decoder/`: 26 files, 21,137 non-blank lines.
-  - `av2/` total files: 368. `test/`: 185 files (134 `.cc`, 23 `.h`, 19
-    `.sh`, 4 `.cmake`, 2 `.py`, 1 `.c`, 1 `.html`, 1 `.sha1`). `tools/`: 281
-    files. `examples/`: 44 files. `third_party/`: 170 files.
+  - `av2/` total 368 files: encoder 188 (174,013 non-blank lines), common 138
+    (112,478), decoder 26 (21,137). `test/`: 185. `tools/`: 281.
+    `examples/`: 44. `third_party/`: 170.
 - **Reference encoder controls observed in source**: CLI `--cpu-used` is
   documented as "Speed setting (0..9)" (`av2/arg_defs.c:325`) and range
   checked 0..9 (`av2/av2_cx_iface.c:723`). Default usage is
@@ -610,7 +602,7 @@ Measured with git and directory scans on `third_party/avm/`:
 
 ### 7.5 Gates
 
-- Test suite: EXISTS, CMake + CTest, 63/63 passed on 2026-12-28 (21.65 s).
+- Test suite: EXISTS, CMake + CTest, 64/64 passed on 2026-12-28 (16.65 s).
 - Golden gate: does not exist yet.
 - Benchmark baseline: EXISTS, `tools/bench/av2vk_bench`, 15/15 PASS on
   2026-12-27; Phase-1 per-call medians include Vulkan setup/wait (e.g.
@@ -959,7 +951,8 @@ specification under `spec/`, the pinned AVM checkout under
 `docs/avm_block_encode_2026-12-27.md`, `docs/avm_fdct8x8_gpu_2026-12-27.md`,
 `docs/avm_idct8x8_gpu_2026-12-27.md`, `docs/avm_dc_edge_gpu_2026-12-27.md`,
 and `docs/avm_fwht4x4_gpu_2026-12-27.md`. `docs/index.md` is the authoritative
-map of the docs tree.
+map of the docs tree. The sequence-header record is
+`docs/avm_sequence_header_2026-12-28.md`.
 
 | Need | Read |
 |---|---|
@@ -980,6 +973,7 @@ map of the docs tree.
 | Availability DC boundary modes (dc_128/dc_left/dc_top) golden and Vulkan parity | `docs/avm_dc_edge_gpu_2026-12-27.md` |
 | Forward 8x8 DCT golden and Vulkan parity | `docs/avm_fdct8x8_gpu_2026-12-27.md` |
 | Forward Walsh-Hadamard (FWHT4x4) golden and Vulkan parity | `docs/avm_fwht4x4_gpu_2026-12-27.md` |
+| Sequence header writer (bitstream syntax) record and AVM parity | `docs/avm_sequence_header_2026-12-28.md` |
 | Additional intra modes (Paeth, Smooth, Smooth-V, Smooth-H) golden and Vulkan parity | `docs/avm_intra_modes_gpu_2026-12-27.md` |
 | Bitstream bit writer (l8_bitstream) golden and parity | `docs/avm_bitwriter_2026-12-27.md` |
 | Quantization golden and Vulkan parity | `docs/avm_quantize_gpu_2026-12-27.md` |

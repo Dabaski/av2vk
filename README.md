@@ -63,6 +63,11 @@ What exists as of 2026-12-27:
   It also provides OBU framing (`AppendObu`) and IVF container writing
   (`MakeIvfHeader`, `AppendIvfFrame`), verified by exactly reproducing the
   pinned AVM 182-byte IVF smoke output and its 3-OBU 138-byte AV2 payload.
+- `src/l8_bitstream/` also provides the AV2 sequence-header writer
+  (`SequenceHeader`, `WriteSequenceHeader`, `AppendSequenceHeaderObu`).
+  It reproduces both the single-picture AVM sequence header (11-byte payload /
+  13-byte OBU) and the `--full-still-picture-hdr` non-single header (19-byte
+  payload / 21-byte OBU) exactly; defaults match the pinned AVM smoke encode.
 - First AV2 transform on Vulkan: `VulkanCompute::Fdct4x4` (`shaders/fdct4x4.comp`)
   matches pinned AVM v1.0.0 `avm_fdct4x4_c` bit-exactly on 6 golden cases
   using 64-bit shader arithmetic (`shaderInt64`). Golden generator:
@@ -114,7 +119,7 @@ What exists as of 2026-12-27:
   DC prediction -> residual -> FDCT4x4 -> quantization -> IWHT4x4 or IDCT4x4
   reconstruction through Vulkan (lossless and non-lossless, non-adaptive and
   adaptive quantization), and matches an AVM v1.0.0 CPU composition on all 10
-  golden cases (eob 16/15/1/0). Golden generator:
+  golden cases (eob 16/1/0). Golden generator:
   `tools/golden_gen/avm_block_encode_golden.cpp`.
 - First frame-level intra encode loop (`src/l6_pipeline/`): `EncodeIntraFrameDc4x4`
   walks 4x4 blocks in raster order, selects `dc_128`/`dc_left`/`dc_top`/`dc` by
@@ -138,9 +143,9 @@ docs.
 
 Measured on 2026-12-27:
 
-- **Tests:** 63 CTest tests (`bootstrap`, `vk_device`, `vk_compute`, `satd_gpu`,
+- **Tests:** 64 CTest tests (`bootstrap`, `vk_device`, `vk_compute`, `satd_gpu`,
   `sad_gpu`, `fdct4x4_gpu`, `fdct8x8_gpu`, `fwht4x4_gpu`, `dc_pred_gpu`, `intra_modes_gpu`, `dc_edge_gpu`, `quantize_gpu`, `quantize_adaptive_gpu`, `iwht4x4_gpu`, `idct4x4_gpu`, `idct8x8_gpu`, `block_encode_gpu`, `frame_encode_gpu`, `entropy_writer`, `entropy_reader`, `bit_writer`,
-  `bitstream_container`,
+  `bitstream_container`, `sequence_header`,
   `spec_tables_compile`, `codegen_spec_tables_verify`,
   `codegen_spec_tables_selftest`, `parity_gap_selftest`, `parity_gap_scan`,
   `avm_satd_golden_verify`, `avm_satd_golden_selftest`,
@@ -161,7 +166,7 @@ Measured on 2026-12-27:
   `avm_block_encode_golden_verify`, `avm_block_encode_golden_selftest`,
   `avm_frame_encode_golden_verify`, `avm_frame_encode_golden_selftest`,
   `avm_intra_modes_golden_verify`, `avm_intra_modes_golden_selftest`),
-  63/63 passed in 21.65 s.
+  64/64 passed in 16.65 s.
 - **First AV2 primitive parity:** all 6 AVM golden SATD cases matched bit-exactly
   on the RTX 3090 (`len16_ramp` 64, `len64_lcg` 990311, `len256_lcg`
   4293562, `len1024_lcg` 16361516, `len64_extreme` 2088960, `len16_zeros` 0).
@@ -175,6 +180,10 @@ Measured on 2026-12-27:
   for decoded values, `Tell()`, `TellFrac()` and overflow, e.g.
   `uniform8_adaptive_80` 32 bytes -> 80 symbols, tell 253, tell_frac 16535047;
   `bool_q15_20` 6 bytes -> 20 values, tell 43.
+- **Sequence header parity:** `WriteSequenceHeader` reproduces AVM's payload
+  for both the single-picture artifact (11/11 bytes) and the full still-picture
+  header artifact (19/19 bytes); `AppendSequenceHeaderObu` reproduces the full
+  OBU bytes (13/13 and 21/21).
 - **Bit writer parity:** all 6 AVM byte cases (bit ops, ULEB, trailing bits,
   OBU headers, ULEB OBU sizes) matched exactly, plus 29/29
   `CountPrimitiveRefsubexpfin` cases; `bit_ops` 99 bytes / 791 bits.
@@ -232,7 +241,7 @@ Measured on 2026-12-27:
   verify median 698.27 ms over 5 iterations.
 - **Parity gap:** 268 AVM files, 3,377 function definitions / 3,363 unique
   names; 0 matched; 3,363 unmatched unique names at baseline; `selftest` PASS;
-  median scan 5,983.73 ms over 3 iterations.
+  median scan 5,900.29 ms over 3 iterations.
 - **Reference pin:** `tools/refpin/Test-ReferenceLock.ps1` reported
   `RESULT PASS` (AVM v1.0.0 commit `966a7d7cd6fcf60360caf5dc413b2aeeb65e144d`,
   250 spec files, 14,922,187 bytes). Its `-SelfTest` also passed.
@@ -298,8 +307,8 @@ cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
 ```
 
-The last command measured `100% tests passed, 0 tests failed out of 63`
-(21.65 s) on 2026-12-28.
+The last command measured `100% tests passed, 0 tests failed out of 64`
+(16.65 s) on 2026-12-28.
 
 ## Repository layout
 
@@ -359,6 +368,9 @@ The last command measured `100% tests passed, 0 tests failed out of 63`
 - [docs/avm_bitwriter_2026-12-27.md](docs/avm_bitwriter_2026-12-27.md)
   - `l8_bitstream` bit writer, OBU header/ULEB helpers, AVM golden generator and
   bit-exact verification.
+- [docs/avm_sequence_header_2026-12-28.md](docs/avm_sequence_header_2026-12-28.md)
+  - AV2 sequence-header OBU payload writer: AVM defaults, group flag writers,
+  two AVM artifact matches and explicit limitations.
 - [docs/avm_quantize_gpu_2026-12-27.md](docs/avm_quantize_gpu_2026-12-27.md)
   - quantization on Vulkan (`avm_highbd_quantize_b_c`): 5 AVM golden cases
   bit-exact for qcoeff, dqcoeff and eob; RED/GREEN evidence and limits.

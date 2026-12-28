@@ -107,6 +107,12 @@ target_compile_definitions(bitstream_container_test PRIVATE
   AV2VK_GOLDEN_DIR="${CMAKE_SOURCE_DIR}/tests/goldens")
 add_test(NAME bitstream_container COMMAND bitstream_container_test)
 
+add_executable(sequence_header_test sequence_header_test.cpp)
+target_link_libraries(sequence_header_test PRIVATE av2vk_bitstream)
+target_compile_definitions(sequence_header_test PRIVATE
+  AV2VK_GOLDEN_DIR="${CMAKE_SOURCE_DIR}/tests/goldens")
+add_test(NAME sequence_header COMMAND sequence_header_test)
+
 # Generated AV2 specification tables: compile/use check.
 add_executable(spec_tables_test spec_tables_test.cpp)
 target_include_directories(spec_tables_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
