@@ -36,6 +36,11 @@ target_link_libraries(fdct8x8_gpu_test PRIVATE av2vk_gpurt)
 target_include_directories(fdct8x8_gpu_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
 add_test(NAME fdct8x8_gpu COMMAND fdct8x8_gpu_test)
 
+add_executable(fdct16x16_gpu_test fdct16x16_gpu_test.cpp)
+target_link_libraries(fdct16x16_gpu_test PRIVATE av2vk_gpurt)
+target_include_directories(fdct16x16_gpu_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
+add_test(NAME fdct16x16_gpu COMMAND fdct16x16_gpu_test)
+
 add_executable(dc_pred_gpu_test dc_pred_gpu_test.cpp)
 target_link_libraries(dc_pred_gpu_test PRIVATE av2vk_gpurt)
 target_include_directories(dc_pred_gpu_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")

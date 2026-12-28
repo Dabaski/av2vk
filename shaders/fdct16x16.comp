@@ -1,0 +1,100 @@
+#version 450
+// AV2 16x16 forward DCT, 1:1 with AVM v1.0.0 av2/encoder/hybrid_fwd_txfm.c:
+//   fwd_txfm_c (:948) for TX_16X16 DCT_DCT
+//   fwd_txfm_dct2_size16_c (:112)
+//   fwd_tx_shift[TX_16X16] = {2, 11} (av2/common/common_data.h:821)
+//   tx_kernel_dct2_size16 (av2/common/txb_common.c; FWD_TXFM table)
+// No sqrt2 scaling is applied for 16x16 (log2 width + log2 height = 8, even).
+// Input: 16x16 int16 residuals stored as int32 in a strided plane.
+// Output: 256 int32 coefficients (row-major 16x16).
+layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
+
+layout(set = 0, binding = 0) readonly buffer In { int src[]; };
+layout(set = 0, binding = 1) buffer Out { int dst[]; };
+
+layout(push_constant) uniform Params { int stride; } p;
+
+const int M[256] = int[256](
+    64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64,
+    90, 87, 80, 70, 57, 43, 26, 9, -9, -26, -43, -57, -70, -80, -87, -90,
+    89, 75, 50, 18, -18, -50, -75, -89, -89, -75, -50, -18, 18, 50, 75, 89,
+    87, 57, 9, -43, -80, -90, -70, -26, 26, 70, 90, 80, 43, -9, -57, -87,
+    83, 35, -35, -83, -83, -35, 35, 83, 83, 35, -35, -83, -83, -35, 35, 83,
+    80, 9, -70, -87, -26, 57, 90, 43, -43, -90, -57, 26, 87, 70, -9, -80,
+    75, -18, -89, -50, 50, 89, 18, -75, -75, 18, 89, 50, -50, -89, -18, 75,
+    70, -43, -87, 9, 90, 26, -80, -57, 57, 80, -26, -90, -9, 87, 43, -70,
+    64, -64, -64, 64, 64, -64, -64, 64, 64, -64, -64, 64, 64, -64, -64, 64,
+    57, -80, -26, 90, -9, -87, 43, 70, -70, -43, 87, 9, -90, 26, 80, -57,
+    50, -89, 18, 75, -75, -18, 89, -50, -50, 89, -18, -75, 75, 18, -89, 50,
+    43, -90, 57, 26, -87, 70, 9, -80, 80, -9, -70, 87, -26, -57, 90, -43,
+    35, -83, 83, -35, -35, 83, -83, 35, 35, -83, 83, -35, -35, 83, -83, 35,
+    26, -70, 90, -80, 43, 9, -57, 87, -87, 57, -9, -43, 80, -90, 70, -26,
+    18, -50, 75, -89, 89, -75, 50, -18, -18, 50, -75, 89, -89, 75, -50, 18,
+    9, -26, 43, -57, 70, -80, 87, -90, 90, -87, 80, -70, 57, -43, 26, -9
+);
+
+void fwd16(in int v[16], int shift, out int r[16]) {
+  int a[8];
+  int b[8];
+  int c[4];
+  int d[4];
+  int e[2];
+  int f[2];
+  for (int k = 0; k < 8; ++k) {
+    a[k] = v[k] + v[15 - k];
+    b[k] = v[k] - v[15 - k];
+  }
+  for (int k = 0; k < 4; ++k) {
+    c[k] = a[k] + a[7 - k];
+    d[k] = a[k] - a[7 - k];
+  }
+  e[0] = c[0] + c[3];
+  f[0] = c[0] - c[3];
+  e[1] = c[1] + c[2];
+  f[1] = c[1] - c[2];
+  const int add = (shift > 0) ? (1 << (shift - 1)) : 0;
+
+  r[0] = (M[0] * e[0] + M[1] * e[1] + add) >> shift;
+  r[8] = (M[8 * 16] * e[0] + M[8 * 16 + 1] * e[1] + add) >> shift;
+  r[4] = (M[4 * 16] * f[0] + M[4 * 16 + 1] * f[1] + add) >> shift;
+  r[12] = (M[12 * 16] * f[0] + M[12 * 16 + 1] * f[1] + add) >> shift;
+
+  for (int k = 2; k < 16; k += 4) {
+    r[k] = (M[k * 16] * d[0] + M[k * 16 + 1] * d[1] + M[k * 16 + 2] * d[2] +
+            M[k * 16 + 3] * d[3] + add) >> shift;
+  }
+  for (int k = 1; k < 16; k += 2) {
+    r[k] = (M[k * 16] * b[0] + M[k * 16 + 1] * b[1] + M[k * 16 + 2] * b[2] +
+            M[k * 16 + 3] * b[3] + M[k * 16 + 4] * b[4] +
+            M[k * 16 + 5] * b[5] + M[k * 16 + 6] * b[6] +
+            M[k * 16 + 7] * b[7] + add) >> shift;
+  }
+}
+
+void main() {
+  int buf[256];
+  // First 1D pass: columns of the input, shift = 2.
+  for (int j = 0; j < 16; ++j) {
+    int v[16];
+    for (int k = 0; k < 16; ++k) {
+      v[k] = src[k * p.stride + j];
+    }
+    int r[16];
+    fwd16(v, 2, r);
+    for (int k = 0; k < 16; ++k) {
+      buf[j * 16 + k] = r[k];
+    }
+  }
+  // Second 1D pass: columns of buf, shift = 11.
+  for (int j = 0; j < 16; ++j) {
+    int v[16];
+    for (int k = 0; k < 16; ++k) {
+      v[k] = buf[k * 16 + j];
+    }
+    int r[16];
+    fwd16(v, 11, r);
+    for (int k = 0; k < 16; ++k) {
+      dst[j * 16 + k] = r[k];
+    }
+  }
+}

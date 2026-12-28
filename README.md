@@ -81,6 +81,10 @@ What exists as of 2026-12-27:
   matches pinned AVM v1.0.0 `avm_highbd_fdct8x8_c` bit-exactly on 6 golden cases
   (64-bit intermediates, signed `/2` final scaling). Golden generator:
   `tools/golden_gen/avm_fdct8x8_golden.cpp`.
+- Forward 16x16 DCT on Vulkan: `VulkanCompute::HighbdFdct16x16`
+  (`shaders/fdct16x16.comp`) matches pinned AVM v1.0.0 `fwd_txfm_c` for `TX_16X16`
+  `DCT_DCT` bit-exactly on 6 golden cases using AVM's 16x16 kernel table.
+  Golden generator: `tools/golden_gen/avm_fdct16x16_golden.cpp`.
 - Forward 4x4 Walsh-Hadamard transform on Vulkan: `VulkanCompute::HighbdFwht4x4`
   (`shaders/fwht4x4.comp`) matches pinned AVM v1.0.0 `av2_highbd_fwht4x4_c` on 6
   golden cases. It is the forward transform AVM uses on the lossless path and is now
@@ -126,6 +130,11 @@ What exists as of 2026-12-27:
   adaptive quantization), and matches an AVM v1.0.0 CPU composition on all 10
   golden cases (eob 16/1/0). Golden generator:
   `tools/golden_gen/avm_block_encode_golden.cpp`.
+- Composed 8x8 block path (`src/l6_pipeline/`): `EncodeIntraBlock8x8` runs
+  DC 8x8 prediction -> residual -> FDCT8x8 -> quantization -> IDCT8x8 reconstruction
+  and matches an AVM v1.0.0 CPU composition on all 6 golden cases (bd 8/10/12,
+  log_scale 0/1, adaptive and zero residual). Golden generator:
+  `tools/golden_gen/avm_block8x8_golden.cpp`.
 - First frame-level intra encode loop (`src/l6_pipeline/`): `EncodeIntraFrameDc4x4`
   walks 4x4 blocks in raster order, selects `dc_128`/`dc_left`/`dc_top`/`dc` by
   availability, runs FDCT4x4, quantization and IWHT4x4/IDCT4x4 reconstruction,
@@ -148,32 +157,30 @@ docs.
 
 Measured on 2026-12-27:
 
-- **Tests:** 67 CTest tests (`bootstrap`, `vk_device`, `vk_compute`, `satd_gpu`,
-  `sad_gpu`, `fdct4x4_gpu`, `fdct8x8_gpu`, `fwht4x4_gpu`, `dc_pred_gpu`, `intra_modes_gpu`, `dc_edge_gpu`, `quantize_gpu`, `quantize_adaptive_gpu`, `iwht4x4_gpu`, `idct4x4_gpu`, `idct8x8_gpu`, `block_encode_gpu`, `frame_encode_gpu`, `entropy_writer`, `entropy_reader`, `bit_writer`,
-  `bitstream_container`, `sequence_header`, `quant_builder`,
-  `spec_tables_compile`, `codegen_spec_tables_verify`,
-  `codegen_spec_tables_selftest`, `parity_gap_selftest`, `parity_gap_scan`,
-  `avm_satd_golden_verify`, `avm_satd_golden_selftest`,
-  `avm_sad_golden_verify`, `avm_sad_golden_selftest`,
-  `avm_entropy_golden_verify`, `avm_entropy_golden_selftest`,
+- **Tests:** 73 CTest tests:
+  `bootstrap`, `vk_device`, `vk_compute`, `satd_gpu`, `sad_gpu`, `fdct4x4_gpu`, `fwht4x4_gpu`,
+  `fdct8x8_gpu`, `fdct16x16_gpu`, `dc_pred_gpu`, `intra_modes_gpu`, `dc_edge_gpu`,
+  `block_encode_gpu`, `block8x8_gpu`, `frame_encode_gpu`, `quantize_gpu`, `quantize_adaptive_gpu`,
+  `iwht4x4_gpu`, `idct4x4_gpu`, `idct8x8_gpu`, `entropy_writer`, `quant_builder`, `entropy_reader`,
+  `bit_writer`, `bitstream_container`, `sequence_header`, `spec_tables_compile`,
+  `codegen_spec_tables_verify`, `codegen_spec_tables_selftest`, `parity_gap_selftest`,
+  `parity_gap_scan`, `avm_satd_golden_verify`, `avm_satd_golden_selftest`, `avm_sad_golden_verify`,
+  `avm_sad_golden_selftest`, `avm_entropy_golden_verify`, `avm_entropy_golden_selftest`,
   `avm_entropy_reader_golden_verify`, `avm_entropy_reader_golden_selftest`,
-  `avm_fdct4x4_golden_verify`, `avm_fdct4x4_golden_selftest`,
-  `avm_fdct8x8_golden_verify`, `avm_fdct8x8_golden_selftest`,
-  `avm_fwht4x4_golden_verify`, `avm_fwht4x4_golden_selftest`,
-  `avm_quant_builder_golden_verify`, `avm_quant_builder_golden_selftest`,
-  `avm_idct8x8_golden_verify`, `avm_idct8x8_golden_selftest`,
-  `avm_dc_pred_golden_verify`, `avm_dc_pred_golden_selftest`,
-  `avm_bitwriter_golden_verify`, `avm_bitwriter_golden_selftest`,
+  `avm_fdct4x4_golden_verify`, `avm_fdct4x4_golden_selftest`, `avm_dc_pred_golden_verify`,
+  `avm_dc_pred_golden_selftest`, `avm_bitwriter_golden_verify`, `avm_bitwriter_golden_selftest`,
   `avm_quantize_golden_verify`, `avm_quantize_golden_selftest`,
-  `avm_quant_builder_golden_verify`, `avm_quant_builder_golden_selftest`,
   `avm_quantize_adaptive_golden_verify`, `avm_quantize_adaptive_golden_selftest`,
-  `avm_iwht4x4_golden_verify`, `avm_iwht4x4_golden_selftest`,
-  `avm_idct4x4_golden_verify`, `avm_idct4x4_golden_selftest`,
-  `avm_dc_edge_golden_verify`, `avm_dc_edge_golden_selftest`,
+  `avm_idct4x4_golden_verify`, `avm_idct4x4_golden_selftest`, `avm_fdct8x8_golden_verify`,
+  `avm_fdct8x8_golden_selftest`, `avm_fwht4x4_golden_verify`, `avm_fwht4x4_golden_selftest`,
+  `avm_quant_builder_golden_verify`, `avm_quant_builder_golden_selftest`,
+  `avm_block8x8_golden_verify`, `avm_block8x8_golden_selftest`, `avm_fdct16x16_golden_verify`,
+  `avm_fdct16x16_golden_selftest`, `avm_idct8x8_golden_verify`, `avm_idct8x8_golden_selftest`,
+  `avm_dc_edge_golden_verify`, `avm_dc_edge_golden_selftest`, `avm_frame_encode_golden_verify`,
+  `avm_frame_encode_golden_selftest`, `avm_iwht4x4_golden_verify`, `avm_iwht4x4_golden_selftest`,
   `avm_block_encode_golden_verify`, `avm_block_encode_golden_selftest`,
-  `avm_frame_encode_golden_verify`, `avm_frame_encode_golden_selftest`,
-  `avm_intra_modes_golden_verify`, `avm_intra_modes_golden_selftest`),
-  67/67 passed in 16.69 s.
+  `avm_intra_modes_golden_verify`, `avm_intra_modes_golden_selftest`
+  73/73 passed in 16.86 s.
 - **First AV2 primitive parity:** all 6 AVM golden SATD cases matched bit-exactly
   on the RTX 3090 (`len16_ramp` 64, `len64_lcg` 990311, `len256_lcg`
   4293562, `len1024_lcg` 16361516, `len64_extreme` 2088960, `len16_zeros` 0).
@@ -205,6 +212,9 @@ Measured on 2026-12-27:
 - **FDCT8x8 parity:** all 6 AVM golden cases matched bit-exactly with strides
   9-12, e.g. `dc_impulse_1024` expected/got 1024 at [0] and 78 at [63],
   `checker_10bit` -26903 at [63], `flat_minus_1337` -85564 at [0].
+- **FDCT16x16 parity:** all 6 AVM golden cases matched bit-exactly with strides
+  17-20, e.g. `dc_impulse_1024` expected/got 512 at [0] and 10 at [255],
+  `checker_10bit` -53361 at [255], `flat_minus_1337` -171136 at [0].
 - **FWHT4x4 parity:** all 6 AVM golden cases matched bit-exactly, e.g.
   `dc_impulse_1024` expected/got 2048 at [0] and [15], `checker_10bit`
   -16384 at [15], `lcg_12bit_stride5` -10304 at [0].
@@ -244,6 +254,10 @@ Measured on 2026-12-27:
   `rand_bd10_log0` pred[0]=512 recon[15]=144, `zero_residual_bd10` eob=0,
   `dc_only_residual_bd10` eob=1, `rand_bd10_adaptive_idct` pred[0]=473
   recon[15]=185, `rand_bd8_adaptive_lossless` eob=16 recon[15]=92.
+- **8x8 composed block parity:** all 6 cases matched the AVM composition for
+  prediction, coefficients, qcoeff, dqcoeff, eob and reconstruction, e.g.
+  `rand_bd8_log0` pred[0]=141 recon[63]=247, `rand_bd12_log0` recon[63]=4095,
+  `rand_bd10_adaptive` pred[0]=633 recon[63]=211.
 - **Frame-level encode parity:** both 16x16 AVM-composed frames matched for the
   full reconstructed plane, every block's qcoeff and eob, e.g.
   `frame16x16_bd8_lossless_nonadaptive` eob[0]=10 recon[255]=8,
@@ -253,7 +267,7 @@ Measured on 2026-12-27:
   verify median 698.27 ms over 5 iterations.
 - **Parity gap:** 268 AVM files, 3,377 function definitions / 3,363 unique
   names; 0 matched; 3,363 unmatched unique names at baseline; `selftest` PASS;
-  median scan 6,039.49 ms over 3 iterations.
+  median scan 5,851.51 ms over 3 iterations.
 - **Reference pin:** `tools/refpin/Test-ReferenceLock.ps1` reported
   `RESULT PASS` (AVM v1.0.0 commit `966a7d7cd6fcf60360caf5dc413b2aeeb65e144d`,
   250 spec files, 14,922,187 bytes). Its `-SelfTest` also passed.
@@ -319,8 +333,8 @@ cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
 ```
 
-The last command measured `100% tests passed, 0 tests failed out of 67`
-(16.69 s) on 2026-12-28.
+The last command measured `100% tests passed, 0 tests failed out of 73`
+(16.86 s) on 2026-12-28.
 
 ## Repository layout
 
@@ -334,8 +348,8 @@ The last command measured `100% tests passed, 0 tests failed out of 67`
 | `src/l6_pipeline/` | First composed encoder path: `EncodeIntraBlock4x4` (predict, transform, quantize, reconstruct) |
 | `src/l7_entropy/`, `src/l8_bitstream/` | Host-side entropy writer (`od_ec`/CDF) and bitstream bit writer + OBU/ULEB helpers |
 | `shaders/fill.comp` | First compute shader (GLSL, compiled to SPIR-V at build time) |
-| `tests/` | CTest tests: `bootstrap`, `vk_device`, `vk_compute`, `satd_gpu`, `sad_gpu`, `fdct4x4_gpu`, `fdct8x8_gpu`, `fwht4x4_gpu`, `dc_pred_gpu`, `intra_modes_gpu`, `dc_edge_gpu`, `quantize_gpu`, `quantize_adaptive_gpu`, `iwht4x4_gpu`, `idct4x4_gpu`, `idct8x8_gpu`, `block_encode_gpu`, `frame_encode_gpu`, `entropy_writer`, `entropy_reader`, `bit_writer`, `bitstream_container`, `spec_tables_compile`, `codegen_spec_tables_verify`, `codegen_spec_tables_selftest`, `parity_gap_selftest`, `parity_gap_scan`, `avm_satd_golden_verify`, `avm_satd_golden_selftest`, `avm_sad_golden_verify`, `avm_sad_golden_selftest`, `avm_entropy_golden_verify`, `avm_entropy_golden_selftest`, `avm_entropy_reader_golden_verify`, `avm_entropy_reader_golden_selftest`, `avm_fdct4x4_golden_verify`, `avm_fdct4x4_golden_selftest`, `avm_fdct8x8_golden_verify`, `avm_fdct8x8_golden_selftest`, `avm_dc_pred_golden_verify`, `avm_dc_pred_golden_selftest`, `avm_bitwriter_golden_verify`, `avm_bitwriter_golden_selftest`, `avm_quantize_golden_verify`, `avm_quantize_golden_selftest`, `avm_iwht4x4_golden_verify`, `avm_iwht4x4_golden_selftest`, `avm_idct4x4_golden_verify`, `avm_idct4x4_golden_selftest`, `avm_idct8x8_golden_verify`, `avm_idct8x8_golden_selftest`, `avm_block_encode_golden_verify`, `avm_block_encode_golden_selftest`, `avm_frame_encode_golden_verify`, `avm_frame_encode_golden_selftest`, `avm_intra_modes_golden_verify`, `avm_intra_modes_golden_selftest`, `avm_quantize_adaptive_golden_verify`, `avm_quantize_adaptive_golden_selftest`, `avm_dc_edge_golden_verify`, `avm_dc_edge_golden_selftest` |
-| `generated/` | Generated AV2 Section 9 reference tables (`av2_spec_tables.h`, `av2_spec_tables_manifest.json`) and AVM-generated SATD/SAD/entropy/FDCT4x4/DC-predictor/bitwriter/quantize/IWHT4x4 goldens (`avm_satd_golden.h`, `avm_sad_golden.h`, `avm_entropy_golden.h`, `avm_entropy_reader_golden.h`, `avm_fdct4x4_golden.h`, `avm_fdct8x8_golden.h`, `avm_fwht4x4_golden.h`, `avm_dc_pred_golden.h`, `avm_idct8x8_golden.h`, `avm_bitwriter_golden.h`, `avm_quantize_golden.h`, `avm_quant_builder_golden.h`, `avm_iwht4x4_golden.h`, `avm_block_encode_golden.h`, `avm_frame_encode_golden.h`, `avm_intra_modes_golden.h`, `avm_quantize_adaptive_golden.h`, `avm_idct4x4_golden.h`, `avm_dc_edge_golden.h`); reference data only |
+| `tests/` | CTest tests: `bootstrap`, `vk_device`, `vk_compute`, `satd_gpu`, `sad_gpu`, `fdct4x4_gpu`, `fwht4x4_gpu`, `fdct8x8_gpu`, `fdct16x16_gpu`, `dc_pred_gpu`, `intra_modes_gpu`, `dc_edge_gpu`, `block_encode_gpu`, `block8x8_gpu`, `frame_encode_gpu`, `quantize_gpu`, `quantize_adaptive_gpu`, `iwht4x4_gpu`, `idct4x4_gpu`, `idct8x8_gpu`, `entropy_writer`, `quant_builder`, `entropy_reader`, `bit_writer`, `bitstream_container`, `sequence_header`, `spec_tables_compile`, `codegen_spec_tables_verify`, `codegen_spec_tables_selftest`, `parity_gap_selftest`, `parity_gap_scan`, `avm_satd_golden_verify`, `avm_satd_golden_selftest`, `avm_sad_golden_verify`, `avm_sad_golden_selftest`, `avm_entropy_golden_verify`, `avm_entropy_golden_selftest`, `avm_entropy_reader_golden_verify`, `avm_entropy_reader_golden_selftest`, `avm_fdct4x4_golden_verify`, `avm_fdct4x4_golden_selftest`, `avm_dc_pred_golden_verify`, `avm_dc_pred_golden_selftest`, `avm_bitwriter_golden_verify`, `avm_bitwriter_golden_selftest`, `avm_quantize_golden_verify`, `avm_quantize_golden_selftest`, `avm_quantize_adaptive_golden_verify`, `avm_quantize_adaptive_golden_selftest`, `avm_idct4x4_golden_verify`, `avm_idct4x4_golden_selftest`, `avm_fdct8x8_golden_verify`, `avm_fdct8x8_golden_selftest`, `avm_fwht4x4_golden_verify`, `avm_fwht4x4_golden_selftest`, `avm_quant_builder_golden_verify`, `avm_quant_builder_golden_selftest`, `avm_block8x8_golden_verify`, `avm_block8x8_golden_selftest`, `avm_fdct16x16_golden_verify`, `avm_fdct16x16_golden_selftest`, `avm_idct8x8_golden_verify`, `avm_idct8x8_golden_selftest`, `avm_dc_edge_golden_verify`, `avm_dc_edge_golden_selftest`, `avm_frame_encode_golden_verify`, `avm_frame_encode_golden_selftest`, `avm_iwht4x4_golden_verify`, `avm_iwht4x4_golden_selftest`, `avm_block_encode_golden_verify`, `avm_block_encode_golden_selftest`, `avm_intra_modes_golden_verify`, `avm_intra_modes_golden_selftest` |
+| `generated/` | Generated AV2 Section 9 reference tables (`av2_spec_tables.h`, `av2_spec_tables_manifest.json`) and AVM-generated SATD/SAD/entropy/FDCT4x4/DC-predictor/bitwriter/quantize/IWHT4x4 goldens (`avm_satd_golden.h`, `avm_sad_golden.h`, `avm_entropy_golden.h`, `avm_entropy_reader_golden.h`, `avm_fdct4x4_golden.h`, `avm_fdct8x8_golden.h`, `avm_fdct16x16_golden.h`, `avm_fwht4x4_golden.h`, `avm_dc_pred_golden.h`, `avm_idct8x8_golden.h`, `avm_bitwriter_golden.h`, `avm_quantize_golden.h`, `avm_quant_builder_golden.h`, `avm_iwht4x4_golden.h`, `avm_block_encode_golden.h`, `avm_block8x8_golden.h`, `avm_frame_encode_golden.h`, `avm_intra_modes_golden.h`, `avm_quantize_adaptive_golden.h`, `avm_idct4x4_golden.h`, `avm_dc_edge_golden.h`); reference data only |
 | `tools/codegen/` | Spec-table code generator |
 | `tools/parity_gap/` | AVM-to-project parity gap locator |
 | `tools/golden_gen/` | AVM-linked golden generators (`avm_satd_golden.cpp`, `avm_sad_golden.cpp`, `avm_entropy_golden.cpp`, `avm_fdct4x4_golden.cpp`, `avm_fdct8x8_golden.cpp`, `avm_fwht4x4_golden.cpp`, `avm_entropy_reader_golden.cpp`, `avm_dc_pred_golden.cpp`, `avm_idct8x8_golden.cpp`, `avm_bitwriter_golden.cpp`, `avm_quantize_golden.cpp`, `avm_quant_builder_golden.cpp`, `avm_iwht4x4_golden.cpp`, `avm_block_encode_golden.cpp`, `avm_frame_encode_golden.cpp`, `avm_intra_modes_golden.cpp`, `avm_quantize_adaptive_golden.cpp`, `avm_idct4x4_golden.cpp`, `avm_dc_edge_golden.cpp`) |
@@ -371,6 +385,9 @@ The last command measured `100% tests passed, 0 tests failed out of 67`
 - [docs/avm_fdct8x8_gpu_2026-12-27.md](docs/avm_fdct8x8_gpu_2026-12-27.md)
   - forward 8x8 DCT on Vulkan (`avm_highbd_fdct8x8_c`): 6 bit-exact cases,
   64-bit intermediates, AVM golden generator, RED/GREEN evidence and limits.
+- [docs/avm_fdct16x16_gpu_2026-12-28.md](docs/avm_fdct16x16_gpu_2026-12-28.md)
+  - forward 16x16 DCT on Vulkan (`fwd_txfm_c` TX_16X16): 6 bit-exact cases using
+  AVM's 16x16 kernel table, golden generator and limits.
 - [docs/avm_fwht4x4_gpu_2026-12-27.md](docs/avm_fwht4x4_gpu_2026-12-27.md)
   - forward 4x4 Walsh-Hadamard transform on Vulkan (`av2_highbd_fwht4x4_c`):
   the AVM lossless forward path, 6 bit-exact cases and pipeline integration.
@@ -400,6 +417,9 @@ The last command measured `100% tests passed, 0 tests failed out of 67`
 - [docs/avm_block_encode_2026-12-27.md](docs/avm_block_encode_2026-12-27.md)
   - first composed Vulkan encoder path (`l6_pipeline` 4x4 intra block) and its
   AVM-composed golden evidence.
+- [docs/avm_block8x8_gpu_2026-12-28.md](docs/avm_block8x8_gpu_2026-12-28.md)
+  - 8x8 composed Vulkan block path (`EncodeIntraBlock8x8`): 6 AVM-composed golden
+  cases bit-exact for FDCT8x8, quantization and IDCT8x8 reconstruction.
 - [docs/avm_frame_encode_gpu_2026-12-27.md](docs/avm_frame_encode_gpu_2026-12-27.md)
   - first frame-level intra encode loop on Vulkan: raster 4x4 block loop with
   DC-family availability prediction, reconstruction feedback, and 2 AVM-composed

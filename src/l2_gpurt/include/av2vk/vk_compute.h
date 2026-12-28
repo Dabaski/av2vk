@@ -85,6 +85,13 @@ class VulkanCompute {
   bool HighbdFdct8x8(const std::vector<int16_t> &input, int stride,
                       std::vector<int32_t> *output);
 
+  // Dispatches shaders/fdct16x16.comp.spv. 16x16 forward DCT matching AVM v1.0.0
+  // fwd_txfm_c (av2/encoder/hybrid_fwd_txfm.c:948) for TX_16X16 DCT_DCT.
+  // input must hold at least 15 * stride + 16 samples; output is resized to
+  // 256 int32 coefficients.
+  bool HighbdFdct16x16(const std::vector<int16_t> &input, int stride,
+                        std::vector<int32_t> *output);
+
   // Dispatches the build-time SPIR-V shader shaders/iwht4x4.comp.spv.
   // Lossless 4x4 inverse Walsh-Hadamard transform + pixel add, mirroring
   // AVM v1.0.0 av2_highbd_iwht4x4_16_add_c when eob > 1, else
