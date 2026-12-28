@@ -30,6 +30,16 @@ if(EXISTS "${AVM_ORACLE_LIB}")
   add_test(NAME avm_entropy_golden_selftest
     COMMAND avm_entropy_golden --selftest)
 
+  add_executable(avm_entropy_reader_golden avm_entropy_reader_golden.cpp)
+  target_include_directories(avm_entropy_reader_golden PRIVATE
+    "${CMAKE_SOURCE_DIR}/third_party/avm"
+    "${CMAKE_SOURCE_DIR}/build/avm_ref")
+  target_link_libraries(avm_entropy_reader_golden PRIVATE "${AVM_ORACLE_LIB}")
+  add_test(NAME avm_entropy_reader_golden_verify
+    COMMAND avm_entropy_reader_golden --verify "${CMAKE_SOURCE_DIR}/generated/avm_entropy_reader_golden.h")
+  add_test(NAME avm_entropy_reader_golden_selftest
+    COMMAND avm_entropy_reader_golden --selftest)
+
   add_executable(avm_fdct4x4_golden avm_fdct4x4_golden.cpp)
   target_link_libraries(avm_fdct4x4_golden PRIVATE "${AVM_ORACLE_LIB}")
   add_test(NAME avm_fdct4x4_golden_verify

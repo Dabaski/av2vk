@@ -91,6 +91,11 @@ target_link_libraries(entropy_writer_test PRIVATE av2vk_entropy)
 target_include_directories(entropy_writer_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
 add_test(NAME entropy_writer COMMAND entropy_writer_test)
 
+add_executable(entropy_reader_test entropy_reader_test.cpp)
+target_link_libraries(entropy_reader_test PRIVATE av2vk_entropy)
+target_include_directories(entropy_reader_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
+add_test(NAME entropy_reader COMMAND entropy_reader_test)
+
 add_executable(bit_writer_test bit_writer_test.cpp)
 target_link_libraries(bit_writer_test PRIVATE av2vk_bitstream)
 target_include_directories(bit_writer_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")

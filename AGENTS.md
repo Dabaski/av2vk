@@ -253,7 +253,8 @@ the current test.**
   `avm_intra_modes_golden.cpp`, `avm_quantize_adaptive_golden.cpp`,
   `avm_idct4x4_golden.cpp`, `avm_fdct8x8_golden.cpp`,
   `avm_idct8x8_golden.cpp`, `avm_dc_edge_golden.cpp`,
-  `avm_frame_encode_golden.cpp`, `avm_fwht4x4_golden.cpp`).
+  `avm_frame_encode_golden.cpp`, `avm_fwht4x4_golden.cpp`,
+  `avm_entropy_reader_golden.cpp`).
 - **Deviations and limitations are named in the slice report**, never silent.
   If a port intentionally differs from the reference, say so, with the reason.
 - **Range conditions are enumerated, never spot-checked** (audit rule,
@@ -449,9 +450,9 @@ gate a commit. Everything else is an instrument.
 | `tools/codegen/av2_spec_tables.py benchmark` | How fast is generation/verification? | EXISTS; 2026-12-27: generate median 664.86 ms, verify median 698.27 ms (5 iterations) |
 | `tools/parity_gap/parity_gap.py selftest` | Does the parity gap extractor/matcher work on synthetic fixtures? | EXISTS; PASS on 2026-12-27 |
 | `tools/parity_gap/parity_gap.py scan` | Which pinned AVM encoder/common functions have no name-matched counterpart in `src/`? | EXISTS; 2026-12-27 baseline: 3,377 definitions / 3,363 unique names, 0 matched, 3,363 unmatched unique names |
-| `tools/parity_gap/parity_gap.py benchmark` | How fast is a full reference scan? | EXISTS; 2026-12-27: median 5,981.29 ms (3 iterations) |
-| CTest suite | Does the project suite pass? | EXISTS; 60 tests on 2026-12-27, 60/60 passed (16.87 s) |
-| `tools/golden_gen/avm_*_golden.cpp` (SATD, SAD, entropy, FDCT4x4, FDCT8x8, FWHT4x4, DC pred, DC edge, bitwriter, quantize, adaptive quantize, IWHT4x4, IDCT4x4, IDCT8x8, block encode, frame encode, intra modes) | Do goldens come from AVM and stay untampered? | EXIST; `--verify` and `--selftest` PASS 2026-12-27 (SATD 12,010 B/6; SAD 3,554 B/35; entropy 2,024 B/4; FDCT4x4 3,157 B/6; FDCT8x8 6,287 B/6; FWHT4x4 3,189 B/6; DC pred 294,144 B/75; DC edge 8,854 B/125; bitwriter 3,509 B/6+29; quantize 44,176 B/5; adaptive quantize 166,158 B/7; IWHT4x4 8,299 B/12; IDCT4x4 4,495 B/6; IDCT8x8 9,137 B/6; block encode 14,105 B/10; frame encode 9,524 B/2; intra modes 388,821 B/100); full bitstream golden gate still planned |
+| `tools/parity_gap/parity_gap.py benchmark` | How fast is a full reference scan? | EXISTS; 2026-12-28: median 5,983.73 ms (3 iterations) |
+| CTest suite | Does the project suite pass? | EXISTS; 63 tests on 2026-12-28, 63/63 passed (21.65 s) |
+| `tools/golden_gen/avm_*_golden.cpp` (SATD, SAD, entropy, FDCT4x4, FDCT8x8, FWHT4x4, DC pred, DC edge, bitwriter, quantize, adaptive quantize, IWHT4x4, IDCT4x4, IDCT8x8, block encode, frame encode, intra modes) | Do goldens come from AVM and stay untampered? | EXIST; `--verify` and `--selftest` PASS 2026-12-27 (SATD 12,010 B/6; SAD 3,554 B/35; entropy 2,024 B/4; entropy reader 4,352 B/5; FDCT4x4 3,157 B/6; FDCT8x8 6,287 B/6; FWHT4x4 3,189 B/6; DC pred 294,144 B/75; DC edge 8,854 B/125; bitwriter 3,509 B/6+29; quantize 44,176 B/5; adaptive quantize 166,158 B/7; IWHT4x4 8,299 B/12; IDCT4x4 4,495 B/6; IDCT8x8 9,137 B/6; block encode 14,105 B/10; frame encode 9,524 B/2; intra modes 388,821 B/100); full bitstream golden gate still planned |
 | `tools/bench/av2vk_bench` | Kernel/pipeline latencies, before/after | EXISTS (non-CTest); 15/15 benchmarks PASS 2026-12-27 after AVM-golden verification; baseline in `docs/benchmark_harness_2026-12-27.md` |
 | `tools/cite_check.ps1` | Are `file:line` doc citations still true? | Planned; does not exist |
 
@@ -477,7 +478,7 @@ not a substitute for re-running the check. Counts are in the units named.
 - **GPU code**: Vulkan compute in place (`av2vk_gpurt` static library;
   `shaders/fill.comp`, `satd.comp`, `sad.comp`, `fdct4x4.comp`, `dc_pred.comp`).
   No CUDA code. Target is Vulkan compute (see 7.4).
-- **Tests**: 60 CTest tests on 2026-12-27; 60/60 passed (16.87 s). Names are
+- **Tests**: 63 CTest tests on 2026-12-28; 63/63 passed (21.65 s). Names are
   in README.md and `docs/reference_tooling_2026-12-27.md`.
 - **First AV2 primitives on Vulkan**: `VulkanCompute::Satd` matches pinned AVM
   v1.0.0 `avm_satd_c` (`avm_dsp/avg.c:210`) bit-exactly on 6 golden cases in
@@ -540,6 +541,10 @@ not a substitute for re-running the check. Counts are in the units named.
   `update_cdf` and `avm_writer` helpers; 4 golden cases are byte- and
   bit-exact (26/26, 26/26, 32/32, 16/16 bytes; 207, 201, 253, 124 bits).
   Generator: `tools/golden_gen/avm_entropy_golden.cpp`.
+- **Entropy reader (host)**: `src/l7_entropy` ports AVM `od_ec_dec` and
+  `avm_reader`; 5 AVM-encoded/AVM-decoded golden cases match for decoded
+  values, `Tell()`, `TellFrac()` and overflow. Generator:
+  `tools/golden_gen/avm_entropy_reader_golden.cpp`.
 - **First composed encoder path (`l6_pipeline`)**: `EncodeIntraBlock4x4` runs
   `HighbdDcPredictor` -> residual -> `Fdct4x4` -> `HighbdQuantizeB` ->
   (`HighbdIwht4x4` if lossless, else `HighbdIdct4x4Add`), with non-adaptive or
@@ -600,16 +605,12 @@ Measured with git and directory scans on `third_party/avm/`:
 
 ### 7.4 Environment (this machine)
 
-- Windows; NVIDIA GeForce RTX 3090, 24,576 MiB, driver 591.86. Vulkan loader `vulkan-1.dll` 1.4.321.0; `vulkaninfo --summary`: Instance 1.4.321, GPU0 apiVersion 1.4.325, driverVersion 591.86.0.0, discrete GPU.
-- Vulkan SDK 1.4.370.0 at `C:\VulkanSDK\1.4.370.0` (`glslc`, `glslangValidator`, `VK_LAYER_KHRONOS_validation`); `src/l2_gpurt/CMakeLists.txt` falls back to newest `C:/VulkanSDK/*` if `VULKAN_SDK` is unset.
-- CMake 4.3.2, Git 2.53.0, Python 3.12.10, Node.js, Ninja; Visual Studio Community 2022 17.14.33.
-- CUDA 12.2/12.9 remain installed but are not the project target; CUDA 13.x is not installed and `nvcc` is not on PATH.
-- Reference AVM build: BUILT 2026-12-27 (exit 0); smoke encode/decode output in `tests/goldens/` and `docs/avm_reference_build_2026-12-27.md`.
-- Persistent memory store: `D:\qwen4\memory\memory.cmd`.
+- Windows, GeForce RTX 3090 (24 GiB), driver 591.86, Vulkan Instance 1.4.321 / GPU0 API 1.4.325; Vulkan SDK 1.4.370.0 at `C:\VulkanSDK\1.4.370.0`.
+- CMake 4.3.2, Git 2.53.0, Python 3.12.10, Node.js, Ninja, Visual Studio 2022 17.14.33; no CUDA 13 toolkit (CUDA 12.2/12.9 not targeted). Reference AVM build: BUILT 2026-12-27 (see `docs/avm_reference_build_2026-12-27.md`). Memory CLI: `D:\qwen4\memory\memory.cmd`.
 
 ### 7.5 Gates
 
-- Test suite: EXISTS, CMake + CTest, 60/60 passed on 2026-12-27 (16.87 s).
+- Test suite: EXISTS, CMake + CTest, 63/63 passed on 2026-12-28 (21.65 s).
 - Golden gate: does not exist yet.
 - Benchmark baseline: EXISTS, `tools/bench/av2vk_bench`, 15/15 PASS on
   2026-12-27; Phase-1 per-call medians include Vulkan setup/wait (e.g.
@@ -971,6 +972,7 @@ map of the docs tree.
 | Generated AV2 Section 9 tables (reference data) | `generated/av2_spec_tables.h`, `generated/av2_spec_tables_manifest.json` |
 | Code generator / parity gap tool usage and measured results | `docs/reference_tooling_2026-12-27.md` |
 | First AV2 primitive golden and Vulkan parity | `docs/avm_satd_golden_2026-12-27.md` |
+| Entropy reader (`l7_entropy`) golden and parity | `docs/avm_entropy_reader_2026-12-28.md` |
 | Second AV2 primitive family (SAD) golden and Vulkan parity | `docs/avm_sad_gpu_2026-12-27.md` |
 | Entropy writer (`l7_entropy`) golden and parity | `docs/avm_entropy_writer_2026-12-27.md` |
 | First AV2 transform (FDCT4x4) golden and Vulkan parity | `docs/avm_fdct4x4_gpu_2026-12-27.md` |
