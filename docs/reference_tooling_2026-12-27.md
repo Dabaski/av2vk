@@ -85,11 +85,11 @@ python tools\parity_gap\parity_gap.py benchmark --iterations 3
   - `reference: files=268 functions=3377 unique_names=3363`
   - `project:   files=20 functions=150 unique_names=138` (re-measured after adding EncodeIntraFrameDr)
   - `matched unique names=0; unmatched unique names=3363`
-  - `elapsed_ms=6012.74`
+  - `elapsed_ms=6091.34`
   - JSON report written to `build/reports/parity_gap.json` (462,501 bytes at this run; `build/` is gitignored).
 - **Project function names found in `src/`:** 138 unique names from `src/l2_gpurt`, `src/l3_transforms`, `src/l6_pipeline`, `src/l7_entropy` and `src/l8_bitstream`; the full list is in the JSON report. It includes `VulkanCompute`, `Satd`, `Sad`, `Fdct4x4`, `Fwht4x4`, `HighbdFwht4x4`, `HighbdIdtxForward`, `HighbdIdtxInverseAdd`, `HighbdFdct8x8`, `HighbdFdct16x16`, `HighbdFdct32x32`, `HighbdFdct64x64`, `HighbdDcPredictor`, `HighbdIntraPredictor`, `HighbdDirectionalPredictor`, `HighbdDrIntraPredictor`, `HighbdQuantizeB`, `HighbdIwht4x4`, `HighbdIdct4x4Add`, `HighbdIdct8x8Add`, `HighbdIdct16x16Add`, `HighbdIdct32x32Add`, `HighbdIdct64x64Add`, `BuildQuantizerParams`, `EncodeIntraBlock4x4`, `EncodeIntraBlock8x8`, `EncodeIntraBlock16x16`, `EncodeIntraBlock32x32`, `EncodeIntraBlock64x64`, `EncodeIntraBlockDr`, `EncodeIntraFrameDc4x4`, `EncodeIntraFrameDc`, `EncodeIntraFrameDr`, `EntropyWriter`, `EntropyReader`, `OdEcTellFrac`, `BitWriter`, `WriteObuHeader`, `WriteUlebObuSize`, `AppendObu`, `MakeIvfHeader`, `AppendIvfFrame`, `WriteSequenceHeader`, `AppendSequenceHeaderObu`, `KeyFrameHeader`, `WriteKeyFrameHeader`.
 - **Live anchor check:** the reference names `avm_strcmp`, `avm_write_one_yuv_frame`, `avm_band_search`, `get_ref_frame`, `frame_is_intra_only` are all present in the inventory.
-- **Speed (3 iterations of a full live scan, after adding EncodeIntraFrameDr):** min 5,899.72 ms, median 5,933.72 ms, max 5,938.68 ms, mean 5,924.04 ms; samples `[5938.68, 5933.72, 5899.72]` ms.
+- **Speed (3 iterations of a full live scan, after adding V/H modes):** min 6,095.30 ms, median 6,133.71 ms, max 6,149.50 ms, mean 6,126.17 ms; samples `[6149.5, 6133.71, 6095.3]` ms.
 
 ### CTest integration
 - `parity_gap_selftest`: synthetic fixture test (prototypes, comments, strings, inline functions, multiline signatures, `extern "C"` blocks, excluded `x86` directory, namespace-wrapped project code, tamper check).

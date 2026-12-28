@@ -8,6 +8,8 @@
 //   mode 5: highbd_dc_left_predictor  (:396)
 //   mode 6: highbd_dc_top_predictor   (:410)
 //   mode 7: highbd_dc_predictor (square; both edges, :431)
+//   mode 8: highbd_v_predictor    (:238)
+//   mode 9: highbd_h_predictor    (:250)
 // Edge layout:
 //   above[0]=top-left, above[1..width]=above pixels, above[width+1]=top-right
 //   left[0]=top-left, left[1..height]=left pixels, left[height+1]=bottom-left
@@ -156,7 +158,7 @@ void main() {
         dst[r * stride + c] = dc;
       }
     }
-  } else {
+  } else if (p.mode == 7) {
     // DC (both above and left available): square highbd_dc_predictor.
     int sum = 0;
     for (int c = 0; c < w; ++c) {
@@ -170,6 +172,20 @@ void main() {
     for (int r = 0; r < h; ++r) {
       for (int c = 0; c < w; ++c) {
         dst[r * stride + c] = dc;
+      }
+    }
+  } else if (p.mode == 8) {
+    // Vertical: dst[r][c] = above[c].
+    for (int r = 0; r < h; ++r) {
+      for (int c = 0; c < w; ++c) {
+        dst[r * stride + c] = above[1 + c];
+      }
+    }
+  } else {
+    // Horizontal: dst[r][c] = left[r].
+    for (int r = 0; r < h; ++r) {
+      for (int c = 0; c < w; ++c) {
+        dst[r * stride + c] = left[1 + r];
       }
     }
   }

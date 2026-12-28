@@ -66,6 +66,11 @@ target_link_libraries(intra_modes_gpu_test PRIVATE av2vk_gpurt)
 target_include_directories(intra_modes_gpu_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
 add_test(NAME intra_modes_gpu COMMAND intra_modes_gpu_test)
 
+add_executable(intra_vh_gpu_test intra_vh_gpu_test.cpp)
+target_link_libraries(intra_vh_gpu_test PRIVATE av2vk_gpurt)
+target_include_directories(intra_vh_gpu_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
+add_test(NAME intra_vh_gpu COMMAND intra_vh_gpu_test)
+
 add_executable(dr_prediction_gpu_test dr_prediction_gpu_test.cpp)
 target_link_libraries(dr_prediction_gpu_test PRIVATE av2vk_gpurt)
 target_include_directories(dr_prediction_gpu_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")

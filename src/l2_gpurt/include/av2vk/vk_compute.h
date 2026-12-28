@@ -23,6 +23,8 @@ enum class IntraPredictorMode : int32_t {
   kDcLeft = 5,   // avm_highbd_dc_left_predictor_<W>x<H>_c
   kDcTop = 6,    // avm_highbd_dc_top_predictor_<W>x<H>_c
   kDc = 7,       // avm_highbd_dc_predictor_<W>x<H>_c (square sizes)
+  kVertical = 8, // highbd_v_predictor (avm_dsp/intrapred.c:238)
+  kHorizontal = 9, // highbd_h_predictor (avm_dsp/intrapred.c:250)
 };
 
 class VulkanCompute {
