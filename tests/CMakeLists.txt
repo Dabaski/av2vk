@@ -266,6 +266,12 @@ target_compile_definitions(frame_obu_test PRIVATE
   AV2VK_GOLDEN_DIR="${CMAKE_SOURCE_DIR}/tests/goldens")
 add_test(NAME frame_obu COMMAND frame_obu_test)
 
+add_executable(still_picture_ivf_test still_picture_ivf_test.cpp)
+target_link_libraries(still_picture_ivf_test PRIVATE av2vk_bitstream)
+target_compile_definitions(still_picture_ivf_test PRIVATE
+  AV2VK_GOLDEN_DIR="${CMAKE_SOURCE_DIR}/tests/goldens")
+add_test(NAME still_picture_ivf COMMAND still_picture_ivf_test)
+
 # Generated AV2 specification tables: compile/use check.
 add_executable(spec_tables_test spec_tables_test.cpp)
 target_include_directories(spec_tables_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")

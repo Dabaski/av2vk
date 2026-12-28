@@ -329,4 +329,23 @@ bool AppendStillPictureBitstream(const SequenceHeader &seq,
   return true;
 }
 
+bool BuildIvfStillPicture(const SequenceHeader &seq,
+                           const KeyFrameHeader &hdr,
+                           const uint8_t *tile_data, size_t tile_bit_count,
+                           uint16_t width, uint16_t height, uint32_t rate,
+                           uint32_t scale, uint64_t pts,
+                           std::vector<uint8_t> *out,
+                           std::string *error) {
+  if (out == nullptr) return Fail(error, "out is null");
+  std::vector<uint8_t> payload;
+  if (!AppendStillPictureBitstream(seq, hdr, tile_data, tile_bit_count,
+                                    &payload, error)) {
+    return false;
+  }
+  std::vector<uint8_t> tmp = MakeIvfHeader(width, height, rate, scale, 1);
+  AppendIvfFrame(payload.data(), payload.size(), pts, &tmp);
+  out->insert(out->end(), tmp.begin(), tmp.end());
+  return true;
+}
+
 }  // namespace av2vk

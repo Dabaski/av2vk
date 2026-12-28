@@ -128,6 +128,17 @@ bool AppendStillPictureBitstream(const SequenceHeader &seq,
                                   std::vector<uint8_t> *out,
                                   std::string *error = nullptr);
 
+// Builds a complete single-frame IVF file: 32-byte IVF header
+// (MakeIvfHeader(width, height, rate, scale, 1)), 12-byte IVF frame header
+// with pts, then the AV2 payload from AppendStillPictureBitstream.
+bool BuildIvfStillPicture(const SequenceHeader &seq,
+                           const KeyFrameHeader &hdr,
+                           const uint8_t *tile_data, size_t tile_bit_count,
+                           uint16_t width, uint16_t height, uint32_t rate,
+                           uint32_t scale, uint64_t pts,
+                           std::vector<uint8_t> *out,
+                           std::string *error = nullptr);
+
 }  // namespace av2vk
 
 #endif  // AV2VK_FRAME_HEADER_H_
