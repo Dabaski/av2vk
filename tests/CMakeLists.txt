@@ -101,6 +101,11 @@ target_link_libraries(frame_encode_multiblock_gpu_test PRIVATE av2vk_pipeline)
 target_include_directories(frame_encode_multiblock_gpu_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
 add_test(NAME frame_encode_multiblock_gpu COMMAND frame_encode_multiblock_gpu_test)
 
+add_executable(frame64_encode_gpu_test frame64_encode_gpu_test.cpp)
+target_link_libraries(frame64_encode_gpu_test PRIVATE av2vk_pipeline)
+target_include_directories(frame64_encode_gpu_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
+add_test(NAME frame64_encode_gpu COMMAND frame64_encode_gpu_test)
+
 add_executable(quantize_gpu_test quantize_gpu_test.cpp)
 target_link_libraries(quantize_gpu_test PRIVATE av2vk_gpurt)
 target_include_directories(quantize_gpu_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")

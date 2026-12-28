@@ -257,7 +257,7 @@ the current test.**
   `avm_idct8x8_golden.cpp`, `avm_dc_edge_golden.cpp`,
   `avm_frame_encode_golden.cpp`, `avm_fwht4x4_golden.cpp`,
   `avm_entropy_reader_golden.cpp`, `avm_quant_builder_golden.cpp`,
-  `avm_block8x8_golden.cpp`, `avm_fdct16x16_golden.cpp`, `avm_idct16x16_golden.cpp`, `avm_block16x16_golden.cpp`, `avm_fdct32x32_golden.cpp`, `avm_idct32x32_golden.cpp`, `avm_block32x32_golden.cpp`, `avm_frame_multiblock_golden.cpp`, `avm_fdct64x64_golden.cpp`, `avm_idct64x64_golden.cpp`, `avm_block64x64_golden.cpp`).
+  `avm_block8x8_golden.cpp`, `avm_fdct16x16_golden.cpp`, `avm_idct16x16_golden.cpp`, `avm_block16x16_golden.cpp`, `avm_fdct32x32_golden.cpp`, `avm_idct32x32_golden.cpp`, `avm_block32x32_golden.cpp`, `avm_frame_multiblock_golden.cpp`, `avm_fdct64x64_golden.cpp`, `avm_idct64x64_golden.cpp`, `avm_block64x64_golden.cpp`, `avm_frame64_golden.cpp`).
 - **Deviations and limitations are named in the slice report**, never silent.
   If a port intentionally differs from the reference, say so, with the reason.
 - **Range conditions are enumerated, never spot-checked** (audit rule,
@@ -454,8 +454,8 @@ gate a commit. Everything else is an instrument.
 | `tools/parity_gap/parity_gap.py selftest` | Does the parity gap extractor/matcher work on synthetic fixtures? | EXISTS; PASS on 2026-12-27 |
 | `tools/parity_gap/parity_gap.py scan` | Which pinned AVM encoder/common functions have no name-matched counterpart in `src/`? | EXISTS; 2026-12-27 baseline: 3,377 definitions / 3,363 unique names, 0 matched, 3,363 unmatched unique names |
 | `tools/parity_gap/parity_gap.py benchmark` | How fast is a full reference scan? | EXISTS; 2026-12-28 median 6,039.49 ms (3 iterations) |
-| CTest suite | Does the project suite pass? | EXISTS; 100 tests on 2026-12-28, 100/100 passed (21.93 s) |
-| `tools/golden_gen/avm_*_golden.cpp` (SATD, SAD, entropy, FDCT4x4, FDCT8x8, FDCT16x16, FDCT32x32, FDCT64x64, FWHT4x4, DC pred, DC edge, bitwriter, quantize, adaptive quantize, IWHT4x4, IDCT4x4, IDCT8x8, IDCT16x16, IDCT32x32, IDCT64x64, block encode, block8x8, block16x16, block32x32, block64x64, frame encode, frame multiblock, intra modes) | Do goldens come from AVM and stay untampered? | EXIST; `--verify` and `--selftest` PASS 2026-12-27 (SATD 12,010 B/6; SAD 3,554 B/35; entropy 2,024 B/4; entropy reader 4,352 B/5; FDCT4x4 3,157 B/6; FDCT8x8 6,287 B/6; FDCT16x16 18,310 B/6; FDCT32x32 63,782 B/6; FDCT64x64 161,013 B/6; FWHT4x4 3,189 B/6; DC pred 294,144 B/75; DC edge 8,854 B/125; bitwriter 3,509 B/6+29; quantize 44,176 B/5; adaptive quantize 166,158 B/7; quant builder 5,064 B/8; IWHT4x4 8,299 B/12; IDCT4x4 4,495 B/6; IDCT8x8 9,137 B/6; IDCT16x16 26,625 B/6; IDCT32x32 93,971 B/6; IDCT64x64 279,266 B/6; block encode 14,105 B/10; block8x8 19,004 B/6; block16x16 58,740 B/6; block32x32 208,597 B/6; block64x64 492,106 B/6; frame encode 9,524 B/2; frame multiblock 144,221 B/3; intra modes 388,821 B/100); full bitstream golden gate still planned |
+| CTest suite | Does the project suite pass? | EXISTS; 103 tests on 2026-12-28, 103/103 passed (20.76 s) |
+| `tools/golden_gen/avm_*_golden.cpp` (SATD, SAD, entropy, FDCT4x4, FDCT8x8, FDCT16x16, FDCT32x32, FDCT64x64, FWHT4x4, DC pred, DC edge, bitwriter, quantize, adaptive quantize, IWHT4x4, IDCT4x4, IDCT8x8, IDCT16x16, IDCT32x32, IDCT64x64, block encode, block8x8, block16x16, block32x32, block64x64, frame encode, frame multiblock, frame64, intra modes) | Do goldens come from AVM and stay untampered? | EXIST; `--verify` and `--selftest` PASS 2026-12-27 (SATD 12,010 B/6; SAD 3,554 B/35; entropy 2,024 B/4; entropy reader 4,352 B/5; FDCT4x4 3,157 B/6; FDCT8x8 6,287 B/6; FDCT16x16 18,310 B/6; FDCT32x32 63,782 B/6; FDCT64x64 161,013 B/6; FWHT4x4 3,189 B/6; DC pred 294,144 B/75; DC edge 8,854 B/125; bitwriter 3,509 B/6+29; quantize 44,176 B/5; adaptive quantize 166,158 B/7; quant builder 5,064 B/8; IWHT4x4 8,299 B/12; IDCT4x4 4,495 B/6; IDCT8x8 9,137 B/6; IDCT16x16 26,625 B/6; IDCT32x32 93,971 B/6; IDCT64x64 279,266 B/6; block encode 14,105 B/10; block8x8 19,004 B/6; block16x16 58,740 B/6; block32x32 208,597 B/6; block64x64 492,106 B/6; frame encode 9,524 B/2; frame multiblock 144,221 B/3; frame64 370,924 B/2; intra modes 388,821 B/100); full bitstream golden gate still planned |
 | `tools/bench/av2vk_bench` | Kernel/pipeline latencies, before/after | EXISTS (non-CTest); 15/15 benchmarks PASS 2026-12-27 after AVM-golden verification; baseline in `docs/benchmark_harness_2026-12-27.md` |
 | `tools/cite_check.ps1` | Are `file:line` doc citations still true? | Planned; does not exist |
 
@@ -474,15 +474,15 @@ not a substitute for re-running the check. Counts are in the units named.
 ### 7.1 Project
 
 - **Project encoder source**: `src/l2_gpurt` (Vulkan loader, compute device
-  enumeration, build-time SPIR-V shaders: fill, SATD, SAD, FDCT 4x4/8x8/16x16/32x32,
-  DC/intra prediction, quantization, IWHT/IDCT 4x4/8x8/16x16),
+  enumeration, build-time SPIR-V shaders: fill, SATD, SAD, FDCT 4x4/8x8/16x16/32x32/64x64,
+  DC/intra prediction, quantization, IWHT4x4, IDCT 4x4/8x8/16x16/32x32/64x64),
   `src/l6_pipeline` (composed 4x4/8x8/16x16/32x32/64x64 intra paths, multi-size frame loop),
   `src/l7_entropy` (host entropy writer/reader) and `src/l8_bitstream` (host bit
   writer, OBU/IVF framing, sequence header). The full AV2 encoder pipeline does
   not exist yet; the layer map is still mostly a plan.
 - **GPU code**: Vulkan compute in place (`av2vk_gpurt` static library, shaders in
   `shaders/`). No CUDA code. Target is Vulkan compute (see section 7.3).
-- **Tests**: 100 CTest tests on 2026-12-28; 100/100 passed (21.93 s). Names are
+- **Tests**: 103 CTest tests on 2026-12-28; 103/103 passed (20.76 s). Names are
   in README.md and `docs/reference_tooling_2026-12-27.md`.
 - **First AV2 primitives on Vulkan**: `VulkanCompute::Satd` matches pinned AVM
   v1.0.0 `avm_satd_c` (`avm_dsp/avg.c:210`) bit-exactly on 6 golden cases in
@@ -603,11 +603,14 @@ not a substitute for re-running the check. Counts are in the units named.
   match for recon plane, qcoeff and eob (lossless bd8 non-adaptive and
   IDCT+adaptive bd10).
 - **Multi-size frame-level intra encode core (`l6_pipeline`)**: `EncodeIntraFrameDc`
-  supports block sizes 4/8/16/32 with the same availability DC family and
-  reconstruction feedback; `EncodeIntraFrameDc4x4` delegates to it. Three new
-  AVM-composed frames match for recon plane, qcoeff and eob: 64x64/32x32 blocks
-  bd8, 64x64/16x16 blocks bd10 adaptive, 32x32/8x8 blocks bd10 log_scale 1.
-  Generator: `tools/golden_gen/avm_frame_multiblock_golden.cpp`.
+  supports block sizes 4/8/16/32/64 with the same availability DC family and
+  reconstruction feedback; `EncodeIntraFrameDc4x4` delegates to it. Result has
+  `coeffs_per_block` (area, or 1024 for block size 64). Five new AVM-composed
+  frames match for recon plane, qcoeff and eob: 64x64/32x32 blocks bd8,
+  64x64/16x16 blocks bd10 adaptive, 32x32/8x8 blocks bd10 log_scale 1, and two
+  128x128/64x64-block frames (bd8 non-adaptive, bd10 adaptive). Generators:
+  `tools/golden_gen/avm_frame_multiblock_golden.cpp`,
+  `tools/golden_gen/avm_frame64_golden.cpp`.
 - **AV2 sequence header writer (`l8_bitstream`)**: `WriteSequenceHeader` and
   `AppendSequenceHeaderObu` reproduce AVM's sequence-header payload and full
   OBU bytes for the single-picture artifact (11/11 payload, 13/13 OBU) and the
@@ -629,7 +632,7 @@ not a substitute for re-running the check. Counts are in the units named.
 
 ### 7.4 Gates
 
-- Test suite: EXISTS, CMake + CTest, 100/100 passed on 2026-12-28 (21.93 s).
+- Test suite: EXISTS, CMake + CTest, 103/103 passed on 2026-12-28 (20.76 s).
 - Golden gate: does not exist yet.
 - Benchmark baseline: EXISTS, `tools/bench/av2vk_bench`, 15/15 PASS on
   2026-12-27; Phase-1 per-call medians include Vulkan setup/wait (e.g.

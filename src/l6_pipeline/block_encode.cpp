@@ -104,7 +104,7 @@ bool EncodeIntraFrameDc(VulkanCompute *compute,
                           IntraFrameMultiBlockResult *result) {
   if (compute == nullptr || result == nullptr) return false;
   if (block_size != 4 && block_size != 8 && block_size != 16 &&
-      block_size != 32) {
+      block_size != 32 && block_size != 64) {
     return false;
   }
   if (width <= 0 || height <= 0 || (width % block_size) != 0 ||
@@ -116,7 +116,8 @@ bool EncodeIntraFrameDc(VulkanCompute *compute,
   }
   if (block_size != 4 && params.lossless) return false;
   const int area = block_size * block_size;
-  if (params.scan.size() < static_cast<size_t>(area)) return false;
+  const int ncoeff = (block_size == 64) ? 1024 : area;
+  if (params.scan.size() < static_cast<size_t>(ncoeff)) return false;
 
   const int blocks_x = width / block_size;
   const int blocks_y = height / block_size;
@@ -124,8 +125,9 @@ bool EncodeIntraFrameDc(VulkanCompute *compute,
   result->block_size = block_size;
   result->blocks_x = blocks_x;
   result->blocks_y = blocks_y;
+  result->coeffs_per_block = ncoeff;
   result->recon.assign(static_cast<size_t>(width) * height, 0);
-  result->qcoeff.assign(num_blocks * static_cast<size_t>(area), 0);
+  result->qcoeff.assign(num_blocks * static_cast<size_t>(ncoeff), 0);
   result->eob.assign(num_blocks, 0);
 
   for (int by = 0; by < blocks_y; ++by) {
@@ -174,7 +176,7 @@ bool EncodeIntraFrameDc(VulkanCompute *compute,
           static_cast<size_t>(by) * blocks_x + static_cast<size_t>(bx);
       auto commit = [&](const std::vector<uint16_t> &recon_blk,
                          const std::vector<int32_t> &qcoeff_blk,
-                         uint16_t eob) {
+                         uint16_t eob, int qcount) {
         for (int y = 0; y < block_size; ++y) {
           for (int x = 0; x < block_size; ++x) {
             result->recon[static_cast<size_t>(by * block_size + y) * width +
@@ -182,8 +184,8 @@ bool EncodeIntraFrameDc(VulkanCompute *compute,
                 recon_blk[static_cast<size_t>(y * block_size + x)];
           }
         }
-        for (int k = 0; k < area; ++k) {
-          result->qcoeff[block_index * static_cast<size_t>(area) +
+        for (int k = 0; k < qcount; ++k) {
+          result->qcoeff[block_index * static_cast<size_t>(ncoeff) +
                           static_cast<size_t>(k)] =
               qcoeff_blk[static_cast<size_t>(k)];
         }
@@ -196,28 +198,36 @@ bool EncodeIntraFrameDc(VulkanCompute *compute,
                                   block_params, &block_result)) {
           return false;
         }
-        commit(block_result.recon, block_result.qcoeff, block_result.eob);
+        commit(block_result.recon, block_result.qcoeff, block_result.eob, area);
       } else if (block_size == 8) {
         IntraBlock8x8Result block_result;
         if (!EncodeIntraBlock8x8(compute, block_src, above, left,
                                   block_params, &block_result)) {
           return false;
         }
-        commit(block_result.recon, block_result.qcoeff, block_result.eob);
+        commit(block_result.recon, block_result.qcoeff, block_result.eob, area);
       } else if (block_size == 16) {
         IntraBlock16x16Result block_result;
         if (!EncodeIntraBlock16x16(compute, block_src, above, left,
                                     block_params, &block_result)) {
           return false;
         }
-        commit(block_result.recon, block_result.qcoeff, block_result.eob);
-      } else {
+        commit(block_result.recon, block_result.qcoeff, block_result.eob, area);
+      } else if (block_size == 32) {
         IntraBlock32x32Result block_result;
         if (!EncodeIntraBlock32x32(compute, block_src, above, left,
                                     block_params, &block_result)) {
           return false;
         }
-        commit(block_result.recon, block_result.qcoeff, block_result.eob);
+        commit(block_result.recon, block_result.qcoeff, block_result.eob, area);
+      } else {
+        IntraBlock64x64Result block_result;
+        if (!EncodeIntraBlock64x64(compute, block_src, above, left,
+                                    block_params, &block_result)) {
+          return false;
+        }
+        commit(block_result.recon, block_result.qcoeff, block_result.eob,
+               ncoeff);
       }
     }
   }

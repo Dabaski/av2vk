@@ -85,11 +85,11 @@ python tools\parity_gap\parity_gap.py benchmark --iterations 3
   - `reference: files=268 functions=3377 unique_names=3363`
   - `project:   files=18 functions=136 unique_names=126` (re-measured after adding 64x64 forward/inverse transforms and the composed 64x64 block path)
   - `matched unique names=0; unmatched unique names=3363`
-  - `elapsed_ms=6016.36`
+  - `elapsed_ms=6131.62`
   - JSON report written to `build/reports/parity_gap.json` (462,173 bytes at this run; `build/` is gitignored).
 - **Project function names found in `src/`:** 126 unique names from `src/l2_gpurt`, `src/l3_transforms`, `src/l6_pipeline`, `src/l7_entropy` and `src/l8_bitstream`; the full list is in the JSON report. It includes `VulkanCompute`, `Satd`, `Sad`, `Fdct4x4`, `Fwht4x4`, `HighbdFdct8x8`, `HighbdFdct16x16`, `HighbdFdct32x32`, `HighbdFdct64x64`, `HighbdDcPredictor`, `HighbdIntraPredictor`, `HighbdQuantizeB`, `HighbdIwht4x4`, `HighbdIdct4x4Add`, `HighbdIdct8x8Add`, `HighbdIdct16x16Add`, `HighbdIdct32x32Add`, `HighbdIdct64x64Add`, `BuildQuantizerParams`, `EncodeIntraBlock4x4`, `EncodeIntraBlock8x8`, `EncodeIntraBlock16x16`, `EncodeIntraBlock32x32`, `EncodeIntraBlock64x64`, `EncodeIntraFrameDc4x4`, `EncodeIntraFrameDc`, `EntropyWriter`, `EntropyReader`, `OdEcTellFrac`, `BitWriter`, `WriteObuHeader`, `WriteUlebObuSize`, `AppendObu`, `MakeIvfHeader`, `AppendIvfFrame`, `WriteSequenceHeader`, `AppendSequenceHeaderObu`.
 - **Live anchor check:** the reference names `avm_strcmp`, `avm_write_one_yuv_frame`, `avm_band_search`, `get_ref_frame`, `frame_is_intra_only` are all present in the inventory.
-- **Speed (3 iterations of a full live scan, after adding 64x64 support):** min 5,985.51 ms, median 6,002.14 ms, max 6,045.26 ms, mean 6,010.97 ms; samples `[6002.14, 6045.26, 5985.51]` ms.
+- **Speed (3 iterations of a full live scan, after adding 64x64 frame-loop support):** min 5,852.84 ms, median 5,936.19 ms, max 5,951.58 ms, mean 5,913.54 ms; samples `[5951.58, 5852.84, 5936.19]` ms.
 
 ### CTest integration
 - `parity_gap_selftest`: synthetic fixture test (prototypes, comments, strings, inline functions, multiline signatures, `extern "C"` blocks, excluded `x86` directory, namespace-wrapped project code, tamper check).
