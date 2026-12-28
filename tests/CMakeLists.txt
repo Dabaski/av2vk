@@ -211,6 +211,11 @@ target_link_libraries(quant_builder_test PRIVATE av2vk_transforms)
 target_include_directories(quant_builder_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
 add_test(NAME quant_builder COMMAND quant_builder_test)
 
+add_executable(cfl_alpha_test cfl_alpha_test.cpp)
+target_link_libraries(cfl_alpha_test PRIVATE av2vk_transforms)
+target_include_directories(cfl_alpha_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
+add_test(NAME cfl_alpha COMMAND cfl_alpha_test)
+
 add_executable(entropy_reader_test entropy_reader_test.cpp)
 target_link_libraries(entropy_reader_test PRIVATE av2vk_entropy)
 target_include_directories(entropy_reader_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
