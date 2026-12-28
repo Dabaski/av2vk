@@ -87,45 +87,75 @@ bool EncodeIntraFrameDc4x4(VulkanCompute *compute,
                              const std::vector<uint16_t> &src, int width,
                              int height, const IntraBlock4x4Params &params,
                              IntraFrameEncodeResult *result) {
+  IntraFrameMultiBlockResult multi;
+  if (!EncodeIntraFrameDc(compute, src, width, height, 4, params, &multi)) {
+    return false;
+  }
+  result->recon = multi.recon;
+  result->qcoeff = multi.qcoeff;
+  result->eob = multi.eob;
+  return true;
+}
+
+bool EncodeIntraFrameDc(VulkanCompute *compute,
+                          const std::vector<uint16_t> &src, int width,
+                          int height, int block_size,
+                          const IntraBlock4x4Params &params,
+                          IntraFrameMultiBlockResult *result) {
   if (compute == nullptr || result == nullptr) return false;
-  if (width <= 0 || height <= 0 || (width % 4) != 0 || (height % 4) != 0) {
+  if (block_size != 4 && block_size != 8 && block_size != 16 &&
+      block_size != 32) {
+    return false;
+  }
+  if (width <= 0 || height <= 0 || (width % block_size) != 0 ||
+      (height % block_size) != 0) {
     return false;
   }
   if (src.size() < static_cast<size_t>(width) * static_cast<size_t>(height)) {
     return false;
   }
-  const int blocks_x = width / 4;
-  const int blocks_y = height / 4;
+  if (block_size != 4 && params.lossless) return false;
+  const int area = block_size * block_size;
+  if (params.scan.size() < static_cast<size_t>(area)) return false;
+
+  const int blocks_x = width / block_size;
+  const int blocks_y = height / block_size;
   const size_t num_blocks = static_cast<size_t>(blocks_x) * blocks_y;
+  result->block_size = block_size;
+  result->blocks_x = blocks_x;
+  result->blocks_y = blocks_y;
   result->recon.assign(static_cast<size_t>(width) * height, 0);
-  result->qcoeff.assign(num_blocks * 16, 0);
+  result->qcoeff.assign(num_blocks * static_cast<size_t>(area), 0);
   result->eob.assign(num_blocks, 0);
 
   for (int by = 0; by < blocks_y; ++by) {
     for (int bx = 0; bx < blocks_x; ++bx) {
       const bool have_top = by > 0;
       const bool have_left = bx > 0;
-      std::vector<uint16_t> block_src(16);
-      for (int y = 0; y < 4; ++y) {
-        for (int x = 0; x < 4; ++x) {
-          block_src[static_cast<size_t>(y * 4 + x)] =
-              src[static_cast<size_t>(by * 4 + y) * width + bx * 4 + x];
+      std::vector<uint16_t> block_src(static_cast<size_t>(area));
+      for (int y = 0; y < block_size; ++y) {
+        for (int x = 0; x < block_size; ++x) {
+          block_src[static_cast<size_t>(y * block_size + x)] =
+              src[static_cast<size_t>(by * block_size + y) * width +
+                  bx * block_size + x];
         }
       }
-      std::vector<uint16_t> above(4, 0);
-      std::vector<uint16_t> left(4, 0);
+      std::vector<uint16_t> above(static_cast<size_t>(block_size), 0);
+      std::vector<uint16_t> left(static_cast<size_t>(block_size), 0);
       if (have_top) {
-        const int row = by * 4 - 1;
-        for (int x = 0; x < 4; ++x) {
+        const int row = by * block_size - 1;
+        for (int x = 0; x < block_size; ++x) {
           above[static_cast<size_t>(x)] =
-              result->recon[static_cast<size_t>(row) * width + bx * 4 + x];
+              result->recon[static_cast<size_t>(row) * width +
+                             bx * block_size + x];
         }
       }
       if (have_left) {
-        const int col = bx * 4 - 1;
-        for (int y = 0; y < 4; ++y) {
+        const int col = bx * block_size - 1;
+        for (int y = 0; y < block_size; ++y) {
           left[static_cast<size_t>(y)] =
-              result->recon[static_cast<size_t>(by * 4 + y) * width + col];
+              result->recon[static_cast<size_t>(by * block_size + y) * width +
+                             col];
         }
       }
 
@@ -140,24 +170,55 @@ bool EncodeIntraFrameDc4x4(VulkanCompute *compute,
         block_params.predictor_mode = IntraPredictorMode::kDc;
       }
 
-      IntraBlock4x4Result block_result;
-      if (!EncodeIntraBlock4x4(compute, block_src, above, left, block_params,
-                                &block_result)) {
-        return false;
-      }
-      for (int y = 0; y < 4; ++y) {
-        for (int x = 0; x < 4; ++x) {
-          result->recon[static_cast<size_t>(by * 4 + y) * width + bx * 4 + x] =
-              block_result.recon[static_cast<size_t>(y * 4 + x)];
-        }
-      }
       const size_t block_index =
           static_cast<size_t>(by) * blocks_x + static_cast<size_t>(bx);
-      for (int k = 0; k < 16; ++k) {
-        result->qcoeff[block_index * 16 + k] =
-            block_result.qcoeff[static_cast<size_t>(k)];
+      auto commit = [&](const std::vector<uint16_t> &recon_blk,
+                         const std::vector<int32_t> &qcoeff_blk,
+                         uint16_t eob) {
+        for (int y = 0; y < block_size; ++y) {
+          for (int x = 0; x < block_size; ++x) {
+            result->recon[static_cast<size_t>(by * block_size + y) * width +
+                           bx * block_size + x] =
+                recon_blk[static_cast<size_t>(y * block_size + x)];
+          }
+        }
+        for (int k = 0; k < area; ++k) {
+          result->qcoeff[block_index * static_cast<size_t>(area) +
+                          static_cast<size_t>(k)] =
+              qcoeff_blk[static_cast<size_t>(k)];
+        }
+        result->eob[block_index] = eob;
+      };
+
+      if (block_size == 4) {
+        IntraBlock4x4Result block_result;
+        if (!EncodeIntraBlock4x4(compute, block_src, above, left,
+                                  block_params, &block_result)) {
+          return false;
+        }
+        commit(block_result.recon, block_result.qcoeff, block_result.eob);
+      } else if (block_size == 8) {
+        IntraBlock8x8Result block_result;
+        if (!EncodeIntraBlock8x8(compute, block_src, above, left,
+                                  block_params, &block_result)) {
+          return false;
+        }
+        commit(block_result.recon, block_result.qcoeff, block_result.eob);
+      } else if (block_size == 16) {
+        IntraBlock16x16Result block_result;
+        if (!EncodeIntraBlock16x16(compute, block_src, above, left,
+                                    block_params, &block_result)) {
+          return false;
+        }
+        commit(block_result.recon, block_result.qcoeff, block_result.eob);
+      } else {
+        IntraBlock32x32Result block_result;
+        if (!EncodeIntraBlock32x32(compute, block_src, above, left,
+                                    block_params, &block_result)) {
+          return false;
+        }
+        commit(block_result.recon, block_result.qcoeff, block_result.eob);
       }
-      result->eob[block_index] = block_result.eob;
     }
   }
   return true;

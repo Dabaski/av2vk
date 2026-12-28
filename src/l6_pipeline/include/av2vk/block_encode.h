@@ -151,6 +151,31 @@ bool EncodeIntraFrameDc4x4(VulkanCompute *compute,
                              int height, const IntraBlock4x4Params &params,
                              IntraFrameEncodeResult *result);
 
+struct IntraFrameMultiBlockResult {
+  int block_size = 0;
+  int blocks_x = 0;
+  int blocks_y = 0;
+  std::vector<uint16_t> recon;  // width * height
+  std::vector<int32_t> qcoeff;  // num_blocks * block_size * block_size
+  std::vector<uint16_t> eob;    // num_blocks
+};
+
+// Multi-size raster-order frame-level intra encode core. width and height
+// must be positive multiples of block_size, where block_size is 4, 8, 16 or
+// 32; src holds width * height luma samples. Each block uses the DC family
+// according to availability (no top/left -> dc_128, top only -> dc_top, left
+// only -> dc_left, both -> dc), the block's forward/inverse transform and
+// HighbdQuantizeB with params.adaptive_quant. Reconstructed pixels feed later
+// blocks' predictions. params.predictor_mode is ignored here (availability
+// selects the mode). block_size == 4 supports params.lossless; larger block
+// sizes require params.lossless == false. params.scan must hold at least
+// block_size * block_size entries.
+bool EncodeIntraFrameDc(VulkanCompute *compute,
+                          const std::vector<uint16_t> &src, int width,
+                          int height, int block_size,
+                          const IntraBlock4x4Params &params,
+                          IntraFrameMultiBlockResult *result);
+
 }  // namespace av2vk
 
 #endif  // AV2VK_BLOCK_ENCODE_H_
