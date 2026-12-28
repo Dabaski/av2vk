@@ -266,6 +266,27 @@ bool EncodeIntraFrameDr(VulkanCompute *compute,
                           int filter_type, const IntraBlock4x4Params &params,
                           IntraFrameMultiBlockResult *result);
 
+// Fixed-mode raster-order frame-level intra encode core. Uses the same square
+// block layout as EncodeIntraFrameDc, but predicts every block with the given
+// fixed non-directional predictor:
+//   IntraPredictorMode::kPaeth, kSmooth, kSmoothV, kSmoothH, kVertical, kHorizontal.
+// Missing top/left edges are filled exactly as AVM's
+// av2_build_intra_predictors_high_default does for the mode: when only one
+// edge exists it is repeated across the missing edge; when neither exists the
+// AVM base defaults are used (base=128<<(bd-8), above=base-1, left=base+1,
+// top-left=base). Top-right comes from the already reconstructed row above when
+// the row extends right, otherwise the last above sample is repeated;
+// bottom-left is not available in raster order and repeats the last left
+// sample. Reconstructed pixels feed later blocks. Non-lossless only; square
+// block sizes 4/8/16/32/64; transform_type kDctDct or kIdtx (kIdtx up to 32).
+// params.predictor_mode is ignored (the predictor_mode argument is used).
+bool EncodeIntraFrameMode(VulkanCompute *compute,
+                           const std::vector<uint16_t> &src, int width,
+                           int height, int block_size,
+                           IntraPredictorMode predictor_mode,
+                           const IntraBlock4x4Params &params,
+                           IntraFrameMultiBlockResult *result);
+
 struct IntraYuv420FrameResult {
   IntraFrameMultiBlockResult y;
   IntraFrameMultiBlockResult u;
