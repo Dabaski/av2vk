@@ -1,0 +1,87 @@
+#version 450
+// AV2 IDTX (identity transform) for all square/rectangular sizes with
+// width and height in {4, 8, 16, 32}, 1:1 with AVM v1.0.0:
+//   forward: av2/encoder/hybrid_fwd_txfm.c fwd_txfm_idtx_size4/8/16/32_c
+//     first pass: height kernel (scale_h, fwd_tx_shift[tx][0])
+//     second pass: width kernel (scale_w, fwd_tx_shift[tx][1])
+//   inverse: av2/common/idct.c inv_txfm_idtx_size4/8/16/32_c
+//     first pass: width kernel (scale_w, inv_tx_shift[tx][0]) clamped to bd+8 bits
+//     second pass: height kernel (scale_h, inv_tx_shift[tx][1]) clamped to bd bits
+//     then destination add and clip to bit depth.
+// Scales: size4=128, size8=181, size16=256, size32=362.
+// Shift tables: av2/common/common_data.h fwd_tx_shift/inv_tx_shift for
+// TX_4X4..TX_32X32 (see host GetIdtxRectParams).
+#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require
+layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
+
+layout(set = 0, binding = 0) readonly buffer In { int src[]; };
+layout(set = 0, binding = 1) buffer Dst { int dst[]; };
+
+layout(push_constant) uniform Params {
+  int width;
+  int height;
+  int in_stride;
+  int out_stride;
+  int bit_depth;
+  int inverse;
+  int scale_w;
+  int scale_h;
+  int shift1;
+  int shift2;
+} p;
+
+int clamp_int(int v, int lo, int hi) {
+  return min(max(v, lo), hi);
+}
+
+int log2_pow2(int v) {
+  int n = 0;
+  while (v > 1) {
+    v = v >> 1;
+    ++n;
+  }
+  return n;
+}
+
+// AVM av2/common/av2_txfm.h:50-54,84: NewSqrt2Bits=12, NewSqrt2=5793,
+// NewInvSqrt2=2896; round_shift(v, 12) = (v + 2048) >> 12.
+int round_shift_sqrt2(int v, int scale) {
+  return int((int64_t(v) * int64_t(scale) + (int64_t(1) << 11)) >> 12);
+}
+
+void main() {
+  const int w = p.width;
+  const int h = p.height;
+  const bool sqrt2 = (((log2_pow2(w) + log2_pow2(h)) & 1) != 0);
+  const int off1 = 1 << (p.shift1 - 1);
+  const int off2 = 1 << (p.shift2 - 1);
+  if (p.inverse == 0) {
+    for (int r = 0; r < h; ++r) {
+      for (int c = 0; c < w; ++c) {
+        const int v = src[r * p.in_stride + c];
+        const int t = (v * p.scale_h + off1) >> p.shift1;
+        int o = (t * p.scale_w + off2) >> p.shift2;
+        if (sqrt2) o = round_shift_sqrt2(o, 5793);
+        dst[r * p.out_stride + c] = o;
+      }
+    }
+    return;
+  }
+
+  const int rmin = -(1 << (p.bit_depth + 7));
+  const int rmax = (1 << (p.bit_depth + 7)) - 1;
+  const int cmin = -(1 << p.bit_depth);
+  const int cmax = (1 << p.bit_depth) - 1;
+  const int maxval = (1 << p.bit_depth) - 1;
+  for (int r = 0; r < h; ++r) {
+    for (int c = 0; c < w; ++c) {
+      int in_v = src[r * w + c];
+      if (sqrt2) in_v = round_shift_sqrt2(in_v, 2896);
+      const int v = clamp_int(in_v, rmin, rmax);
+      const int t = clamp_int((v * p.scale_w + off1) >> p.shift1, rmin, rmax);
+      const int o = clamp_int((t * p.scale_h + off2) >> p.shift2, cmin, cmax);
+      const int idx = r * p.out_stride + c;
+      dst[idx] = clamp_int(dst[idx] + o, 0, maxval);
+    }
+  }
+}
