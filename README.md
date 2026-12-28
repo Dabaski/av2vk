@@ -87,13 +87,8 @@ What exists as of 2026-12-27:
   AV2 payload; with the committed AVM tile bits it reproduces both full AVM IVF
   payloads byte-for-byte (138 bytes and 102 bytes).
 - `BuildIvfStillPicture` wraps that payload in the project IVF file and frame headers; with the committed AVM tile bits it reproduces both committed AVM IVF files byte-for-byte (182 and 146 bytes).
-- First project-emitted AV2 bitstream (`src/l8_bitstream/tile_writer.h`): `EncodeFlatGray16x16LosslessIvf` encodes a flat 16x16 8-bit 4:2:0 gray-128 frame
-  through `EntropyWriter` with AVM's default mode/txb_skip CDFs and the project
-  sequence/frame/IVF writers. The 66-byte IVF matches the pinned AVM artifact
-  byte-for-byte, and pinned `avmdec` decodes it to the exact 384-byte input.
-  This is a bootstrap tile path (only constant-128 16x16; general tile coding is
-  still missing).
-- Bootstrap CLI (`tools/cli/av2vk_enc.cpp`, target `av2vk_enc`): reads a 384-byte 16x16 I420 input, calls the tile writer, and writes the 66-byte AV2 IVF. The CTest `cli_flat_gray` invokes the built CLI, compares its IVF with the pinned AVM artifact, runs pinned `avmdec` on the generated IVF, and verifies the decoded YUV equals the input; non-flat input is rejected. Currently limited to flat gray-128 lossless.
+- First project-emitted AV2 bitstreams (`src/l8_bitstream/tile_writer.h`): `EncodeFlatGrayLosslessIvf` encodes a flat gray-128 8-bit 4:2:0 frame of square size 16, 32 or 64 through `EntropyWriter` with AVM's default mode/txb_skip CDFs and the project sequence/frame/IVF writers. Outputs match the pinned AVM artifacts byte-for-byte (16x16: 66 bytes, 32x32: 66 bytes, 64x64: 67 bytes), and pinned `avmdec` decodes each to the exact input. This is a bootstrap tile path (constant-128 only; general tile coding is still missing).
+- Bootstrap CLI (`tools/cli/av2vk_enc.cpp`, target `av2vk_enc`): reads an I420 flat gray-128 frame (`--width`/`--height` 16, 32 or 64, defaults 16), calls the tile writer, and writes the AV2 IVF. The CTest `cli_flat_gray` invokes the built CLI for all three sizes, compares each IVF with the pinned AVM artifact, runs pinned `avmdec` on each generated IVF, and verifies the decoded YUV equals the input; non-flat input is rejected. Currently limited to flat gray-128 lossless.
 - First AV2 transform on Vulkan: `VulkanCompute::Fdct4x4` (`shaders/fdct4x4.comp`)
   matches pinned AVM v1.0.0 `avm_fdct4x4_c` bit-exactly on 6 golden cases
   using 64-bit shader arithmetic (`shaderInt64`). Golden generator:
@@ -357,7 +352,7 @@ Measured on 2026-12-27:
   `avm_frame_modes_golden_verify`, `avm_frame_modes_golden_selftest`, `avm_frame_yuv_golden_verify`, `avm_frame_yuv_golden_selftest`, `avm_frame_yuv_cfl_golden_verify`, `avm_frame_yuv_cfl_golden_selftest`, `avm_frame_yuv_cfl_auto_golden_verify`, `avm_frame_yuv_cfl_auto_golden_selftest`, `avm_cfl_golden_verify`, `avm_cfl_golden_selftest`, `avm_cfl_luma_golden_verify`, `avm_cfl_luma_golden_selftest`,
   `avm_cfl_alpha_golden_verify`, `avm_cfl_alpha_golden_selftest`, `avm_intra_vh_golden_verify`, `avm_intra_vh_golden_selftest`, `avm_idct16x16_golden_verify`, `avm_idct16x16_golden_selftest`, `avm_block16x16_golden_verify`, `avm_block16x16_golden_selftest`, `avm_idct8x8_golden_verify`, `avm_idct8x8_golden_selftest`, `avm_dc_edge_golden_verify`, `avm_dc_edge_golden_selftest`,
   `avm_frame_encode_golden_verify`, `avm_frame_encode_golden_selftest`, `avm_iwht4x4_golden_verify`, `avm_iwht4x4_golden_selftest`, `avm_block_encode_golden_verify`, `avm_block_encode_golden_selftest`, `avm_intra_modes_golden_verify`, `avm_intra_modes_golden_selftest`
-  164/164 passed in 25.01 s.
+  164/164 passed in 25.33 s.
 - **First AV2 primitive parity:** all 6 AVM golden SATD cases matched bit-exactly
   on the RTX 3090 (`len16_ramp` 64, `len64_lcg` 990311, `len256_lcg`
   4293562, `len1024_lcg` 16361516, `len64_extreme` 2088960, `len16_zeros` 0).
@@ -380,8 +375,8 @@ Measured on 2026-12-27:
 - **Frame OBU assembly parity:** `AppendKeyFrameObu` reassembled the committed AVM 64x64 QP40 frame OBU (123 bytes; 81 frame-header bits + 887 tile bits) and the 16x16 lossless frame OBU (87 bytes; 21 + 659 bits) byte-for-byte.
 - **Complete payload parity:** `AppendStillPictureBitstream` reproduced the committed AVM 64x64 QP40 AV2 payload (138 bytes) and 16x16 lossless AV2 payload (102 bytes) byte-for-byte using project-written prefix, frame header and OBU framing plus the AVM tile bits.
 - **Complete IVF parity:** `BuildIvfStillPicture` reproduced the committed AVM 64x64 QP40 IVF file (182 bytes) and 16x16 lossless IVF file (146 bytes) byte-for-byte using project-written IVF header, IVF frame header, prefix, frame header and OBU framing plus the AVM tile bits.
-- **First project-emitted AV2 bitstream:** `EncodeFlatGray16x16LosslessIvf` produced the 66-byte flat-gray IVF matching pinned AVM exactly (tile bytes `11 40` from 32 entropy symbols); pinned `avmdec` decoded it with exit 0 to the 384-byte all-128 input.
-- **Bootstrap CLI decode gate:** `av2vk_enc` exited 0, wrote 66 bytes matching the pinned AVM IVF (mismatches=0); pinned `avmdec` exited 0, decoded 384 bytes, and the decoded YUV equaled the input; non-flat input was rejected (exit 1).
+- **First project-emitted AV2 bitstreams:** `EncodeFlatGrayLosslessIvf` produced the 66-byte 16x16 (tile `11 40`, 32 symbols), 66-byte 32x32 (tile `1a f4`, 104 symbols) and 67-byte 64x64 (tile `1f 97 88`, 390 symbols) IVFs matching pinned AVM exactly; pinned `avmdec` decoded all three with exit 0 to the exact all-128 inputs (384/1536/6144 bytes).
+- **Bootstrap CLI decode gate:** `av2vk_enc` exited 0 for 16x16/32x32/64x64 and wrote 66/66/67 bytes matching the pinned AVM IVFs (mismatches=0); pinned `avmdec` exited 0, decoded 384/1536/6144 bytes, and each decoded YUV equaled the input; non-flat input was rejected (exit 1).
 - **Bit writer parity:** all 6 AVM byte cases (bit ops, ULEB, trailing bits,
   OBU headers, ULEB OBU sizes) matched exactly, plus 29/29
   `CountPrimitiveRefsubexpfin` cases; `bit_ops` 99 bytes / 791 bits.
@@ -565,7 +560,7 @@ Measured on 2026-12-27:
   verify median 698.27 ms over 5 iterations.
 - **Parity gap:** 268 AVM files, 3,377 function definitions / 3,363 unique
   names; 0 matched; 3,363 unmatched unique names at baseline; `selftest` PASS;
-  median scan 5,865.40 ms over 3 iterations.
+  median scan 5,872.00 ms over 3 iterations.
 - **Reference pin:** `tools/refpin/Test-ReferenceLock.ps1` reported
   `RESULT PASS` (AVM v1.0.0 commit `966a7d7cd6fcf60360caf5dc413b2aeeb65e144d`,
   250 spec files, 14,922,187 bytes). Its `-SelfTest` also passed.
@@ -723,12 +718,9 @@ The last command measured `100% tests passed, 0 tests failed out of 79`
   - tile payload byte alignment in frame OBU assembly: header zero-padded to the
   next byte boundary before tile bits; RED/GREEN evidence against AVM OBUs/IVFs.
 - [docs/avm_tile_writer_gpu_2026-12-28.md](docs/avm_tile_writer_gpu_2026-12-28.md)
-  - first project-emitted AV2 bitstream: flat 16x16 gray lossless tile via
-  EntropyWriter + AVM default CDFs, 66-byte IVF byte-exact with AVM and decoded
-  by pinned avmdec to the exact input.
+  - first project-emitted AV2 bitstreams: flat gray-128 lossless tiles for 16x16/32x32/64x64 via EntropyWriter + AVM default CDFs, IVF outputs byte-exact with AVM and decoded by pinned avmdec to the exact inputs.
 - [docs/av2vk_enc_cli_2026-12-28.md](docs/av2vk_enc_cli_2026-12-28.md)
-  - bootstrap `av2vk_enc` CLI and `cli_flat_gray` CTest decode gate: CLI output
-  byte-exact with AVM, decoded by pinned avmdec to the input; non-flat rejected.
+  - bootstrap `av2vk_enc` CLI and `cli_flat_gray` CTest decode gate for 16/32/64: CLI outputs byte-exact with AVM, decoded by pinned avmdec to the inputs; non-flat rejected.
 - [docs/avm_still_picture_ivf_2026-12-28.md](docs/avm_still_picture_ivf_2026-12-28.md)
   - complete single-frame IVF assembly: IVF header + frame header + full AV2
   payload; both committed AVM IVF files reproduced byte-for-byte.

@@ -18,16 +18,26 @@
 
 namespace av2vk {
 
-// Encodes one 16x16 8-bit 4:2:0 frame whose Y, U and V samples are all 128.
-// y must hold 256 samples; u and v must hold 64 samples each. Any other sample
-// value (which would require residual coefficient coding) returns false with
-// *error set.
+// Encodes one square 16x16, 32x32 or 64x64 8-bit 4:2:0 frame whose Y, U and
+// V samples are all 128. y must hold width*height samples; u and v must hold
+// (width/2)*(height/2) samples each. Any other size or sample value (which
+// would require residual coefficient coding) returns false with *error set.
 //
 // On success appends a complete single-frame IVF file (32-byte IVF header +
-// 12-byte IVF frame header + 22-byte AV2 payload: temporal delimiter OBU,
-// sequence header OBU, and OBU_CLOSED_LOOP_KEY with a 19-bit frame header, zero
-// padding to the next byte, and the 2-byte range-coded tile payload from
-// EntropyWriter).
+// 12-byte IVF frame header + AV2 payload: temporal delimiter OBU, sequence
+// header OBU, and OBU_CLOSED_LOOP_KEY with a 19-bit frame header, zero padding
+// to the next byte, and the range-coded tile payload from EntropyWriter).
+// Supported sizes reproduce the pinned AVM v1.0.0 IVF output byte-for-byte:
+// 16x16 -> 66 bytes (tile bytes 11 40), 32x32 -> 66 bytes (1a f4),
+// 64x64 -> 67 bytes (1f 97 88).
+bool EncodeFlatGrayLosslessIvf(const std::vector<uint16_t> &y,
+                                const std::vector<uint16_t> &u,
+                                const std::vector<uint16_t> &v,
+                                int width, int height,
+                                std::vector<uint8_t> *out,
+                                std::string *error = nullptr);
+
+// 16x16 convenience wrapper for EncodeFlatGrayLosslessIvf.
 bool EncodeFlatGray16x16LosslessIvf(const std::vector<uint16_t> &y,
                                      const std::vector<uint16_t> &u,
                                      const std::vector<uint16_t> &v,

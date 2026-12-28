@@ -8,6 +8,7 @@
 
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -17,8 +18,9 @@ namespace {
 
 void PrintUsage() {
   std::printf(
-      "usage: av2vk_enc --input <16x16 I420 YUV> --output <file.ivf>\n"
-      "  Encodes a 16x16 8-bit 4:2:0 flat gray-128 frame losslessly to AV2 IVF.\n");
+      "usage: av2vk_enc --input <I420 YUV> --output <file.ivf> [--width N --height N]\n"
+      "  Encodes a flat gray-128 8-bit 4:2:0 frame losslessly to AV2 IVF.\n"
+      "  N must be 16, 32 or 64 (square; both default to 16).\n");
 }
 
 bool ReadFile(const std::string &path, std::vector<uint8_t> *out) {
@@ -41,6 +43,8 @@ bool WriteFile(const std::string &path, const std::vector<uint8_t> &data) {
 int main(int argc, char **argv) {
   std::string input_path;
   std::string output_path;
+  int width = 16;
+  int height = 16;
   for (int i = 1; i < argc; ++i) {
     const std::string arg = argv[i];
     if (arg == "--help" || arg == "-h") {
@@ -50,6 +54,10 @@ int main(int argc, char **argv) {
       input_path = argv[++i];
     } else if (arg == "--output" && i + 1 < argc) {
       output_path = argv[++i];
+    } else if (arg == "--width" && i + 1 < argc) {
+      width = std::atoi(argv[++i]);
+    } else if (arg == "--height" && i + 1 < argc) {
+      height = std::atoi(argv[++i]);
     } else {
       std::fprintf(stderr, "av2vk_enc: unknown or incomplete argument '%s'\n", arg.c_str());
       PrintUsage();
@@ -60,26 +68,35 @@ int main(int argc, char **argv) {
     PrintUsage();
     return 2;
   }
+  if (width != height || (width != 16 && width != 32 && width != 64)) {
+    std::fprintf(stderr, "av2vk_enc: --width/--height must both be 16, 32 or 64\n");
+    return 2;
+  }
   std::vector<uint8_t> input;
   if (!ReadFile(input_path, &input)) {
     std::fprintf(stderr, "av2vk_enc: cannot read input '%s'\n", input_path.c_str());
     return 1;
   }
-  if (input.size() != 384) {
+  const size_t luma_count = static_cast<size_t>(width) * static_cast<size_t>(height);
+  const size_t chroma_count = static_cast<size_t>(width / 2) * static_cast<size_t>(height / 2);
+  const size_t expected_input = luma_count + 2 * chroma_count;
+  if (input.size() != expected_input) {
     std::fprintf(stderr,
-                 "av2vk_enc: bootstrap path expects exactly 384 bytes (16x16 I420), got %zu\n",
-                 input.size());
+                 "av2vk_enc: bootstrap path expects exactly %zu bytes (%dx%d I420), got %zu\n",
+                 expected_input, width, height, input.size());
     return 1;
   }
-  std::vector<uint16_t> y(256), u(64), v(64);
-  for (int i = 0; i < 256; ++i) y[static_cast<size_t>(i)] = input[static_cast<size_t>(i)];
-  for (int i = 0; i < 64; ++i) {
-    u[static_cast<size_t>(i)] = input[static_cast<size_t>(256 + i)];
-    v[static_cast<size_t>(i)] = input[static_cast<size_t>(320 + i)];
+  std::vector<uint16_t> y(luma_count), u(chroma_count), v(chroma_count);
+  for (size_t i = 0; i < luma_count; ++i) {
+    y[i] = input[i];
+  }
+  for (size_t i = 0; i < chroma_count; ++i) {
+    u[i] = input[luma_count + i];
+    v[i] = input[luma_count + chroma_count + i];
   }
   std::vector<uint8_t> ivf;
   std::string error;
-  if (!av2vk::EncodeFlatGray16x16LosslessIvf(y, u, v, &ivf, &error)) {
+  if (!av2vk::EncodeFlatGrayLosslessIvf(y, u, v, width, height, &ivf, &error)) {
     std::fprintf(stderr, "av2vk_enc: %s\n", error.c_str());
     return 1;
   }
@@ -87,7 +104,7 @@ int main(int argc, char **argv) {
     std::fprintf(stderr, "av2vk_enc: cannot write output '%s'\n", output_path.c_str());
     return 1;
   }
-  std::printf("av2vk_enc: encoded 16x16 I420 flat gray lossless, input=%zu bytes, output=%zu bytes\n",
-              input.size(), ivf.size());
+  std::printf("av2vk_enc: encoded %dx%d I420 flat gray lossless, input=%zu bytes, output=%zu bytes\n",
+              width, height, input.size(), ivf.size());
   return 0;
 }

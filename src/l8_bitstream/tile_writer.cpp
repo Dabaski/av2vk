@@ -40,14 +40,20 @@ bool Fail(std::string *error, const char *message) {
 
 }  // namespace
 
-bool EncodeFlatGray16x16LosslessIvf(const std::vector<uint16_t> &y,
-                                     const std::vector<uint16_t> &u,
-                                     const std::vector<uint16_t> &v,
-                                     std::vector<uint8_t> *out,
-                                     std::string *error) {
+bool EncodeFlatGrayLosslessIvf(const std::vector<uint16_t> &y,
+                                const std::vector<uint16_t> &u,
+                                const std::vector<uint16_t> &v,
+                                int width, int height,
+                                std::vector<uint8_t> *out,
+                                std::string *error) {
   if (out == nullptr) return Fail(error, "out is null");
-  if (y.size() != 256 || u.size() != 64 || v.size() != 64) {
-    return Fail(error, "expected 16x16 4:2:0 planes (256 Y, 64 U, 64 V)");
+  if (width != height || (width != 16 && width != 32 && width != 64)) {
+    return Fail(error, "bootstrap tile writer supports square 16, 32 or 64 frames");
+  }
+  const size_t luma_count = static_cast<size_t>(width) * static_cast<size_t>(height);
+  const size_t chroma_count = static_cast<size_t>(width / 2) * static_cast<size_t>(height / 2);
+  if (y.size() != luma_count || u.size() != chroma_count || v.size() != chroma_count) {
+    return Fail(error, "plane sizes do not match the requested width/height");
   }
   for (uint16_t sample : y) {
     if (sample != 128) return Fail(error, "only constant 128 Y plane is supported");
@@ -59,16 +65,32 @@ bool EncodeFlatGray16x16LosslessIvf(const std::vector<uint16_t> &y,
     if (sample != 128) return Fail(error, "only constant 128 V plane is supported");
   }
 
-  // AVM default CDF entries (see file header).
-  // default_do_split_cdf[0][4]: AVM_CDF2(24961), AVM_PARA2(0, 0, 0)
+  // AVM default CDF entries (see file header). do_split entries depend on the
+  // block size (partition context).
+  // default_do_split_cdf[0][4]/[0][8]/[0][12] for 16/32/64 luma.
   CdfProb do_split_y[6] = {7807, 0, 0, 2, 3, 4};
-  // default_do_split_cdf[1][4]: AVM_CDF2(25554), AVM_PARA2(0, 0, 0)
+  if (width == 32) {
+    // AVM_CDF2(21934), AVM_PARA2(0, 0, 0)
+    do_split_y[0] = 10834;
+  } else if (width == 64) {
+    // AVM_CDF2(20492), AVM_PARA2(0, 1, -1)
+    do_split_y[0] = 12276;
+    do_split_y[4] = 4;
+    do_split_y[5] = 3;
+  }
+  // default_do_split_cdf[1][4]/[1][8] for 16/32 chroma.
   CdfProb do_split_c[6] = {7214, 0, 0, 2, 3, 4};
+  if (width == 32) {
+    // AVM_CDF2(22504), AVM_PARA2(0, 0, -1)
+    do_split_c[0] = 10264;
+    do_split_c[5] = 3;
+  }
   // default_dpcm_cdf / default_dpcm_uv_cdf: AVM_CDF2(16384), AVM_PARA2(0,0,0)
   CdfProb dpcm_y[6] = {16384, 0, 0, 2, 3, 4};
   CdfProb dpcm_uv[6] = {16384, 0, 0, 2, 3, 4};
-  // default_fsc_mode_cdf[0][4]: AVM_CDF2(32582), AVM_PARA2(1, 1, 1)
+  // default_fsc_mode_cdf[0][4]/[0][5]: AVM_CDF2(32582)/(32691), AVM_PARA2(1,1,1)
   CdfProb fsc[6] = {186, 0, 0, 3, 4, 5};
+  if (width == 32) fsc[0] = 77;
   // default_y_mode_set_cdf: AVM_CDF4(28863,31022,31724), AVM_PARA4(1,1,1)
   CdfProb y_mode_set[8] = {3905, 1746, 1044, 0, 0, 4, 5, 6};
   // default_y_mode_idx_cdf[0]: AVM_CDF8(15175,20075,21728,24098,26405,27655,28860),
@@ -93,22 +115,24 @@ bool EncodeFlatGray16x16LosslessIvf(const std::vector<uint16_t> &y,
   writer.Start(62025);
   writer.set_allow_update_cdf(true);
 
-  // LUMA_PART: partition no-split, DPCM off, DC_PRED (mode index 0), FSC off,
-  // then 16 zero-residual 4x4 txbs.
+  // LUMA_PART: partition no-split, DPCM off, DC_PRED (mode index 0), FSC off
+  // when signaled, then one zero-residual 4x4 txb per 4x4 luma block.
   writer.WriteSymbol(0, do_split_y, 2);
   writer.WriteSymbol(0, dpcm_y, 2);
   writer.WriteSymbol(0, y_mode_set, 4);
   writer.WriteSymbol(0, y_mode_idx, 8);
-  writer.WriteSymbol(0, fsc, 2);
-  for (int i = 0; i < 16; ++i) writer.WriteSymbol(1, txb_skip_y, 2);
+  if (width != 64) writer.WriteSymbol(0, fsc, 2);
+  const int y_txb_count = (width / 4) * (height / 4);
+  for (int i = 0; i < y_txb_count; ++i) writer.WriteSymbol(1, txb_skip_y, 2);
 
-  // CHROMA_PART: partition no-split, DPCM off, UV DC_PRED, then 4 U and 4 V
-  // zero-residual 4x4 txbs.
-  writer.WriteSymbol(0, do_split_c, 2);
+  // CHROMA_PART: partition no-split (not signaled for 64x64), DPCM off,
+  // UV DC_PRED, then one zero-residual 4x4 txb per chroma 4x4 block.
+  if (width != 64) writer.WriteSymbol(0, do_split_c, 2);
   writer.WriteSymbol(0, dpcm_uv, 2);
   writer.WriteSymbol(0, uv_mode, 8);
-  for (int i = 0; i < 4; ++i) writer.WriteSymbol(1, txb_skip_u, 2);
-  for (int i = 0; i < 4; ++i) writer.WriteSymbol(1, v_txb_skip, 2);
+  const int c_txb_count = (width / 8) * (height / 8);
+  for (int i = 0; i < c_txb_count; ++i) writer.WriteSymbol(1, txb_skip_u, 2);
+  for (int i = 0; i < c_txb_count; ++i) writer.WriteSymbol(1, v_txb_skip, 2);
 
   std::vector<uint8_t> tile_bytes;
   const int bits = writer.Stop(&tile_bytes);
@@ -116,12 +140,13 @@ bool EncodeFlatGray16x16LosslessIvf(const std::vector<uint16_t> &y,
     return Fail(error, "EntropyWriter::Stop failed");
   }
 
-  // Sequence header for the 16x16 lossless AVM configuration.
+  // Sequence header for the lossless AVM configuration of this size.
   SequenceHeader seq;
-  seq.num_bits_width = 4;
-  seq.num_bits_height = 4;
-  seq.max_frame_width = 16;
-  seq.max_frame_height = 16;
+  const int size_bits = (width == 16) ? 4 : (width == 32) ? 5 : 6;
+  seq.num_bits_width = size_bits;
+  seq.num_bits_height = size_bits;
+  seq.max_frame_width = width;
+  seq.max_frame_height = height;
   seq.enable_ist = false;
   seq.enable_inter_ist = false;
   seq.enable_ccso = false;
@@ -134,8 +159,17 @@ bool EncodeFlatGray16x16LosslessIvf(const std::vector<uint16_t> &y,
   hdr.allow_intrabc = false;
 
   return BuildIvfStillPicture(seq, hdr, tile_bytes.data(),
-                               tile_bytes.size() * 8, 16, 16, 30, 1, 0, out,
+                               tile_bytes.size() * 8, static_cast<uint16_t>(width),
+                               static_cast<uint16_t>(height), 30, 1, 0, out,
                                error);
+}
+
+bool EncodeFlatGray16x16LosslessIvf(const std::vector<uint16_t> &y,
+                                     const std::vector<uint16_t> &u,
+                                     const std::vector<uint16_t> &v,
+                                     std::vector<uint8_t> *out,
+                                     std::string *error) {
+  return EncodeFlatGrayLosslessIvf(y, u, v, 16, 16, out, error);
 }
 
 }  // namespace av2vk
