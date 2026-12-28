@@ -311,6 +311,17 @@ if(EXISTS "${AVM_ORACLE_LIB}")
   add_test(NAME avm_frame_dr_golden_selftest
     COMMAND avm_frame_dr_golden --selftest)
 
+  add_executable(avm_frame_yuv_golden avm_frame_yuv_golden.cpp)
+  target_include_directories(avm_frame_yuv_golden PRIVATE
+    "${CMAKE_SOURCE_DIR}/third_party/avm"
+    "${CMAKE_SOURCE_DIR}/build/avm_ref")
+  target_link_libraries(avm_frame_yuv_golden PRIVATE
+    "${AVM_ORACLE_LIB}" ${AVM_LINK_LIBS})
+  add_test(NAME avm_frame_yuv_golden_verify
+    COMMAND avm_frame_yuv_golden --verify "${CMAKE_SOURCE_DIR}/generated/avm_frame_yuv_golden.h")
+  add_test(NAME avm_frame_yuv_golden_selftest
+    COMMAND avm_frame_yuv_golden --selftest)
+
   add_executable(avm_intra_vh_golden avm_intra_vh_golden.cpp)
   target_include_directories(avm_intra_vh_golden PRIVATE
     "${CMAKE_SOURCE_DIR}/third_party/avm"

@@ -266,6 +266,26 @@ bool EncodeIntraFrameDr(VulkanCompute *compute,
                           int filter_type, const IntraBlock4x4Params &params,
                           IntraFrameMultiBlockResult *result);
 
+struct IntraYuv420FrameResult {
+  IntraFrameMultiBlockResult y;
+  IntraFrameMultiBlockResult u;
+  IntraFrameMultiBlockResult v;
+};
+
+// 4:2:0 Y/U/V frame-level intra encode using the DC-family raster loop
+// (EncodeIntraFrameDc) independently on each plane. width and height must be
+// positive multiples of 2 * block_size; chroma dimensions are width/2 and
+// height/2 and must be multiples of block_size. y holds width*height samples,
+// u and v hold (width/2)*(height/2) samples. The same block_size, scan and
+// quantization params are used for all three planes.
+bool EncodeIntraFrameDcYuv420(VulkanCompute *compute,
+                               const std::vector<uint16_t> &y,
+                               const std::vector<uint16_t> &u,
+                               const std::vector<uint16_t> &v, int width,
+                               int height, int block_size,
+                               const IntraBlock4x4Params &params,
+                               IntraYuv420FrameResult *result);
+
 }  // namespace av2vk
 
 #endif  // AV2VK_BLOCK_ENCODE_H_

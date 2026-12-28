@@ -765,4 +765,42 @@ bool EncodeIntraFrameDr(VulkanCompute *compute,
   return true;
 }
 
+bool EncodeIntraFrameDcYuv420(VulkanCompute *compute,
+                                const std::vector<uint16_t> &y,
+                                const std::vector<uint16_t> &u,
+                                const std::vector<uint16_t> &v, int width,
+                                int height, int block_size,
+                                const IntraBlock4x4Params &params,
+                                IntraYuv420FrameResult *result) {
+  if (compute == nullptr || result == nullptr) return false;
+  if (width <= 0 || height <= 0 || (width % 2) != 0 || (height % 2) != 0) {
+    return false;
+  }
+  if (width % block_size != 0 || height % block_size != 0) return false;
+  const int cw = width / 2;
+  const int ch = height / 2;
+  if (cw < block_size || ch < block_size || cw % block_size != 0 ||
+      ch % block_size != 0) {
+    return false;
+  }
+  if (y.size() < static_cast<size_t>(width) * height ||
+      u.size() < static_cast<size_t>(cw) * ch ||
+      v.size() < static_cast<size_t>(cw) * ch) {
+    return false;
+  }
+  if (!EncodeIntraFrameDc(compute, y, width, height, block_size, params,
+                           &result->y)) {
+    return false;
+  }
+  if (!EncodeIntraFrameDc(compute, u, cw, ch, block_size, params,
+                           &result->u)) {
+    return false;
+  }
+  if (!EncodeIntraFrameDc(compute, v, cw, ch, block_size, params,
+                           &result->v)) {
+    return false;
+  }
+  return true;
+}
+
 }  // namespace av2vk
