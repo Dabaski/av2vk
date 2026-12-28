@@ -83,13 +83,13 @@ python tools\parity_gap\parity_gap.py benchmark --iterations 3
   - `area av2/encoder  files=162 functions=1911 unique_names=1902`
   - `area av2/common   files=106 functions=1466 unique_names=1464`
   - `reference: files=268 functions=3377 unique_names=3363`
-  - `project:   files=18 functions=127 unique_names=117` (re-measured after adding the 16x16 forward DCT)
+  - `project:   files=18 functions=128 unique_names=118` (re-measured after adding the 16x16 inverse DCT)
   - `matched unique names=0; unmatched unique names=3363`
-  - `elapsed_ms=5994.59`
-  - JSON report written to `build/reports/parity_gap.json` (461,927 bytes at this run; `build/` is gitignored).
-- **Project function names found in `src/`:** 117 unique names from `src/l2_gpurt`, `src/l3_transforms`, `src/l6_pipeline`, `src/l7_entropy` and `src/l8_bitstream`; the full list is in the JSON report. It includes `VulkanCompute`, `Satd`, `Sad`, `Fdct4x4`, `Fwht4x4`, `HighbdFdct8x8`, `HighbdFdct16x16`, `HighbdDcPredictor`, `HighbdIntraPredictor`, `HighbdQuantizeB`, `HighbdIwht4x4`, `HighbdIdct4x4Add`, `HighbdIdct8x8Add`, `BuildQuantizerParams`, `EncodeIntraBlock4x4`, `EncodeIntraBlock8x8`, `EncodeIntraFrameDc4x4`, `EntropyWriter`, `EntropyReader`, `OdEcTellFrac`, `BitWriter`, `WriteObuHeader`, `WriteUlebObuSize`, `AppendObu`, `MakeIvfHeader`, `AppendIvfFrame`, `WriteSequenceHeader`, `AppendSequenceHeaderObu`, `WriteUleb`, `WritePrimitiveRefsubexpfin`, `UpdateCdf`, `GetProb`, `OdEcProbScale`, `GetAdjustedProb` and internal helpers.
+  - `elapsed_ms=6060.32`
+  - JSON report written to `build/reports/parity_gap.json` (461,954 bytes at this run; `build/` is gitignored).
+- **Project function names found in `src/`:** 118 unique names from `src/l2_gpurt`, `src/l3_transforms`, `src/l6_pipeline`, `src/l7_entropy` and `src/l8_bitstream`; the full list is in the JSON report. It includes `VulkanCompute`, `Satd`, `Sad`, `Fdct4x4`, `Fwht4x4`, `HighbdFdct8x8`, `HighbdFdct16x16`, `HighbdDcPredictor`, `HighbdIntraPredictor`, `HighbdQuantizeB`, `HighbdIwht4x4`, `HighbdIdct4x4Add`, `HighbdIdct8x8Add`, `HighbdIdct16x16Add`, `BuildQuantizerParams`, `EncodeIntraBlock4x4`, `EncodeIntraBlock8x8`, `EncodeIntraFrameDc4x4`, `EntropyWriter`, `EntropyReader`, `OdEcTellFrac`, `BitWriter`, `WriteObuHeader`, `WriteUlebObuSize`, `AppendObu`, `MakeIvfHeader`, `AppendIvfFrame`, `WriteSequenceHeader`, `AppendSequenceHeaderObu`, `WriteUleb`, `WritePrimitiveRefsubexpfin`, `UpdateCdf`, `GetProb`, `OdEcProbScale`, `GetAdjustedProb` and internal helpers.
 - **Live anchor check:** the reference names `avm_strcmp`, `avm_write_one_yuv_frame`, `avm_band_search`, `get_ref_frame`, `frame_is_intra_only` are all present in the inventory.
-- **Speed (3 iterations of a full live scan, after adding the 16x16 forward DCT):** min 5,828.73 ms, median 5,851.51 ms, max 5,878.53 ms, mean 5,852.92 ms; samples `[5878.53, 5828.73, 5851.51]` ms.
+- **Speed (3 iterations of a full live scan, after adding the 16x16 inverse DCT):** min 6,136.86 ms, median 6,143.28 ms, max 6,154.90 ms, mean 6,145.01 ms; samples `[6154.9, 6136.86, 6143.28]` ms.
 
 ### CTest integration
 - `parity_gap_selftest`: synthetic fixture test (prototypes, comments, strings, inline functions, multiline signatures, `extern "C"` blocks, excluded `x86` directory, namespace-wrapped project code, tamper check).

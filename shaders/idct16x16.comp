@@ -1,0 +1,122 @@
+#version 450
+// AV2 general 16x16 inverse DCT_DCT (non-lossless) + add, 1:1 with AVM v1.0.0
+// av2/common/idct.c:643 inv_txfm_c and :95 inv_txfm_dct2_size16_c for TX_16X16.
+// Kernel matrix tx_kernel_dct2_size16 (av2/common/txb_common.c; INV_TXFM entry
+// equals the FWD_TXFM entry for 16x16).
+// inv_tx_shift[TX_16X16] = {6, 13}; intermediate clamp bd+8 bits; final add+clip.
+layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
+
+layout(set = 0, binding = 0) readonly buffer In { int coeff[]; };
+layout(set = 0, binding = 1) buffer Dest { int dest[]; };
+
+layout(push_constant) uniform Params {
+  int bit_depth;
+  int stride;
+} p;
+
+const int M[256] = int[256](
+    64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64,
+    90, 87, 80, 70, 57, 43, 26, 9, -9, -26, -43, -57, -70, -80, -87, -90,
+    89, 75, 50, 18, -18, -50, -75, -89, -89, -75, -50, -18, 18, 50, 75, 89,
+    87, 57, 9, -43, -80, -90, -70, -26, 26, 70, 90, 80, 43, -9, -57, -87,
+    83, 35, -35, -83, -83, -35, 35, 83, 83, 35, -35, -83, -83, -35, 35, 83,
+    80, 9, -70, -87, -26, 57, 90, 43, -43, -90, -57, 26, 87, 70, -9, -80,
+    75, -18, -89, -50, 50, 89, 18, -75, -75, 18, 89, 50, -50, -89, -18, 75,
+    70, -43, -87, 9, 90, 26, -80, -57, 57, 80, -26, -90, -9, 87, 43, -70,
+    64, -64, -64, 64, 64, -64, -64, 64, 64, -64, -64, 64, 64, -64, -64, 64,
+    57, -80, -26, 90, -9, -87, 43, 70, -70, -43, 87, 9, -90, 26, 80, -57,
+    50, -89, 18, 75, -75, -18, 89, -50, -50, 89, -18, -75, 75, 18, -89, 50,
+    43, -90, 57, 26, -87, 70, 9, -80, 80, -9, -70, 87, -26, -57, 90, -43,
+    35, -83, 83, -35, -35, 83, -83, 35, 35, -83, 83, -35, -35, 83, -83, 35,
+    26, -70, 90, -80, 43, 9, -57, 87, -87, 57, -9, -43, 80, -90, 70, -26,
+    18, -50, 75, -89, 89, -75, 50, -18, -18, 50, -75, 89, -89, 75, -50, 18,
+    9, -26, 43, -57, 70, -80, 87, -90, 90, -87, 80, -70, 57, -43, 26, -9
+);
+
+int clamp_int(int v, int lo, int hi) {
+  return min(max(v, lo), hi);
+}
+
+void inv16(in int v[16], int shift, int cmin, int cmax, out int r[16]) {
+  int b[8];
+  int d[4];
+  for (int k = 0; k < 8; ++k) {
+    b[k] = M[1 * 16 + k] * v[1] + M[3 * 16 + k] * v[3] +
+           M[5 * 16 + k] * v[5] + M[7 * 16 + k] * v[7] +
+           M[9 * 16 + k] * v[9] + M[11 * 16 + k] * v[11] +
+           M[13 * 16 + k] * v[13] + M[15 * 16 + k] * v[15];
+  }
+  for (int k = 0; k < 4; ++k) {
+    d[k] = M[2 * 16 + k] * v[2] + M[6 * 16 + k] * v[6] +
+           M[10 * 16 + k] * v[10] + M[14 * 16 + k] * v[14];
+  }
+  const int f0 = M[4 * 16 + 0] * v[4] + M[12 * 16 + 0] * v[12];
+  const int e0 = M[0 * 16 + 0] * v[0] + M[8 * 16 + 0] * v[8];
+  const int f1 = M[4 * 16 + 1] * v[4] + M[12 * 16 + 1] * v[12];
+  const int e1 = M[0 * 16 + 1] * v[0] + M[8 * 16 + 1] * v[8];
+
+  int c[4];
+  c[0] = e0 + f0;
+  c[2] = e1 - f1;
+  c[1] = e1 + f1;
+  c[3] = e0 - f0;
+
+  int a[8];
+  for (int k = 0; k < 4; ++k) {
+    a[k] = c[k] + d[k];
+    a[k + 4] = c[3 - k] - d[3 - k];
+  }
+
+  const int add = 1 << (shift - 1);
+  for (int k = 0; k < 8; ++k) {
+    r[k] = clamp_int((a[k] + b[k] + add) >> shift, cmin, cmax);
+    r[k + 8] = clamp_int((a[7 - k] - b[7 - k] + add) >> shift, cmin, cmax);
+  }
+}
+
+void main() {
+  int block[256];
+  int tmp[256];
+  const int rng_min = -(1 << (p.bit_depth + 7));
+  const int rng_max = (1 << (p.bit_depth + 7)) - 1;
+  for (int i = 0; i < 256; ++i) {
+    block[i] = clamp_int(coeff[i], rng_min, rng_max);
+  }
+
+  // First 1D inverse pass: shift 6, line 16, clamp to bd+8 bits.
+  for (int j = 0; j < 16; ++j) {
+    int v[16];
+    for (int k = 0; k < 16; ++k) {
+      v[k] = block[j * 16 + k];
+    }
+    int r[16];
+    inv16(v, 6, rng_min, rng_max, r);
+    for (int k = 0; k < 16; ++k) {
+      tmp[k * 16 + j] = r[k];
+    }
+  }
+
+  // Second 1D inverse pass: shift 13, line 16, clip to bit depth.
+  const int cmin = -(1 << p.bit_depth);
+  const int cmax = (1 << p.bit_depth) - 1;
+  for (int j = 0; j < 16; ++j) {
+    int v[16];
+    for (int k = 0; k < 16; ++k) {
+      v[k] = tmp[j * 16 + k];
+    }
+    int r[16];
+    inv16(v, 13, cmin, cmax, r);
+    for (int k = 0; k < 16; ++k) {
+      block[k * 16 + j] = r[k];
+    }
+  }
+
+  // Add to destination and clip to the bit depth.
+  const int maxval = (1 << p.bit_depth) - 1;
+  for (int y = 0; y < 16; ++y) {
+    for (int x = 0; x < 16; ++x) {
+      const int idx = y * p.stride + x;
+      dest[idx] = clamp(dest[idx] + block[y * 16 + x], 0, maxval);
+    }
+  }
+}
