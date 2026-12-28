@@ -18,6 +18,9 @@ bool EncodeIntraBlock4x4(VulkanCompute *compute,
   if (above.size() < 4) return false;
   if (left.size() < 4) return false;
   if (params.scan.size() < 16) return false;
+  if (params.lossless && params.transform_type == IntraTransformType::kIdtx) {
+    return false;
+  }
 
   // 1. Intra prediction (project Vulkan shader intra_modes.comp). The
   //    above_ext/left_ext layout has top-left at index 0 and edge samples at
@@ -45,9 +48,14 @@ bool EncodeIntraBlock4x4(VulkanCompute *compute,
 
   // 3. Forward transform:
   //    lossless -> fwht4x4.comp / AVM av2_highbd_fwht4x4_c
+  //    kIdtx    -> idtx.comp / AVM fwd_txfm_idtx_size4_c
   //    otherwise -> fdct4x4.comp / AVM avm_fdct4x4_c.
   if (params.lossless) {
     if (!compute->HighbdFwht4x4(residual, 4, &result->coeff)) {
+      return false;
+    }
+  } else if (params.transform_type == IntraTransformType::kIdtx) {
+    if (!compute->HighbdIdtxForward(residual, 4, 4, &result->coeff)) {
       return false;
     }
   } else {
@@ -67,11 +75,17 @@ bool EncodeIntraBlock4x4(VulkanCompute *compute,
 
   // 5. Inverse transform + reconstruction add:
   //    lossless -> iwht4x4.comp / AVM av2_highbd_iwht4x4_16_add_c or _1_add_c
-  //    non-lossless -> idct4x4.comp / AVM inv_txfm_c TX_4X4 DCT_DCT.
+  //    kIdtx    -> idtx.comp / AVM inv_txfm_idtx_size4_c
+  //    otherwise -> idct4x4.comp / AVM inv_txfm_c TX_4X4 DCT_DCT.
   result->recon = result->prediction;
   if (params.lossless) {
     if (!compute->HighbdIwht4x4(result->dqcoeff, result->eob, params.bit_depth,
                                  4, &result->recon)) {
+      return false;
+    }
+  } else if (params.transform_type == IntraTransformType::kIdtx) {
+    if (!compute->HighbdIdtxInverseAdd(result->dqcoeff, 4, params.bit_depth, 4,
+                                       &result->recon)) {
       return false;
     }
   } else {
@@ -269,8 +283,12 @@ bool EncodeIntraBlock8x8(VulkanCompute *compute,
     residual[static_cast<size_t>(i)] = static_cast<int16_t>(v);
   }
 
-  // 3. Forward 8x8 DCT.
-  if (!compute->HighbdFdct8x8(residual, 8, &result->coeff)) {
+  // 3. Forward 8x8 transform.
+  if (params.transform_type == IntraTransformType::kIdtx) {
+    if (!compute->HighbdIdtxForward(residual, 8, 8, &result->coeff)) {
+      return false;
+    }
+  } else if (!compute->HighbdFdct8x8(residual, 8, &result->coeff)) {
     return false;
   }
 
@@ -283,10 +301,15 @@ bool EncodeIntraBlock8x8(VulkanCompute *compute,
     return false;
   }
 
-  // 5. Inverse 8x8 DCT + add.
+  // 5. Inverse 8x8 transform + add.
   result->recon = result->prediction;
-  if (!compute->HighbdIdct8x8Add(result->dqcoeff, params.bit_depth, 8,
-                                   &result->recon)) {
+  if (params.transform_type == IntraTransformType::kIdtx) {
+    if (!compute->HighbdIdtxInverseAdd(result->dqcoeff, 8, params.bit_depth, 8,
+                                       &result->recon)) {
+      return false;
+    }
+  } else if (!compute->HighbdIdct8x8Add(result->dqcoeff, params.bit_depth, 8,
+                                        &result->recon)) {
     return false;
   }
   return true;
@@ -325,7 +348,11 @@ bool EncodeIntraBlock16x16(VulkanCompute *compute,
     residual[static_cast<size_t>(i)] = static_cast<int16_t>(v);
   }
 
-  if (!compute->HighbdFdct16x16(residual, 16, &result->coeff)) {
+  if (params.transform_type == IntraTransformType::kIdtx) {
+    if (!compute->HighbdIdtxForward(residual, 16, 16, &result->coeff)) {
+      return false;
+    }
+  } else if (!compute->HighbdFdct16x16(residual, 16, &result->coeff)) {
     return false;
   }
 
@@ -338,8 +365,13 @@ bool EncodeIntraBlock16x16(VulkanCompute *compute,
   }
 
   result->recon = result->prediction;
-  if (!compute->HighbdIdct16x16Add(result->dqcoeff, params.bit_depth, 16,
-                                    &result->recon)) {
+  if (params.transform_type == IntraTransformType::kIdtx) {
+    if (!compute->HighbdIdtxInverseAdd(result->dqcoeff, 16, params.bit_depth,
+                                       16, &result->recon)) {
+      return false;
+    }
+  } else if (!compute->HighbdIdct16x16Add(result->dqcoeff, params.bit_depth, 16,
+                                          &result->recon)) {
     return false;
   }
   return true;
@@ -378,7 +410,11 @@ bool EncodeIntraBlock32x32(VulkanCompute *compute,
     residual[static_cast<size_t>(i)] = static_cast<int16_t>(v);
   }
 
-  if (!compute->HighbdFdct32x32(residual, 32, &result->coeff)) {
+  if (params.transform_type == IntraTransformType::kIdtx) {
+    if (!compute->HighbdIdtxForward(residual, 32, 32, &result->coeff)) {
+      return false;
+    }
+  } else if (!compute->HighbdFdct32x32(residual, 32, &result->coeff)) {
     return false;
   }
 
@@ -391,8 +427,13 @@ bool EncodeIntraBlock32x32(VulkanCompute *compute,
   }
 
   result->recon = result->prediction;
-  if (!compute->HighbdIdct32x32Add(result->dqcoeff, params.bit_depth, 32,
-                                     &result->recon)) {
+  if (params.transform_type == IntraTransformType::kIdtx) {
+    if (!compute->HighbdIdtxInverseAdd(result->dqcoeff, 32, params.bit_depth,
+                                       32, &result->recon)) {
+      return false;
+    }
+  } else if (!compute->HighbdIdct32x32Add(result->dqcoeff, params.bit_depth, 32,
+                                          &result->recon)) {
     return false;
   }
   return true;
@@ -410,6 +451,7 @@ bool EncodeIntraBlock64x64(VulkanCompute *compute,
   if (left.size() < 64) return false;
   if (params.scan.size() < 1024) return false;
   if (params.lossless) return false;  // no 64x64 lossless IWHT in the port
+  if (params.transform_type != IntraTransformType::kDctDct) return false;
 
   std::vector<uint16_t> above_ext(66, 0);
   std::vector<uint16_t> left_ext(66, 0);
@@ -475,6 +517,9 @@ bool EncodeIntraBlockDr(VulkanCompute *compute,
   }
   if (params.scan.size() < static_cast<size_t>(ncoeff)) return false;
   if (params.lossless && width != 4) return false;
+  if (params.lossless && params.transform_type == IntraTransformType::kIdtx) {
+    return false;
+  }
 
   result->width = width;
   result->height = height;
@@ -493,19 +538,30 @@ bool EncodeIntraBlockDr(VulkanCompute *compute,
     residual[static_cast<size_t>(i)] = static_cast<int16_t>(v);
   }
 
+  if (params.transform_type == IntraTransformType::kIdtx && width == 64) {
+    return false;
+  }
   bool ok = false;
   if (width == 4) {
     if (params.lossless) {
       ok = compute->HighbdFwht4x4(residual, 4, &result->coeff);
+    } else if (params.transform_type == IntraTransformType::kIdtx) {
+      ok = compute->HighbdIdtxForward(residual, 4, 4, &result->coeff);
     } else {
       ok = compute->Fdct4x4(residual, 4, &result->coeff);
     }
   } else if (width == 8) {
-    ok = compute->HighbdFdct8x8(residual, 8, &result->coeff);
+    ok = (params.transform_type == IntraTransformType::kIdtx)
+             ? compute->HighbdIdtxForward(residual, 8, 8, &result->coeff)
+             : compute->HighbdFdct8x8(residual, 8, &result->coeff);
   } else if (width == 16) {
-    ok = compute->HighbdFdct16x16(residual, 16, &result->coeff);
+    ok = (params.transform_type == IntraTransformType::kIdtx)
+             ? compute->HighbdIdtxForward(residual, 16, 16, &result->coeff)
+             : compute->HighbdFdct16x16(residual, 16, &result->coeff);
   } else if (width == 32) {
-    ok = compute->HighbdFdct32x32(residual, 32, &result->coeff);
+    ok = (params.transform_type == IntraTransformType::kIdtx)
+             ? compute->HighbdIdtxForward(residual, 32, 32, &result->coeff)
+             : compute->HighbdFdct32x32(residual, 32, &result->coeff);
   } else {
     ok = compute->HighbdFdct64x64(residual, 64, &result->coeff);
   }
@@ -526,6 +582,11 @@ bool EncodeIntraBlockDr(VulkanCompute *compute,
                                     params.bit_depth, 4, &result->recon)) {
         return false;
       }
+    } else if (params.transform_type == IntraTransformType::kIdtx) {
+      if (!compute->HighbdIdtxInverseAdd(result->dqcoeff, 4, params.bit_depth,
+                                         4, &result->recon)) {
+        return false;
+      }
     } else {
       if (!compute->HighbdIdct4x4Add(result->dqcoeff, params.bit_depth, 4,
                                       &result->recon)) {
@@ -533,18 +594,33 @@ bool EncodeIntraBlockDr(VulkanCompute *compute,
       }
     }
   } else if (width == 8) {
-    if (!compute->HighbdIdct8x8Add(result->dqcoeff, params.bit_depth, 8,
-                                     &result->recon)) {
+    if (params.transform_type == IntraTransformType::kIdtx) {
+      if (!compute->HighbdIdtxInverseAdd(result->dqcoeff, 8, params.bit_depth,
+                                         8, &result->recon)) {
+        return false;
+      }
+    } else if (!compute->HighbdIdct8x8Add(result->dqcoeff, params.bit_depth, 8,
+                                           &result->recon)) {
       return false;
     }
   } else if (width == 16) {
-    if (!compute->HighbdIdct16x16Add(result->dqcoeff, params.bit_depth, 16,
-                                      &result->recon)) {
+    if (params.transform_type == IntraTransformType::kIdtx) {
+      if (!compute->HighbdIdtxInverseAdd(result->dqcoeff, 16, params.bit_depth,
+                                         16, &result->recon)) {
+        return false;
+      }
+    } else if (!compute->HighbdIdct16x16Add(result->dqcoeff, params.bit_depth,
+                                            16, &result->recon)) {
       return false;
     }
   } else if (width == 32) {
-    if (!compute->HighbdIdct32x32Add(result->dqcoeff, params.bit_depth, 32,
-                                      &result->recon)) {
+    if (params.transform_type == IntraTransformType::kIdtx) {
+      if (!compute->HighbdIdtxInverseAdd(result->dqcoeff, 32, params.bit_depth,
+                                         32, &result->recon)) {
+        return false;
+      }
+    } else if (!compute->HighbdIdct32x32Add(result->dqcoeff, params.bit_depth,
+                                            32, &result->recon)) {
       return false;
     }
   } else {

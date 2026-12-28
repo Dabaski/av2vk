@@ -12,6 +12,11 @@
 
 namespace av2vk {
 
+enum class IntraTransformType : int32_t {
+  kDctDct = 0,
+  kIdtx = 1,
+};
+
 struct IntraBlock4x4Params {
   int bit_depth = 8;
   int log_scale = 0;
@@ -25,6 +30,9 @@ struct IntraBlock4x4Params {
   bool lossless = true;
   // true: use AVM adaptive quantization (qm_ptr/iqm_ptr are still NULL).
   bool adaptive_quant = false;
+  // DCT_DCT (default) or IDTX. IDTX is available for square block sizes 4..32;
+  // AVM has no IDTX kernel for 64x64. Lossless 4x4 uses FWHT regardless.
+  IntraTransformType transform_type = IntraTransformType::kDctDct;
   // DC-family predictor for the block. Interior blocks use kDc; the frame
   // loop selects kDc128/kDcLeft/kDcTop at frame boundaries.
   IntraPredictorMode predictor_mode = IntraPredictorMode::kDc;
