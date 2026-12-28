@@ -238,6 +238,34 @@ bool EncodeIntraFrameDc(VulkanCompute *compute,
                           const IntraBlock4x4Params &params,
                           IntraFrameMultiBlockResult *result);
 
+// Directional raster-order frame-level intra encode core. width and height
+// must be positive multiples of block_size (4, 8, 16, 32 or 64); src holds
+// width * height luma samples. Every block is predicted with
+// HighbdDrIntraPredictor using the same angle (1..269), use_idif,
+// disable_edge_filter and filter_type, then transformed, quantized and
+// reconstructed by EncodeIntraBlockDr. Edges are taken from the reconstructed
+// frame in raster order:
+//   - above pixels come from the reconstructed row above; when the block has
+//     no top row, above is repeated from the first reconstructed left pixel
+//     (or the AVM base-1 default when neither top nor left exists);
+//   - top-right pixels are used when the reconstructed row above extends to
+//     the right, otherwise the last available above pixel is repeated;
+//   - left pixels come from the reconstructed column to the left; bottom-left
+//     pixels are not yet reconstructed in raster order, so the last available
+//     left pixel is repeated (AVM n_bottomleft_px = 0 behavior);
+//   - the top-left sample is shared by both edges.
+// Reconstructed pixels feed later blocks. The result metadata and qcoeff
+// layout match EncodeIntraFrameDc (coeffs_per_block is area, or 1024 for
+// block_size 64). params.lossless is supported only for block_size 4 and is
+// incompatible with transform_type kIdtx; kIdtx is not supported for block_size
+// 64. params.predictor_mode is ignored (angle selects the predictor).
+bool EncodeIntraFrameDr(VulkanCompute *compute,
+                          const std::vector<uint16_t> &src, int width,
+                          int height, int block_size, int angle,
+                          bool use_idif, bool disable_edge_filter,
+                          int filter_type, const IntraBlock4x4Params &params,
+                          IntraFrameMultiBlockResult *result);
+
 }  // namespace av2vk
 
 #endif  // AV2VK_BLOCK_ENCODE_H_

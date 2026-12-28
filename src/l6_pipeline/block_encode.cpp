@@ -632,4 +632,137 @@ bool EncodeIntraBlockDr(VulkanCompute *compute,
   return true;
 }
 
+bool EncodeIntraFrameDr(VulkanCompute *compute,
+                          const std::vector<uint16_t> &src, int width,
+                          int height, int block_size, int angle,
+                          bool use_idif, bool disable_edge_filter,
+                          int filter_type, const IntraBlock4x4Params &params,
+                          IntraFrameMultiBlockResult *result) {
+  if (compute == nullptr || result == nullptr) return false;
+  if (block_size != 4 && block_size != 8 && block_size != 16 &&
+      block_size != 32 && block_size != 64) {
+    return false;
+  }
+  if (width <= 0 || height <= 0 || (width % block_size) != 0 ||
+      (height % block_size) != 0) {
+    return false;
+  }
+  if (src.size() < static_cast<size_t>(width) * static_cast<size_t>(height)) {
+    return false;
+  }
+  if (params.lossless && block_size != 4) return false;
+  if (params.lossless && params.transform_type == IntraTransformType::kIdtx) {
+    return false;
+  }
+  if (params.transform_type == IntraTransformType::kIdtx && block_size == 64) {
+    return false;
+  }
+  if (filter_type != 0 && filter_type != 1) return false;
+
+  const int area = block_size * block_size;
+  const int ncoeff = (block_size == 64) ? 1024 : area;
+  if (params.scan.size() < static_cast<size_t>(ncoeff)) return false;
+
+  const int blocks_x = width / block_size;
+  const int blocks_y = height / block_size;
+  const size_t num_blocks = static_cast<size_t>(blocks_x) * blocks_y;
+  result->block_size = block_size;
+  result->blocks_x = blocks_x;
+  result->blocks_y = blocks_y;
+  result->coeffs_per_block = ncoeff;
+  result->recon.assign(static_cast<size_t>(width) * height, 0);
+  result->qcoeff.assign(num_blocks * static_cast<size_t>(ncoeff), 0);
+  result->eob.assign(num_blocks, 0);
+
+  const int edge_len = 2 * block_size + 3;
+  const int base = 128 << (params.bit_depth - 8);
+  for (int by = 0; by < blocks_y; ++by) {
+    for (int bx = 0; bx < blocks_x; ++bx) {
+      const bool have_top = by > 0;
+      const bool have_left = bx > 0;
+      std::vector<uint16_t> above_ext(static_cast<size_t>(edge_len), 0);
+      std::vector<uint16_t> left_ext(static_cast<size_t>(edge_len), 0);
+      const int block_x0 = bx * block_size;
+      const int block_y0 = by * block_size;
+      uint16_t tl = static_cast<uint16_t>(base);
+      if (have_top && have_left) {
+        tl = result->recon[static_cast<size_t>(block_y0 - 1) * width +
+                            (block_x0 - 1)];
+      } else if (have_top) {
+        tl = result->recon[static_cast<size_t>(block_y0 - 1) * width + block_x0];
+      } else if (have_left) {
+        tl = result->recon[static_cast<size_t>(block_y0) * width +
+                            (block_x0 - 1)];
+      }
+      above_ext[0] = tl;
+      left_ext[0] = tl;
+      const uint16_t above0 =
+          have_top ? result->recon[static_cast<size_t>(block_y0 - 1) * width +
+                                    block_x0]
+                    : tl;
+      const uint16_t left0 =
+          have_left ? result->recon[static_cast<size_t>(block_y0) * width +
+                                     (block_x0 - 1)]
+                     : tl;
+      for (int i = 0; i < edge_len - 1; ++i) {
+        if (have_top) {
+          int col = block_x0 + i;
+          if (col >= width) col = width - 1;
+          above_ext[static_cast<size_t>(1 + i)] =
+              result->recon[static_cast<size_t>(block_y0 - 1) * width + col];
+        } else if (have_left) {
+          above_ext[static_cast<size_t>(1 + i)] = left0;
+        } else {
+          above_ext[static_cast<size_t>(1 + i)] =
+              static_cast<uint16_t>(base - 1);
+        }
+        if (have_left) {
+          int row = block_y0 + i;
+          if (i >= block_size || row >= height) {
+            row = block_y0 + block_size - 1;
+          }
+          left_ext[static_cast<size_t>(1 + i)] =
+              result->recon[static_cast<size_t>(row) * width + (block_x0 - 1)];
+        } else if (have_top) {
+          left_ext[static_cast<size_t>(1 + i)] = above0;
+        } else {
+          left_ext[static_cast<size_t>(1 + i)] =
+              static_cast<uint16_t>(base + 1);
+        }
+      }
+
+      std::vector<uint16_t> block_src(static_cast<size_t>(area));
+      for (int y = 0; y < block_size; ++y) {
+        for (int x = 0; x < block_size; ++x) {
+          block_src[static_cast<size_t>(y * block_size + x)] =
+              src[static_cast<size_t>(block_y0 + y) * width + block_x0 + x];
+        }
+      }
+      IntraBlockDrResult block_result;
+      if (!EncodeIntraBlockDr(
+              compute, block_src, above_ext, left_ext, block_size,
+              block_size, angle, use_idif, disable_edge_filter, filter_type,
+              params, &block_result)) {
+        return false;
+      }
+      for (int y = 0; y < block_size; ++y) {
+        for (int x = 0; x < block_size; ++x) {
+          result->recon[static_cast<size_t>(block_y0 + y) * width +
+                         block_x0 + x] =
+              block_result.recon[static_cast<size_t>(y * block_size + x)];
+        }
+      }
+      const size_t block_index =
+          static_cast<size_t>(by) * blocks_x + static_cast<size_t>(bx);
+      for (int k = 0; k < ncoeff; ++k) {
+        result->qcoeff[block_index * static_cast<size_t>(ncoeff) +
+                        static_cast<size_t>(k)] =
+            block_result.qcoeff[static_cast<size_t>(k)];
+      }
+      result->eob[block_index] = block_result.eob;
+    }
+  }
+  return true;
+}
+
 }  // namespace av2vk
