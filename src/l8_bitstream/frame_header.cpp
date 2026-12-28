@@ -313,4 +313,20 @@ bool AppendKeyFrameObu(const SequenceHeader &seq,
   return AppendObu(4, 0, 0, writer.buffer().data(), writer.bytes_written(), out);
 }
 
+bool AppendStillPictureBitstream(const SequenceHeader &seq,
+                                   const KeyFrameHeader &hdr,
+                                   const uint8_t *tile_data,
+                                   size_t tile_bit_count,
+                                   std::vector<uint8_t> *out,
+                                   std::string *error) {
+  if (out == nullptr) return Fail(error, "out is null");
+  std::vector<uint8_t> tmp;
+  if (!AppendStillPicturePrefix(seq, &tmp, error)) return false;
+  if (!AppendKeyFrameObu(seq, hdr, tile_data, tile_bit_count, &tmp, error)) {
+    return false;
+  }
+  out->insert(out->end(), tmp.begin(), tmp.end());
+  return true;
+}
+
 }  // namespace av2vk

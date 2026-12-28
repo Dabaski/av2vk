@@ -117,6 +117,17 @@ bool AppendKeyFrameObu(const SequenceHeader &seq, const KeyFrameHeader &hdr,
                         std::vector<uint8_t> *out,
                         std::string *error = nullptr);
 
+// Appends a complete still-picture AV2 payload: the temporal delimiter OBU and
+// sequence header OBU (AppendStillPicturePrefix), followed by the
+// OBU_CLOSED_LOOP_KEY frame OBU (AppendKeyFrameObu) with the supplied tile
+// bits. The tile bits are caller-supplied; tile coding is a separate step.
+bool AppendStillPictureBitstream(const SequenceHeader &seq,
+                                  const KeyFrameHeader &hdr,
+                                  const uint8_t *tile_data,
+                                  size_t tile_bit_count,
+                                  std::vector<uint8_t> *out,
+                                  std::string *error = nullptr);
+
 }  // namespace av2vk
 
 #endif  // AV2VK_FRAME_HEADER_H_

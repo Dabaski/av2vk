@@ -129,6 +129,26 @@ int main() {
                 c.name, payload.size(), c.header_bits, tile_bits, got_obu.size(),
                 raw_obu.size(), mismatches, mismatches == 0 ? "MATCH" : "MISMATCH");
     if (mismatches != 0) failures++;
+
+    // Assemble the entire AV2 payload (temporal delimiter + sequence header OBU +
+    // frame OBU) using the caller-supplied tile bits and compare with the AVM IVF
+    // payload (everything after the 32-byte IVF header and 12-byte frame header).
+    std::vector<uint8_t> got_payload;
+    std::string perr;
+    if (!av2vk::AppendStillPictureBitstream(c.seq, c.hdr, tile.data(), tile_bits, &got_payload, &perr)) {
+      std::printf("FAIL: AppendStillPictureBitstream(%s): %s\n", c.name, perr.c_str());
+      return 1;
+    }
+    const std::vector<uint8_t> avm_payload(ivf.begin() + 44, ivf.end());
+    int pmis = 0;
+    if (got_payload.size() != avm_payload.size()) pmis++;
+    for (size_t k = 0; k < got_payload.size() && k < avm_payload.size(); ++k) {
+      if (got_payload[k] != avm_payload[k]) pmis++;
+    }
+    std::printf("payload_case=%s got_bytes=%zu expected_bytes=%zu mismatches=%d %s\n",
+                c.name, got_payload.size(), avm_payload.size(), pmis,
+                pmis == 0 ? "MATCH" : "MISMATCH");
+    if (pmis != 0) failures++;
   }
   if (failures != 0) {
     std::printf("FAIL: frame_obu_test\n");
