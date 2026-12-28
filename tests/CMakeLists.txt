@@ -228,6 +228,12 @@ target_compile_definitions(sequence_header_test PRIVATE
   AV2VK_GOLDEN_DIR="${CMAKE_SOURCE_DIR}/tests/goldens")
 add_test(NAME sequence_header COMMAND sequence_header_test)
 
+add_executable(still_picture_prefix_test still_picture_prefix_test.cpp)
+target_link_libraries(still_picture_prefix_test PRIVATE av2vk_bitstream)
+target_compile_definitions(still_picture_prefix_test PRIVATE
+  AV2VK_GOLDEN_DIR="${CMAKE_SOURCE_DIR}/tests/goldens")
+add_test(NAME still_picture_prefix COMMAND still_picture_prefix_test)
+
 add_executable(frame_header_test frame_header_test.cpp)
 target_link_libraries(frame_header_test PRIVATE av2vk_bitstream)
 target_compile_definitions(frame_header_test PRIVATE

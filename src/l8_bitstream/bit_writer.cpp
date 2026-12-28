@@ -370,6 +370,10 @@ bool AppendObu(int obu_type, int obu_temporal, int obu_layer,
   return true;
 }
 
+bool AppendTemporalDelimiterObu(std::vector<uint8_t> *out) {
+  return AppendObu(2, 0, 0, nullptr, 0, out);
+}
+
 std::vector<uint8_t> MakeIvfHeader(uint16_t width, uint16_t height,
                                     uint32_t rate, uint32_t scale,
                                     uint32_t frame_count) {

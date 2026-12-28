@@ -175,6 +175,12 @@ bool AppendSequenceHeaderObu(const SequenceHeader &seq,
                               std::vector<uint8_t> *out,
                               std::string *error = nullptr);
 
+// Appends the temporal delimiter OBU followed by the sequence header OBU
+// (the complete OBU prefix before the first frame OBU).
+bool AppendStillPicturePrefix(const SequenceHeader &seq,
+                               std::vector<uint8_t> *out,
+                               std::string *error = nullptr);
+
 }  // namespace av2vk
 
 #endif  // AV2VK_SEQUENCE_HEADER_H_

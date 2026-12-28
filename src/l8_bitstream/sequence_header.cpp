@@ -505,4 +505,17 @@ bool AppendSequenceHeaderObu(const SequenceHeader &seq,
   return AppendObu(1, 0, 0, writer.buffer().data(), writer.buffer().size(), out);
 }
 
+bool AppendStillPicturePrefix(const SequenceHeader &seq,
+                               std::vector<uint8_t> *out,
+                               std::string *error) {
+  if (out == nullptr) return Fail(error, "out is null");
+  std::vector<uint8_t> tmp;
+  if (!AppendTemporalDelimiterObu(&tmp)) {
+    return Fail(error, "failed to write temporal delimiter OBU");
+  }
+  if (!AppendSequenceHeaderObu(seq, &tmp, error)) return false;
+  out->insert(out->end(), tmp.begin(), tmp.end());
+  return true;
+}
+
 }  // namespace av2vk

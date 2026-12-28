@@ -74,6 +74,9 @@ bool AppendObu(int obu_type, int obu_temporal, int obu_layer,
                 const uint8_t *payload, size_t payload_size,
                 std::vector<uint8_t> *out);
 
+// Appends the AV2 temporal delimiter OBU (type 2, no payload): bytes 0x01 0x08.
+bool AppendTemporalDelimiterObu(std::vector<uint8_t> *out);
+
 // Builds the 32-byte IVF file header produced by AVM's ivf_write_file_header
 // (third_party/avm/common/ivfenc.c). fourcc is "AV02". rate is stored at
 // offset 16 (cfg->g_timebase.den), scale at offset 20 (g_timebase.num).
