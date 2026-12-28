@@ -315,11 +315,14 @@ What exists as of 2026-12-27:
   `tools/golden_gen/avm_frame_yuv_cfl_auto_golden.cpp`.
 - Benchmark harness (`tools/bench/av2vk_bench.cpp`, target `av2vk_bench`, not a CTest
   target): prints GPU/Vulkan/nvidia-smi identity, verifies every timed path against
-  its AVM golden before timing, and reports min/median/mean/max per call. First run:
-  15/15 benchmarks PASS (2026-12-27), e.g. `vk_fill_1024` median 0.6863 ms,
-  `vk_fdct4x4` 1.1903 ms, `vk_idct8x8_add` 1.1279 ms, `pipeline_encode_block_4x4`
-  5.4373 ms, `pipeline_encode_frame_16x16` 87.0292 ms. These are Phase-1 per-call
-  latencies including Vulkan pipeline/buffer creation and synchronous wait.
+  its AVM golden before timing, and reports min/median/mean/max per call. Latest
+  full run (2026-12-28): 24/24 benchmarks PASS, including new `vk_fdct32x32`
+  median 0.9493 ms, `vk_fdct64x64` 1.1261 ms, `vk_idct32x32_add` 1.2179 ms,
+  `vk_idct64x64_add` 1.7188 ms, `vk_idtx_forward_32x32` 0.9316 ms,
+  `vk_idtx_inverse_32x32` 1.0978 ms, `vk_idtx_forward_8x16` 0.7978 ms,
+  `vk_cfl_luma_32x32` 1.5265 ms, `vk_intra_directional_64x64` 1.6345 ms.
+  These are Phase-1 per-call latencies including Vulkan pipeline/buffer creation
+  and synchronous wait; full output is in `docs/benchmark_harness_2026-12-28.md`.
 - Pinned reference inputs: the AV2 specification v1.0.0 and AVM v1.0.0.
 
 What does **not** exist yet (planned, described in [AGENTS.md](AGENTS.md)):
@@ -826,6 +829,9 @@ The last command measured `100% tests passed, 0 tests failed out of 79`
 - [docs/benchmark_harness_2026-12-27.md](docs/benchmark_harness_2026-12-27.md)
   - `tools/bench/av2vk_bench`: first measured Phase-1 per-call baseline across 15
   Vulkan kernels and pipelines, with golden verification and nvidia-smi identity.
+- [docs/benchmark_harness_2026-12-28.md](docs/benchmark_harness_2026-12-28.md)
+  - `tools/bench/av2vk_bench`: 24-case run (9 new transform/directional/CFL cases),
+  all PASS with AVM-golden verification and complete measured latency table.
 - [docs/avm_entropy_reader_2026-12-28.md](docs/avm_entropy_reader_2026-12-28.md)
   - `l7_entropy` range decoder (`EntropyReader`): AVM `od_ec_dec`/`avm_reader` port
   with AVM golden bytes and decoded expectations.

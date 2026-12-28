@@ -30,6 +30,14 @@
 #include "avm_dc_pred_golden.h"
 #include "avm_fdct4x4_golden.h"
 #include "avm_fdct8x8_golden.h"
+#include "avm_fdct32x32_golden.h"
+#include "avm_fdct64x64_golden.h"
+#include "avm_idct32x32_golden.h"
+#include "avm_idct64x64_golden.h"
+#include "avm_idtx_golden.h"
+#include "avm_idtx_rect_golden.h"
+#include "avm_cfl_luma_golden.h"
+#include "avm_dr_intra_golden.h"
 #include "avm_frame_encode_golden.h"
 #include "avm_fwht4x4_golden.h"
 #include "avm_idct4x4_golden.h"
@@ -568,6 +576,153 @@ int main(int argc, char **argv) {
       av2vk::IntraFrameEncodeResult out;
       return av2vk::EncodeIntraFrameDc4x4(&compute, src, c.width, c.height, params, &out);
     };
+    benches.push_back(b);
+  }
+
+  // -------------------------------------------------------------------------
+  // fdct32x32 (golden case 4: lcg)
+  {
+    const av2vk::golden::AvmFdct32x32GoldenCase &c = av2vk::golden::kFdct32x32GoldenCases[4];
+    const std::vector<int16_t> input(c.input, c.input + 32 * c.stride);
+    std::vector<int32_t> got;
+    if (!compute.HighbdFdct32x32(input, c.stride, &got) || !EqualVec(got, c.expected, 1024)) {
+      std::printf("VERIFY FAIL: fdct32x32\n");
+      verification_failed = true;
+    }
+    BenchCase b;
+    b.name = "vk_fdct32x32";
+    b.default_iterations = 10;
+    b.run = [&compute, input, c]() { std::vector<int32_t> out; return compute.HighbdFdct32x32(input, c.stride, &out); };
+    benches.push_back(b);
+  }
+  // fdct64x64 (golden case 4: lcg)
+  {
+    const av2vk::golden::AvmFdct64x64GoldenCase &c = av2vk::golden::kFdct64x64GoldenCases[4];
+    const std::vector<int16_t> input(c.input, c.input + 64 * c.stride);
+    std::vector<int32_t> got;
+    if (!compute.HighbdFdct64x64(input, c.stride, &got) || !EqualVec(got, c.expected, 1024)) {
+      std::printf("VERIFY FAIL: fdct64x64\n");
+      verification_failed = true;
+    }
+    BenchCase b;
+    b.name = "vk_fdct64x64";
+    b.default_iterations = 5;
+    b.run = [&compute, input, c]() { std::vector<int32_t> out; return compute.HighbdFdct64x64(input, c.stride, &out); };
+    benches.push_back(b);
+  }
+  // idct32x32_add (golden case 2: bd12)
+  {
+    const av2vk::golden::AvmIdct32x32GoldenCase &c = av2vk::golden::kIdct32x32GoldenCases[2];
+    const std::vector<int32_t> input(c.input, c.input + 1024);
+    const size_t dest_size = static_cast<size_t>(32) * c.stride;
+    std::vector<uint16_t> before(c.before, c.before + dest_size);
+    std::vector<uint16_t> got = before;
+    if (!compute.HighbdIdct32x32Add(input, c.bit_depth, c.stride, &got) || !EqualVec(got, c.after, dest_size)) {
+      std::printf("VERIFY FAIL: idct32x32_add\n");
+      verification_failed = true;
+    }
+    BenchCase b;
+    b.name = "vk_idct32x32_add";
+    b.default_iterations = 10;
+    b.run = [&compute, input, c, before]() { std::vector<uint16_t> d = before; return compute.HighbdIdct32x32Add(input, c.bit_depth, c.stride, &d); };
+    benches.push_back(b);
+  }
+  // idct64x64_add (golden case 2: bd12)
+  {
+    const av2vk::golden::AvmIdct64x64GoldenCase &c = av2vk::golden::kIdct64x64GoldenCases[2];
+    const std::vector<int32_t> input(c.input, c.input + 1024);
+    const size_t dest_size = static_cast<size_t>(64) * c.stride;
+    std::vector<uint16_t> before(c.before, c.before + dest_size);
+    std::vector<uint16_t> got = before;
+    if (!compute.HighbdIdct64x64Add(input, c.bit_depth, c.stride, &got) || !EqualVec(got, c.after, dest_size)) {
+      std::printf("VERIFY FAIL: idct64x64_add\n");
+      verification_failed = true;
+    }
+    BenchCase b;
+    b.name = "vk_idct64x64_add";
+    b.default_iterations = 5;
+    b.run = [&compute, input, c, before]() { std::vector<uint16_t> d = before; return compute.HighbdIdct64x64Add(input, c.bit_depth, c.stride, &d); };
+    benches.push_back(b);
+  }
+  // idtx_forward_32x32 (golden case 6: idtx_32x32_bd10)
+  {
+    const av2vk::golden::AvmIdtxGoldenCase &c = av2vk::golden::kIdtxGoldenCases[6];
+    const std::vector<int16_t> input(c.input, c.input + 32 * c.stride);
+    std::vector<int32_t> got;
+    if (!compute.HighbdIdtxForward(input, c.stride, 32, &got) || !EqualVec(got, c.fwd_expected, 1024)) {
+      std::printf("VERIFY FAIL: idtx_forward_32x32\n");
+      verification_failed = true;
+    }
+    BenchCase b;
+    b.name = "vk_idtx_forward_32x32";
+    b.default_iterations = 10;
+    b.run = [&compute, input, c]() { std::vector<int32_t> out; return compute.HighbdIdtxForward(input, c.stride, 32, &out); };
+    benches.push_back(b);
+  }
+  // idtx_inverse_32x32 (golden case 6: idtx_32x32_bd10)
+  {
+    const av2vk::golden::AvmIdtxGoldenCase &c = av2vk::golden::kIdtxGoldenCases[6];
+    const std::vector<int32_t> inv_input(c.inv_input, c.inv_input + 1024);
+    const size_t dest_size = static_cast<size_t>(32) * c.stride;
+    const std::vector<uint16_t> before(c.before, c.before + dest_size);
+    std::vector<uint16_t> got = before;
+    if (!compute.HighbdIdtxInverseAdd(inv_input, 32, c.bit_depth, c.stride, &got) || !EqualVec(got, c.after, dest_size)) {
+      std::printf("VERIFY FAIL: idtx_inverse_32x32\n");
+      verification_failed = true;
+    }
+    BenchCase b;
+    b.name = "vk_idtx_inverse_32x32";
+    b.default_iterations = 10;
+    b.run = [&compute, inv_input, c, before]() { std::vector<uint16_t> d = before; return compute.HighbdIdtxInverseAdd(inv_input, 32, c.bit_depth, c.stride, &d); };
+    benches.push_back(b);
+  }
+  // idtx_forward_8x16 (golden case 6: idtx_8x16_bd8)
+  {
+    const av2vk::golden::AvmIdtxRectGoldenCase &c = av2vk::golden::kIdtxRectGoldenCases[6];
+    const std::vector<int16_t> input(c.input, c.input + c.height * c.stride);
+    std::vector<int32_t> got;
+    if (!compute.HighbdIdtxForward2D(input, c.stride, c.width, c.height, &got) || !EqualVec(got, c.fwd_expected, c.width * c.height)) {
+      std::printf("VERIFY FAIL: idtx_forward_8x16\n");
+      verification_failed = true;
+    }
+    BenchCase b;
+    b.name = "vk_idtx_forward_8x16";
+    b.default_iterations = 10;
+    b.run = [&compute, input, c]() { std::vector<int32_t> out; return compute.HighbdIdtxForward2D(input, c.stride, c.width, c.height, &out); };
+    benches.push_back(b);
+  }
+  // cfl_luma_32x32 (golden case 4: cfl_luma_32x32_f1_bd8_a0)
+  {
+    const av2vk::golden::AvmCflLumaGoldenCase &c = av2vk::golden::kCflLumaGoldenCases[4];
+    const std::vector<uint16_t> luma(c.luma, c.luma + static_cast<size_t>(2 * c.chroma_height) * c.luma_stride);
+    const size_t dst_size = static_cast<size_t>(c.chroma_height) * c.dst_stride;
+    const std::vector<uint16_t> before(c.before, c.before + dst_size);
+    std::vector<uint16_t> got = before;
+    if (!compute.HighbdCflPredictLuma(luma, c.luma_stride, c.chroma_width, c.chroma_height, c.filter_type, c.alpha_q3, c.bit_depth, c.dst_stride, &got) || !EqualVec(got, c.after, dst_size)) {
+      std::printf("VERIFY FAIL: cfl_luma_32x32\n");
+      verification_failed = true;
+    }
+    BenchCase b;
+    b.name = "vk_cfl_luma_32x32";
+    b.default_iterations = 5;
+    b.run = [&compute, luma, c, before]() { std::vector<uint16_t> d = before; return compute.HighbdCflPredictLuma(luma, c.luma_stride, c.chroma_width, c.chroma_height, c.filter_type, c.alpha_q3, c.bit_depth, c.dst_stride, &d); };
+    benches.push_back(b);
+  }
+  // intra_directional_64x64 (golden case 8: z2_a157_64x64_bd12_luma)
+  {
+    const av2vk::golden::AvmDrIntraGoldenCase &c = av2vk::golden::kDrIntraGoldenCases[8];
+    const size_t edge_len = static_cast<size_t>(c.width + c.height + 3);
+    const std::vector<uint16_t> above(c.above, c.above + edge_len);
+    const std::vector<uint16_t> left(c.left, c.left + edge_len);
+    std::vector<uint16_t> got;
+    if (!compute.HighbdDrIntraPredictor(c.angle, c.use_idif != 0, c.disable_edge_filter != 0, c.filter_type, above, left, c.width, c.height, c.width, c.bit_depth, &got) || !EqualVec(got, c.expected, static_cast<size_t>(c.width) * c.height)) {
+      std::printf("VERIFY FAIL: intra_directional_64x64\n");
+      verification_failed = true;
+    }
+    BenchCase b;
+    b.name = "vk_intra_directional_64x64";
+    b.default_iterations = 5;
+    b.run = [&compute, above, left, c]() { std::vector<uint16_t> out; return compute.HighbdDrIntraPredictor(c.angle, c.use_idif != 0, c.disable_edge_filter != 0, c.filter_type, above, left, c.width, c.height, c.width, c.bit_depth, &out); };
     benches.push_back(b);
   }
 

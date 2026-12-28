@@ -456,7 +456,7 @@ gate a commit. Everything else is an instrument.
 | `tools/parity_gap/parity_gap.py benchmark` | How fast is a full reference scan? | EXISTS; 2026-12-28 median 6,039.49 ms (3 iterations) |
 | CTest suite | Does the project suite pass? | EXISTS; 162 tests on 2026-12-28, 162/162 passed (25.35 s) |
 | `tools/golden_gen/avm_*_golden.cpp` (SATD, SAD, entropy, FDCT4x4, FDCT8x8, FDCT16x16, FDCT32x32, FDCT64x64, FWHT4x4, DC pred, DC edge, bitwriter, quantize, adaptive quantize, IWHT4x4, IDCT4x4, IDCT8x8, IDCT16x16, IDCT32x32, IDCT64x64, block encode, block8x8, block16x16, block32x32, block64x64, frame encode, frame multiblock, frame64, directional prediction, filtered directional intra, directional block, IDTX, IDTX 2D, IDTX block, directional frame, rectangular directional block, rectangular DCT block, DCT rect, YUV420 frame, YUV420 CFL frame, YUV420 CFL auto frame, V/H, CFL, CFL luma, CFL alpha, intra modes) | Do goldens come from AVM and stay untampered? | EXIST; `--verify` and `--selftest` PASS 2026-12-27 (SATD 12,010 B/6; SAD 3,554 B/35; entropy 2,024 B/4; entropy reader 4,352 B/5; FDCT4x4 3,157 B/6; FDCT8x8 6,287 B/6; FDCT16x16 18,310 B/6; FDCT32x32 63,782 B/6; FDCT64x64 161,013 B/6; FWHT4x4 3,189 B/6; DC pred 294,144 B/75; DC edge 8,854 B/125; bitwriter 3,509 B/6+29; quantize 44,176 B/5; adaptive quantize 166,158 B/7; quant builder 5,064 B/8; IWHT4x4 8,299 B/12; IDCT4x4 4,495 B/6; IDCT8x8 9,137 B/6; IDCT16x16 26,625 B/6; IDCT32x32 93,971 B/6; IDCT64x64 279,266 B/6; block encode 14,105 B/10; block8x8 19,004 B/6; block16x16 58,740 B/6; block32x32 208,597 B/6; block64x64 492,106 B/6; frame encode 9,524 B/2; frame multiblock 144,221 B/3; frame64 370,924 B/2; intra modes 388,821 B/100; directional prediction 80,416 B/13; filtered directional intra 106,490 B/14; directional block 123,602 B/4; IDTX 81,672 B/8; IDTX 2D 118,442 B/16; IDTX block 52,378 B/4; directional frame 192,427 B/3; YUV420 frame 111,795 B/2; YUV420 CFL frame 112,534 B/2; YUV420 CFL auto frame 113,319 B/2; rectangular directional block 20,436 B/4; rectangular DCT block 53,868 B/6; DCT 2D 117,598 B/16; fixed-mode frame 105,379 B/6; V/H 174,976 B/50; CFL 71,064 B/5; CFL luma 58,607 B/5; CFL alpha 286,310 B/13); full bitstream golden gate still planned |
-| `tools/bench/av2vk_bench` | Kernel/pipeline latencies, before/after | EXISTS (non-CTest); 15/15 benchmarks PASS 2026-12-27 after AVM-golden verification; baseline in `docs/benchmark_harness_2026-12-27.md` |
+| `tools/bench/av2vk_bench` | Kernel/pipeline latencies, before/after | EXISTS (non-CTest); 24/24 benchmarks PASS 2026-12-28 after AVM-golden verification; records: `docs/benchmark_harness_2026-12-27.md`, `docs/benchmark_harness_2026-12-28.md` |
 | `tools/cite_check.ps1` | Are `file:line` doc citations still true? | Planned; does not exist |
 
 Treat "looks like it worked" as the review question, not "looks like it
@@ -506,15 +506,7 @@ not a substitute for re-running the check. Counts are in the units named.
 - **CFL on Vulkan**: `HighbdCflPredict` (5 cases, `generated/avm_cfl_golden.h`) and `HighbdCflPredictLuma` (4:2:0 filters 0/1/2, average subtraction, prediction; 5 cases, `generated/avm_cfl_luma_golden.h`) match AVM. `DeriveCflAlpha` in `l3_transforms` ports AVM's least-squares alpha (13 cases, `generated/avm_cfl_alpha_golden.h`).
 - **Additional AV2 intra predictors on Vulkan**: `HighbdIntraPredictor` matches AVM Paeth/Smooth/Smooth-V/Smooth-H (`intrapred.c:262-380`, 100 golden cases, `generated/avm_intra_modes_golden.h`) and V/H modes kVertical=8/kHorizontal=9 (50 golden cases, `generated/avm_intra_vh_golden.h`) across all 25 sizes.
 - **Directional intra predictors on Vulkan**: `HighbdDirectionalPredictor` matches AVM z1/z2/z3 and IDIF variants (13 golden cases, 4x4..64x64); `HighbdDrIntraPredictor` adds angle 1..269 mapping, edge/corner filtering, V/H, luma IDIF/chroma plain per `av2_build_intra_predictors_high_default` (`reconintra.c:1420`, 14 golden cases). Goldens: `generated/avm_dr_prediction_golden.h`, `generated/avm_dr_intra_golden.h`.
-- **First AV2 quantization on Vulkan**: `VulkanCompute::HighbdQuantizeB`
-  matches pinned AVM `avm_highbd_quantize_b_c` (`avm_dsp/quantize.c:204`) for
-  qcoeff, dqcoeff and eob on 5 golden cases in
-  `generated/avm_quantize_golden.h` (n=16/64/256/1024; log_scale 0/1/2);
-  generator: `tools/golden_gen/avm_quantize_golden.cpp`. The adaptive variants
-  (`avm_highbd_quantize_b_adaptive_c`, `_32x32_adaptive_c`, `_64x64_adaptive_c`,
-  including the EOB-adjustment branch and rounded odd zbins) match on 7 further
-  golden cases in `generated/avm_quantize_adaptive_golden.h`; generator:
-  `tools/golden_gen/avm_quantize_adaptive_golden.cpp`.
+- **First AV2 quantization on Vulkan**: `VulkanCompute::HighbdQuantizeB` matches pinned AVM `avm_highbd_quantize_b_c` (`avm_dsp/quantize.c:204`) for qcoeff, dqcoeff and eob on 5 golden cases (`generated/avm_quantize_golden.h`, n=16/64/256/1024, log_scale 0/1/2); generator `avm_quantize_golden.cpp`. Adaptive variants (`avm_highbd_quantize_b_adaptive_c`, `_32x32_adaptive_c`, `_64x64_adaptive_c`, including EOB adjustment and rounded odd zbins) match on 7 further goldens (`generated/avm_quantize_adaptive_golden.h`, generator `avm_quantize_adaptive_golden.cpp`).
 - **First AV2 inverse transform on Vulkan**: `VulkanCompute::HighbdIwht4x4`
   matches pinned AVM `av2_highbd_iwht4x4_16_add_c` / `_1_add_c`
   (`av2/common/av2_inv_txfm2d.c`) bit-exactly on 12 golden cases in
@@ -686,7 +678,7 @@ useless. Do not conflate them.
 
 ## 10. Benchmarks
 
-- `tools/bench/av2vk_bench` is the project benchmark harness (non-CTest): verifies every timed path against its AVM golden, runs warmup + trials, and reports min/median/mean/max per-call ms. Options: `--iterations N`, `--warmup W`, `--filter substring`, `--list`. First run 2026-12-27: 15/15 PASS; full record: `docs/benchmark_harness_2026-12-27.md`.
+- `tools/bench/av2vk_bench` is the project benchmark harness (non-CTest): verifies every timed path against its AVM golden, runs warmup + trials, and reports min/median/mean/max per-call ms. Options: `--iterations N`, `--warmup W`, `--filter substring`, `--list`. Latest run 2026-12-28: 24/24 PASS; records: `docs/benchmark_harness_2026-12-27.md`, `docs/benchmark_harness_2026-12-28.md`.
 - **Rule: perf-relevant slices must quote before/after bench lines** (same
   config, same machine, clocks as recorded at run time). A perf slice without
   bench lines is not done.
