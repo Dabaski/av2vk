@@ -56,6 +56,11 @@ target_link_libraries(block_encode_gpu_test PRIVATE av2vk_pipeline)
 target_include_directories(block_encode_gpu_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
 add_test(NAME block_encode_gpu COMMAND block_encode_gpu_test)
 
+add_executable(block8x8_gpu_test block8x8_gpu_test.cpp)
+target_link_libraries(block8x8_gpu_test PRIVATE av2vk_pipeline)
+target_include_directories(block8x8_gpu_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
+add_test(NAME block8x8_gpu COMMAND block8x8_gpu_test)
+
 add_executable(frame_encode_gpu_test frame_encode_gpu_test.cpp)
 target_link_libraries(frame_encode_gpu_test PRIVATE av2vk_pipeline)
 target_include_directories(frame_encode_gpu_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")

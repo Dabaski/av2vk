@@ -135,6 +135,17 @@ if(EXISTS "${AVM_ORACLE_LIB}")
   add_test(NAME avm_quant_builder_golden_selftest
     COMMAND avm_quant_builder_golden --selftest)
 
+  add_executable(avm_block8x8_golden avm_block8x8_golden.cpp)
+  target_include_directories(avm_block8x8_golden PRIVATE
+    "${CMAKE_SOURCE_DIR}/third_party/avm"
+    "${CMAKE_SOURCE_DIR}/build/avm_ref")
+  target_link_libraries(avm_block8x8_golden PRIVATE
+    "${AVM_ORACLE_LIB}" ${AVM_LINK_LIBS})
+  add_test(NAME avm_block8x8_golden_verify
+    COMMAND avm_block8x8_golden --verify "${CMAKE_SOURCE_DIR}/generated/avm_block8x8_golden.h")
+  add_test(NAME avm_block8x8_golden_selftest
+    COMMAND avm_block8x8_golden --selftest)
+
   add_executable(avm_idct8x8_golden avm_idct8x8_golden.cpp)
   target_include_directories(avm_idct8x8_golden PRIVATE
     "${CMAKE_SOURCE_DIR}/third_party/avm"

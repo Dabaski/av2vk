@@ -39,6 +39,15 @@ struct IntraBlock4x4Result {
   std::vector<uint16_t> recon;       // 16, stride 4
 };
 
+struct IntraBlock8x8Result {
+  std::vector<uint16_t> prediction;  // 64, stride 8
+  std::vector<int32_t> coeff;        // 64
+  std::vector<int32_t> qcoeff;       // 64
+  std::vector<int32_t> dqcoeff;      // 64
+  uint16_t eob = 0;
+  std::vector<uint16_t> recon;       // 64, stride 8
+};
+
 // Runs the composed 4x4 intra encode path on Vulkan:
 //   1. HighbdDcPredictor(4x4) -> prediction
 //   2. residual = src - prediction
@@ -57,6 +66,23 @@ bool EncodeIntraBlock4x4(VulkanCompute *compute,
                            const std::vector<uint16_t> &left,
                            const IntraBlock4x4Params &params,
                            IntraBlock4x4Result *result);
+
+// Runs the composed 8x8 intra encode path on Vulkan (non-lossless only):
+//   1. HighbdIntraPredictor(8x8) with params.predictor_mode (kDc default)
+//   2. residual = src - prediction (64 int16)
+//   3. HighbdFdct8x8(residual, stride 8) -> coeff
+//   4. HighbdQuantizeB(coeff, params.scan, 64, ..., params.adaptive_quant)
+//   5. HighbdIdct8x8Add(dqcoeff, bit_depth, 8, recon=prediction)
+// src, above, left must have at least 64, 8 and 8 samples; params.scan must
+// have at least 64 entries. params.lossless must be false (8x8 lossless IWHT
+// is not part of the port). Smooth modes need extra edge samples and are not
+// supported by this 8-sample-edge entry point.
+bool EncodeIntraBlock8x8(VulkanCompute *compute,
+                           const std::vector<uint16_t> &src,
+                           const std::vector<uint16_t> &above,
+                           const std::vector<uint16_t> &left,
+                           const IntraBlock4x4Params &params,
+                           IntraBlock8x8Result *result);
 
 struct IntraFrameEncodeResult {
   std::vector<uint16_t> recon;  // width * height
