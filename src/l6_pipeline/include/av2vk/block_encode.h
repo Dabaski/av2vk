@@ -48,6 +48,15 @@ struct IntraBlock8x8Result {
   std::vector<uint16_t> recon;       // 64, stride 8
 };
 
+struct IntraBlock16x16Result {
+  std::vector<uint16_t> prediction;  // 256, stride 16
+  std::vector<int32_t> coeff;        // 256
+  std::vector<int32_t> qcoeff;       // 256
+  std::vector<int32_t> dqcoeff;      // 256
+  uint16_t eob = 0;
+  std::vector<uint16_t> recon;       // 256, stride 16
+};
+
 // Runs the composed 4x4 intra encode path on Vulkan:
 //   1. HighbdDcPredictor(4x4) -> prediction
 //   2. residual = src - prediction
@@ -83,6 +92,21 @@ bool EncodeIntraBlock8x8(VulkanCompute *compute,
                            const std::vector<uint16_t> &left,
                            const IntraBlock4x4Params &params,
                            IntraBlock8x8Result *result);
+
+// Runs the composed 16x16 intra encode path on Vulkan (non-lossless only):
+//   1. HighbdIntraPredictor(16x16) with params.predictor_mode (kDc default)
+//   2. residual = src - prediction (256 int16)
+//   3. HighbdFdct16x16(residual, stride 16) -> coeff
+//   4. HighbdQuantizeB(coeff, params.scan, 256, ..., params.adaptive_quant)
+//   5. HighbdIdct16x16Add(dqcoeff, bit_depth, 16, recon=prediction)
+// src, above, left must have at least 256, 16 and 16 samples; params.scan must
+// have at least 256 entries. params.lossless must be false.
+bool EncodeIntraBlock16x16(VulkanCompute *compute,
+                            const std::vector<uint16_t> &src,
+                            const std::vector<uint16_t> &above,
+                            const std::vector<uint16_t> &left,
+                            const IntraBlock4x4Params &params,
+                            IntraBlock16x16Result *result);
 
 struct IntraFrameEncodeResult {
   std::vector<uint16_t> recon;  // width * height
