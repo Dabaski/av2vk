@@ -767,10 +767,14 @@ bool EncodeIntraBlockDr(VulkanCompute *compute,
   if (!valid_dim(width) || !valid_dim(height)) return false;
   const bool is_square = (width == height);
   if (!is_square) {
-    // Rectangular composed blocks currently support only IDTX, with both
-    // dimensions in {4,8,16,32}.
+    // Rectangular composed blocks support IDTX for all width,height in
+    // {4,8,16,32}, and DCT_DCT for 8x16 / 16x8.
     if (width > 32 || height > 32) return false;
-    if (params.transform_type != IntraTransformType::kIdtx) return false;
+    if (params.transform_type == IntraTransformType::kDctDct) {
+      if (!((width == 8 && height == 16) || (width == 16 && height == 8))) {
+        return false;
+      }
+    }
     if (params.lossless) return false;
   }
   const int area = width * height;
@@ -809,8 +813,13 @@ bool EncodeIntraBlockDr(VulkanCompute *compute,
   }
   bool ok = false;
   if (!is_square) {
-    ok = compute->HighbdIdtxForward2D(residual, width, width, height,
-                                      &result->coeff);
+    if (params.transform_type == IntraTransformType::kIdtx) {
+      ok = compute->HighbdIdtxForward2D(residual, width, width, height,
+                                        &result->coeff);
+    } else {
+      ok = compute->HighbdFdctRect(residual, width, width, height,
+                                   &result->coeff);
+    }
   } else if (width == 4) {
     if (params.lossless) {
       ok = compute->HighbdFwht4x4(residual, 4, &result->coeff);
@@ -846,9 +855,15 @@ bool EncodeIntraBlockDr(VulkanCompute *compute,
 
   result->recon = result->prediction;
   if (!is_square) {
-    if (!compute->HighbdIdtxInverseAdd2D(result->dqcoeff, width, height,
-                                          params.bit_depth, width,
-                                          &result->recon)) {
+    if (params.transform_type == IntraTransformType::kIdtx) {
+      if (!compute->HighbdIdtxInverseAdd2D(result->dqcoeff, width, height,
+                                            params.bit_depth, width,
+                                            &result->recon)) {
+        return false;
+      }
+    } else if (!compute->HighbdIdctRectAdd(result->dqcoeff, width, height,
+                                           params.bit_depth, width,
+                                           &result->recon)) {
       return false;
     }
   } else if (width == 4) {

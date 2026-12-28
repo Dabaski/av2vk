@@ -1,0 +1,299 @@
+#version 450
+// AV2 rectangular DCT_DCT forward/inverse for 8x16 and 16x8, 1:1 with AVM v1.0.0:
+//   av2/encoder/hybrid_fwd_txfm.c:948 fwd_txfm_c, :65 fwd_txfm_dct2_size8_c,
+//   :112 fwd_txfm_dct2_size16_c
+//   av2/common/idct.c:643 inv_txfm_c, :57 inv_txfm_dct2_size8_c,
+//   :95 inv_txfm_dct2_size16_c
+//   av2/common/common_data.h:821 fwd_tx_shift/inv_tx_shift:
+//     TX_8X16 fwd {1,12} inv {7,11}; TX_16X8 fwd {2,11} inv {7,11}
+//   av2/common/av2_txfm.h:50-54 sqrt2: NewSqrt2Bits=12, NewSqrt2=5793,
+//   NewInvSqrt2=2896 (applied because log2(width)+log2(height) is odd).
+//   Tables: tx_kernel_dct2_size8 / _size16 (FWD and INV planes identical).
+#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require
+layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
+
+layout(set = 0, binding = 0) readonly buffer In { int src[]; };
+layout(set = 0, binding = 1) buffer Dst { int dst[]; };
+
+layout(push_constant) uniform Params {
+  int width;
+  int height;
+  int in_stride;
+  int out_stride;
+  int bit_depth;
+  int inverse;
+} p;
+
+const int M8[64] = int[64](
+    64, 64, 64, 64, 64, 64, 64, 64,
+    89, 75, 50, 18, -18, -50, -75, -89,
+    83, 35, -35, -83, -83, -35, 35, 83,
+    75, -18, -89, -50, 50, 89, 18, -75,
+    64, -64, -64, 64, 64, -64, -64, 64,
+    50, -89, 18, 75, -75, -18, 89, -50,
+    35, -83, 83, -35, -35, 83, -83, 35,
+    18, -50, 75, -89, 89, -75, 50, -18
+);
+
+const int M16[256] = int[256](
+    64, 64, 64, 64, 64, 64, 64, 64,
+    64, 64, 64, 64, 64, 64, 64, 64,
+    90, 87, 80, 70, 57, 43, 26, 9,
+    -9, -26, -43, -57, -70, -80, -87, -90,
+    89, 75, 50, 18, -18, -50, -75, -89,
+    -89, -75, -50, -18, 18, 50, 75, 89,
+    87, 57, 9, -43, -80, -90, -70, -26,
+    26, 70, 90, 80, 43, -9, -57, -87,
+    83, 35, -35, -83, -83, -35, 35, 83,
+    83, 35, -35, -83, -83, -35, 35, 83,
+    80, 9, -70, -87, -26, 57, 90, 43,
+    -43, -90, -57, 26, 87, 70, -9, -80,
+    75, -18, -89, -50, 50, 89, 18, -75,
+    -75, 18, 89, 50, -50, -89, -18, 75,
+    70, -43, -87, 9, 90, 26, -80, -57,
+    57, 80, -26, -90, -9, 87, 43, -70,
+    64, -64, -64, 64, 64, -64, -64, 64,
+    64, -64, -64, 64, 64, -64, -64, 64,
+    57, -80, -26, 90, -9, -87, 43, 70,
+    -70, -43, 87, 9, -90, 26, 80, -57,
+    50, -89, 18, 75, -75, -18, 89, -50,
+    -50, 89, -18, -75, 75, 18, -89, 50,
+    43, -90, 57, 26, -87, 70, 9, -80,
+    80, -9, -70, 87, -26, -57, 90, -43,
+    35, -83, 83, -35, -35, 83, -83, 35,
+    35, -83, 83, -35, -35, 83, -83, 35,
+    26, -70, 90, -80, 43, 9, -57, 87,
+    -87, 57, -9, -43, 80, -90, 70, -26,
+    18, -50, 75, -89, 89, -75, 50, -18,
+    -18, 50, -75, 89, -89, 75, -50, 18,
+    9, -26, 43, -57, 70, -80, 87, -90,
+    90, -87, 80, -70, 57, -43, 26, -9
+);
+
+int clamp_int(int v, int lo, int hi) {
+  return min(max(v, lo), hi);
+}
+
+int round_shift_sqrt2(int v, int scale) {
+  return int((int64_t(v) * int64_t(scale) + (int64_t(1) << 11)) >> 12);
+}
+
+void fwd8(in int v[8], int shift, out int r[8]) {
+  int a[4];
+  int b[4];
+  int c[2];
+  int d[2];
+  for (int k = 0; k < 4; ++k) {
+    a[k] = v[k] + v[7 - k];
+    b[k] = v[k] - v[7 - k];
+  }
+  c[0] = a[0] + a[3];
+  d[0] = a[0] - a[3];
+  c[1] = a[1] + a[2];
+  d[1] = a[1] - a[2];
+  const int add = (shift > 0) ? (1 << (shift - 1)) : 0;
+  r[0] = (M8[0] * c[0] + M8[1] * c[1] + add) >> shift;
+  r[4] = (M8[32] * c[0] + M8[33] * c[1] + add) >> shift;
+  r[2] = (M8[16] * d[0] + M8[17] * d[1] + add) >> shift;
+  r[6] = (M8[48] * d[0] + M8[49] * d[1] + add) >> shift;
+  r[1] = (M8[8] * b[0] + M8[9] * b[1] + M8[10] * b[2] + M8[11] * b[3] + add) >> shift;
+  r[3] = (M8[24] * b[0] + M8[25] * b[1] + M8[26] * b[2] + M8[27] * b[3] + add) >> shift;
+  r[5] = (M8[40] * b[0] + M8[41] * b[1] + M8[42] * b[2] + M8[43] * b[3] + add) >> shift;
+  r[7] = (M8[56] * b[0] + M8[57] * b[1] + M8[58] * b[2] + M8[59] * b[3] + add) >> shift;
+}
+
+void fwd16(in int v[16], int shift, out int r[16]) {
+  int a[8];
+  int b[8];
+  int c[4];
+  int d[4];
+  int e[2];
+  int f[2];
+  for (int k = 0; k < 8; ++k) {
+    a[k] = v[k] + v[15 - k];
+    b[k] = v[k] - v[15 - k];
+  }
+  for (int k = 0; k < 4; ++k) {
+    c[k] = a[k] + a[7 - k];
+    d[k] = a[k] - a[7 - k];
+  }
+  e[0] = c[0] + c[3];
+  f[0] = c[0] - c[3];
+  e[1] = c[1] + c[2];
+  f[1] = c[1] - c[2];
+  const int add = (shift > 0) ? (1 << (shift - 1)) : 0;
+  r[0] = (M16[0] * e[0] + M16[1] * e[1] + add) >> shift;
+  r[8] = (M16[8 * 16] * e[0] + M16[8 * 16 + 1] * e[1] + add) >> shift;
+  r[4] = (M16[4 * 16] * f[0] + M16[4 * 16 + 1] * f[1] + add) >> shift;
+  r[12] = (M16[12 * 16] * f[0] + M16[12 * 16 + 1] * f[1] + add) >> shift;
+  for (int k = 2; k < 16; k += 4) {
+    r[k] = (M16[k * 16] * d[0] + M16[k * 16 + 1] * d[1] + M16[k * 16 + 2] * d[2] +
+            M16[k * 16 + 3] * d[3] + add) >> shift;
+  }
+  for (int k = 1; k < 16; k += 2) {
+    r[k] = (M16[k * 16] * b[0] + M16[k * 16 + 1] * b[1] + M16[k * 16 + 2] * b[2] +
+            M16[k * 16 + 3] * b[3] + M16[k * 16 + 4] * b[4] +
+            M16[k * 16 + 5] * b[5] + M16[k * 16 + 6] * b[6] +
+            M16[k * 16 + 7] * b[7] + add) >> shift;
+  }
+}
+
+void inv8(in int v[8], int shift, int cmin, int cmax, out int r[8]) {
+  int b[4];
+  int a[4];
+  for (int k = 0; k < 4; ++k) {
+    b[k] = M8[1 * 8 + k] * v[1] + M8[3 * 8 + k] * v[3] +
+           M8[5 * 8 + k] * v[5] + M8[7 * 8 + k] * v[7];
+  }
+  const int d0 = M8[2 * 8 + 0] * v[2] + M8[6 * 8 + 0] * v[6];
+  const int d1 = M8[2 * 8 + 1] * v[2] + M8[6 * 8 + 1] * v[6];
+  const int c0 = M8[0 * 8 + 0] * v[0] + M8[4 * 8 + 0] * v[4];
+  const int c1 = M8[0 * 8 + 1] * v[0] + M8[4 * 8 + 1] * v[4];
+  a[0] = c0 + d0;
+  a[3] = c0 - d0;
+  a[1] = c1 + d1;
+  a[2] = c1 - d1;
+  const int add = 1 << (shift - 1);
+  for (int k = 0; k < 4; ++k) {
+    r[k] = clamp_int((a[k] + b[k] + add) >> shift, cmin, cmax);
+    r[k + 4] = clamp_int((a[3 - k] - b[3 - k] + add) >> shift, cmin, cmax);
+  }
+}
+
+void inv16(in int v[16], int shift, int cmin, int cmax, out int r[16]) {
+  int b[8];
+  int d[4];
+  for (int k = 0; k < 8; ++k) {
+    b[k] = M16[1 * 16 + k] * v[1] + M16[3 * 16 + k] * v[3] +
+           M16[5 * 16 + k] * v[5] + M16[7 * 16 + k] * v[7] +
+           M16[9 * 16 + k] * v[9] + M16[11 * 16 + k] * v[11] +
+           M16[13 * 16 + k] * v[13] + M16[15 * 16 + k] * v[15];
+  }
+  for (int k = 0; k < 4; ++k) {
+    d[k] = M16[2 * 16 + k] * v[2] + M16[6 * 16 + k] * v[6] +
+           M16[10 * 16 + k] * v[10] + M16[14 * 16 + k] * v[14];
+  }
+  const int f0 = M16[4 * 16 + 0] * v[4] + M16[12 * 16 + 0] * v[12];
+  const int e0 = M16[0 * 16 + 0] * v[0] + M16[8 * 16 + 0] * v[8];
+  const int f1 = M16[4 * 16 + 1] * v[4] + M16[12 * 16 + 1] * v[12];
+  const int e1 = M16[0 * 16 + 1] * v[0] + M16[8 * 16 + 1] * v[8];
+  int c[4];
+  c[0] = e0 + f0;
+  c[2] = e1 - f1;
+  c[1] = e1 + f1;
+  c[3] = e0 - f0;
+  int a[8];
+  for (int k = 0; k < 4; ++k) {
+    a[k] = c[k] + d[k];
+    a[k + 4] = c[3 - k] - d[3 - k];
+  }
+  const int add = 1 << (shift - 1);
+  for (int k = 0; k < 8; ++k) {
+    r[k] = clamp_int((a[k] + b[k] + add) >> shift, cmin, cmax);
+    r[k + 8] = clamp_int((a[7 - k] - b[7 - k] + add) >> shift, cmin, cmax);
+  }
+}
+
+void main() {
+  const int w = p.width;
+  const int h = p.height;
+  const int in_stride = p.in_stride;
+  const int out_stride = p.out_stride;
+  const int area = w * h;
+  const bool sqrt2 = ((((w == 8) ? 3 : 4) + ((h == 8) ? 3 : 4)) & 1) != 0;
+  if (p.inverse == 0) {
+    const int shift1 = (h == 16) ? 1 : 2;
+    const int shift2 = (w == 8) ? 12 : 11;
+    int buf[256];
+    for (int j = 0; j < w; ++j) {
+      if (h == 16) {
+        int v[16];
+        for (int k = 0; k < 16; ++k) v[k] = src[k * in_stride + j];
+        int r[16];
+        fwd16(v, shift1, r);
+        for (int k = 0; k < 16; ++k) buf[j * 16 + k] = r[k];
+      } else {
+        int v[8];
+        for (int k = 0; k < 8; ++k) v[k] = src[k * in_stride + j];
+        int r[8];
+        fwd8(v, shift1, r);
+        for (int k = 0; k < 8; ++k) buf[j * 8 + k] = r[k];
+      }
+    }
+    for (int j = 0; j < h; ++j) {
+      if (w == 16) {
+        int v[16];
+        for (int k = 0; k < 16; ++k) v[k] = buf[k * h + j];
+        int r[16];
+        fwd16(v, shift2, r);
+        for (int k = 0; k < 16; ++k) {
+          int o = r[k];
+          if (sqrt2) o = round_shift_sqrt2(o, 5793);
+          dst[j * out_stride + k] = o;
+        }
+      } else {
+        int v[8];
+        for (int k = 0; k < 8; ++k) v[k] = buf[k * h + j];
+        int r[8];
+        fwd8(v, shift2, r);
+        for (int k = 0; k < 8; ++k) {
+          int o = r[k];
+          if (sqrt2) o = round_shift_sqrt2(o, 5793);
+          dst[j * out_stride + k] = o;
+        }
+      }
+    }
+    return;
+  }
+
+  const int rmin = -(1 << (p.bit_depth + 7));
+  const int rmax = (1 << (p.bit_depth + 7)) - 1;
+  const int cmin = -(1 << p.bit_depth);
+  const int cmax = (1 << p.bit_depth) - 1;
+  const int maxval = (1 << p.bit_depth) - 1;
+  const int shift1 = 7;
+  const int shift2 = 11;
+  int block[256];
+  int tmp[256];
+  for (int i = 0; i < area; ++i) {
+    int v = src[i];
+    if (sqrt2) v = round_shift_sqrt2(v, 2896);
+    block[i] = clamp_int(v, rmin, rmax);
+  }
+  for (int j = 0; j < h; ++j) {
+    if (w == 16) {
+      int v[16];
+      for (int k = 0; k < 16; ++k) v[k] = block[j * 16 + k];
+      int r[16];
+      inv16(v, shift1, rmin, rmax, r);
+      for (int k = 0; k < 16; ++k) tmp[k * h + j] = r[k];
+    } else {
+      int v[8];
+      for (int k = 0; k < 8; ++k) v[k] = block[j * 8 + k];
+      int r[8];
+      inv8(v, shift1, rmin, rmax, r);
+      for (int k = 0; k < 8; ++k) tmp[k * h + j] = r[k];
+    }
+  }
+  for (int j = 0; j < w; ++j) {
+    if (h == 16) {
+      int v[16];
+      for (int k = 0; k < 16; ++k) v[k] = tmp[j * 16 + k];
+      int r[16];
+      inv16(v, shift2, cmin, cmax, r);
+      for (int k = 0; k < 16; ++k) block[k * w + j] = r[k];
+    } else {
+      int v[8];
+      for (int k = 0; k < 8; ++k) v[k] = tmp[j * 8 + k];
+      int r[8];
+      inv8(v, shift2, cmin, cmax, r);
+      for (int k = 0; k < 8; ++k) block[k * w + j] = r[k];
+    }
+  }
+  for (int r = 0; r < h; ++r) {
+    for (int c = 0; c < w; ++c) {
+      const int idx = r * out_stride + c;
+      dst[idx] = clamp_int(dst[idx] + block[r * w + c], 0, maxval);
+    }
+  }
+}

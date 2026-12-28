@@ -117,6 +117,23 @@ class VulkanCompute {
                                  int height, int bit_depth, int dst_stride,
                                  std::vector<uint16_t> *dest);
 
+  // Dispatches shaders/dct_rect.comp.spv. Forward DCT_DCT for rectangular
+  // 8x16 and 16x8 blocks, matching AVM v1.0.0 fwd_txfm_c (kernel-based
+  // fwd_txfm_dct2_size8/16_c, TX_8X16/TX_16X8 shifts, sqrt2 scaling).
+  // input must hold at least (height - 1) * stride + width samples; output is
+  // resized to width * height int32 coefficients.
+  bool HighbdFdctRect(const std::vector<int16_t> &input, int stride,
+                       int width, int height, std::vector<int32_t> *output);
+
+  // Dispatches shaders/dct_rect.comp.spv. Inverse DCT_DCT + pixel add for
+  // rectangular 8x16 and 16x8 blocks, matching AVM v1.0.0 inv_txfm_c.
+  // input must hold width * height coefficients; dest holds height * dst_stride
+  // samples and is resized if smaller; active pixels are overwritten and
+  // padding is preserved.
+  bool HighbdIdctRectAdd(const std::vector<int32_t> &input, int width,
+                           int height, int bit_depth, int dst_stride,
+                           std::vector<uint16_t> *dest);
+
   // Dispatches shaders/fdct8x8.comp.spv. 8x8 forward DCT matching AVM v1.0.0
   // avm_highbd_fdct8x8_c (avm_dsp/fwd_txfm.c:141). input must hold at least
   // 7 * stride + 8 samples; output is resized to 64 int32 coefficients.
@@ -330,6 +347,10 @@ class VulkanCompute {
                           int width, int height, int bit_depth, bool inverse,
                           int out_stride, int scale_w, int scale_h, int shift1,
                           int shift2, std::vector<int32_t> *output);
+
+  bool DispatchDctRect(const std::vector<int32_t> &input, int in_stride,
+                         int width, int height, int bit_depth, bool inverse,
+                         int out_stride, std::vector<int32_t> *output);
 
   bool DispatchCfl(const std::vector<int32_t> &input, int in_stride,
                      int width, int height, int alpha_q3, int bit_depth,
