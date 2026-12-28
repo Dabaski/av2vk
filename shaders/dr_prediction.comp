@@ -1,12 +1,15 @@
 #version 450
-// AV2 directional intra prediction zones 1/2/3, 1:1 with AVM v1.0.0
-// av2/common/reconintra.c:
+// AV2 directional intra prediction, 1:1 with AVM v1.0.0 av2/common/reconintra.c:
 //   zone 1: :526 av2_highbd_dr_prediction_z1_c, :639 _z1_idif_c
 //   zone 2: :566 av2_highbd_dr_prediction_z2_c, :693 _z2_idif_c
 //   zone 3: :606 av2_highbd_dr_prediction_z3_c, :758 _z3_idif_c
+//   zone 0: vertical (angle 90, V_PRED); zone 4: horizontal (angle 180, H_PRED)
+// Optional intra edge filtering (av2_filter_intra_edge_high_c, reconintra.c:997)
+// and corner filtering (:1020): filter_above/filter_left are strengths 0..3,
+// filter_corner applies the 5/6/5 corner average before edge filtering.
 // mrl_index is 0. Edge layout (same as intra_modes.comp):
 //   above[0]=top-left, above[1+i]=AVM above[i]; left[0]=top-left, left[1+i]=AVM left[i].
-// above/left must hold at least width + height + 3 samples.
+// above/left hold at least width + height + 3 samples.
 // The IDIF 4-tap filter av2_dr_interp_filter[32][4] is from
 // av2/common/reconintra.h:277 (POWER_DR_INTERP_FILTER = 7).
 layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
@@ -24,6 +27,9 @@ layout(push_constant) uniform Params {
   int dy;
   int dst_stride;
   int bit_depth;
+  int filter_above;
+  int filter_left;
+  int filter_corner;
 } p;
 
 const int F[128] = int[128](
@@ -53,12 +59,47 @@ int clip_bd(int value, int bd) {
   return min(max(value, 0), (1 << bd) - 1);
 }
 
+// AVM filter_intra_edge kernel (reconintra.c:1000-1002), indexed by strength-1.
+const int EK[15] = int[15](
+  0, 4, 8, 4, 0,
+  0, 5, 6, 5, 0,
+  2, 4, 4, 4, 2
+);
+
+int edge_len = 0;
+int edge_above[132];
+int edge_left[132];
+
 int get_above(int idx) {
-  return int(above[clamp(1 + idx, 0, int(above.length()) - 1)]);
+  return edge_above[clamp(1 + idx, 0, edge_len - 1)];
 }
 
 int get_left(int idx) {
-  return int(left[clamp(1 + idx, 0, int(left.length()) - 1)]);
+  return edge_left[clamp(1 + idx, 0, edge_len - 1)];
+}
+
+// AVM av2_filter_intra_edge_high_c (reconintra.c:997) on a filtered edge copy.
+void filter_edge(bool use_left, int start, int sz, int strength) {
+  if (strength <= 0) return;
+  int edge[132];
+  for (int i = 0; i < sz; ++i) {
+    edge[i] = use_left ? edge_left[start + i] : edge_above[start + i];
+  }
+  const int filt = strength - 1;
+  for (int i = 1; i < sz; ++i) {
+    int sum = 0;
+    for (int j = 0; j < 5; ++j) {
+      int k = i - 2 + j;
+      k = clamp(k, 0, sz - 1);
+      sum += edge[k] * EK[filt * 5 + j];
+    }
+    const int val = (sum + 8) >> 4;
+    if (use_left) {
+      edge_left[start + i] = val;
+    } else {
+      edge_above[start + i] = val;
+    }
+  }
 }
 
 // AVM highbd_dr_predictor_idif padding for zone 1/zone 3: indices past
@@ -96,6 +137,42 @@ void main() {
   const int bw = p.width;
   const int bh = p.height;
   const int stride = p.dst_stride;
+
+  // Copy the active edges into private storage, then apply the optional corner
+  // and intra edge filters in the same order as
+  // av2_build_intra_predictors_high_default (reconintra.c:1597-1614).
+  edge_len = min(min(int(above.length()), int(left.length())), 132);
+  for (int i = 0; i < edge_len; ++i) {
+    edge_above[i] = int(above[i]);
+    edge_left[i] = int(left[i]);
+  }
+  if (p.filter_corner != 0) {
+    const int s = (edge_left[1] * 5 + edge_above[0] * 6 + edge_above[1] * 5 + 8) >> 4;
+    edge_above[0] = s;
+    edge_left[0] = s;
+  }
+  if (p.zone == 1) {
+    filter_edge(false, 0, bw + bh + 1, p.filter_above);
+  } else if (p.zone == 2) {
+    filter_edge(false, 0, bw + 1, p.filter_above);
+    filter_edge(true, 0, bh + 1, p.filter_left);
+  } else if (p.zone == 3) {
+    filter_edge(true, 0, bw + bh + 1, p.filter_left);
+  }
+  if (p.zone == 0) {
+    // V_PRED: dst[r][c] = above[c].
+    for (int r = 0; r < bh; ++r) {
+      for (int c = 0; c < bw; ++c) dst[r * stride + c] = uint(get_above(c));
+    }
+    return;
+  }
+  if (p.zone == 4) {
+    // H_PRED: dst[r][c] = left[r].
+    for (int r = 0; r < bh; ++r) {
+      for (int c = 0; c < bw; ++c) dst[r * stride + c] = uint(get_left(r));
+    }
+    return;
+  }
 
   // ---------------- non-IDIF ----------------
   if (p.use_idif == 0) {

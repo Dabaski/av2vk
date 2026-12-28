@@ -257,7 +257,7 @@ the current test.**
   `avm_idct8x8_golden.cpp`, `avm_dc_edge_golden.cpp`,
   `avm_frame_encode_golden.cpp`, `avm_fwht4x4_golden.cpp`,
   `avm_entropy_reader_golden.cpp`, `avm_quant_builder_golden.cpp`,
-  `avm_block8x8_golden.cpp`, `avm_fdct16x16_golden.cpp`, `avm_idct16x16_golden.cpp`, `avm_block16x16_golden.cpp`, `avm_fdct32x32_golden.cpp`, `avm_idct32x32_golden.cpp`, `avm_block32x32_golden.cpp`, `avm_frame_multiblock_golden.cpp`, `avm_fdct64x64_golden.cpp`, `avm_idct64x64_golden.cpp`, `avm_block64x64_golden.cpp`, `avm_frame64_golden.cpp`, `avm_dr_prediction_golden.cpp`).
+  `avm_block8x8_golden.cpp`, `avm_fdct16x16_golden.cpp`, `avm_idct16x16_golden.cpp`, `avm_block16x16_golden.cpp`, `avm_fdct32x32_golden.cpp`, `avm_idct32x32_golden.cpp`, `avm_block32x32_golden.cpp`, `avm_frame_multiblock_golden.cpp`, `avm_fdct64x64_golden.cpp`, `avm_idct64x64_golden.cpp`, `avm_block64x64_golden.cpp`, `avm_frame64_golden.cpp`, `avm_dr_prediction_golden.cpp`, `avm_dr_intra_golden.cpp`).
 - **Deviations and limitations are named in the slice report**, never silent.
   If a port intentionally differs from the reference, say so, with the reason.
 - **Range conditions are enumerated, never spot-checked** (audit rule,
@@ -454,8 +454,8 @@ gate a commit. Everything else is an instrument.
 | `tools/parity_gap/parity_gap.py selftest` | Does the parity gap extractor/matcher work on synthetic fixtures? | EXISTS; PASS on 2026-12-27 |
 | `tools/parity_gap/parity_gap.py scan` | Which pinned AVM encoder/common functions have no name-matched counterpart in `src/`? | EXISTS; 2026-12-27 baseline: 3,377 definitions / 3,363 unique names, 0 matched, 3,363 unmatched unique names |
 | `tools/parity_gap/parity_gap.py benchmark` | How fast is a full reference scan? | EXISTS; 2026-12-28 median 6,039.49 ms (3 iterations) |
-| CTest suite | Does the project suite pass? | EXISTS; 106 tests on 2026-12-28, 106/106 passed (19.50 s) |
-| `tools/golden_gen/avm_*_golden.cpp` (SATD, SAD, entropy, FDCT4x4, FDCT8x8, FDCT16x16, FDCT32x32, FDCT64x64, FWHT4x4, DC pred, DC edge, bitwriter, quantize, adaptive quantize, IWHT4x4, IDCT4x4, IDCT8x8, IDCT16x16, IDCT32x32, IDCT64x64, block encode, block8x8, block16x16, block32x32, block64x64, frame encode, frame multiblock, frame64, directional prediction, intra modes) | Do goldens come from AVM and stay untampered? | EXIST; `--verify` and `--selftest` PASS 2026-12-27 (SATD 12,010 B/6; SAD 3,554 B/35; entropy 2,024 B/4; entropy reader 4,352 B/5; FDCT4x4 3,157 B/6; FDCT8x8 6,287 B/6; FDCT16x16 18,310 B/6; FDCT32x32 63,782 B/6; FDCT64x64 161,013 B/6; FWHT4x4 3,189 B/6; DC pred 294,144 B/75; DC edge 8,854 B/125; bitwriter 3,509 B/6+29; quantize 44,176 B/5; adaptive quantize 166,158 B/7; quant builder 5,064 B/8; IWHT4x4 8,299 B/12; IDCT4x4 4,495 B/6; IDCT8x8 9,137 B/6; IDCT16x16 26,625 B/6; IDCT32x32 93,971 B/6; IDCT64x64 279,266 B/6; block encode 14,105 B/10; block8x8 19,004 B/6; block16x16 58,740 B/6; block32x32 208,597 B/6; block64x64 492,106 B/6; frame encode 9,524 B/2; frame multiblock 144,221 B/3; frame64 370,924 B/2; intra modes 388,821 B/100; directional prediction 80,416 B/13); full bitstream golden gate still planned |
+| CTest suite | Does the project suite pass? | EXISTS; 109 tests on 2026-12-28, 109/109 passed (20.68 s) |
+| `tools/golden_gen/avm_*_golden.cpp` (SATD, SAD, entropy, FDCT4x4, FDCT8x8, FDCT16x16, FDCT32x32, FDCT64x64, FWHT4x4, DC pred, DC edge, bitwriter, quantize, adaptive quantize, IWHT4x4, IDCT4x4, IDCT8x8, IDCT16x16, IDCT32x32, IDCT64x64, block encode, block8x8, block16x16, block32x32, block64x64, frame encode, frame multiblock, frame64, directional prediction, filtered directional intra, intra modes) | Do goldens come from AVM and stay untampered? | EXIST; `--verify` and `--selftest` PASS 2026-12-27 (SATD 12,010 B/6; SAD 3,554 B/35; entropy 2,024 B/4; entropy reader 4,352 B/5; FDCT4x4 3,157 B/6; FDCT8x8 6,287 B/6; FDCT16x16 18,310 B/6; FDCT32x32 63,782 B/6; FDCT64x64 161,013 B/6; FWHT4x4 3,189 B/6; DC pred 294,144 B/75; DC edge 8,854 B/125; bitwriter 3,509 B/6+29; quantize 44,176 B/5; adaptive quantize 166,158 B/7; quant builder 5,064 B/8; IWHT4x4 8,299 B/12; IDCT4x4 4,495 B/6; IDCT8x8 9,137 B/6; IDCT16x16 26,625 B/6; IDCT32x32 93,971 B/6; IDCT64x64 279,266 B/6; block encode 14,105 B/10; block8x8 19,004 B/6; block16x16 58,740 B/6; block32x32 208,597 B/6; block64x64 492,106 B/6; frame encode 9,524 B/2; frame multiblock 144,221 B/3; frame64 370,924 B/2; intra modes 388,821 B/100; directional prediction 80,416 B/13; filtered directional intra 106,490 B/14); full bitstream golden gate still planned |
 | `tools/bench/av2vk_bench` | Kernel/pipeline latencies, before/after | EXISTS (non-CTest); 15/15 benchmarks PASS 2026-12-27 after AVM-golden verification; baseline in `docs/benchmark_harness_2026-12-27.md` |
 | `tools/cite_check.ps1` | Are `file:line` doc citations still true? | Planned; does not exist |
 
@@ -482,7 +482,7 @@ not a substitute for re-running the check. Counts are in the units named.
   not exist yet; the layer map is still mostly a plan.
 - **GPU code**: Vulkan compute in place (`av2vk_gpurt` static library, shaders in
   `shaders/`). No CUDA code. Target is Vulkan compute (see section 7.3).
-- **Tests**: 106 CTest tests on 2026-12-28; 106/106 passed (19.50 s). Names are
+- **Tests**: 109 CTest tests on 2026-12-28; 109/109 passed (20.68 s). Names are
   in README.md and `docs/reference_tooling_2026-12-27.md`.
 - **First AV2 primitives on Vulkan**: `VulkanCompute::Satd` matches pinned AVM
   v1.0.0 `avm_satd_c` (`avm_dsp/avg.c:210`) bit-exactly on 6 golden cases in
@@ -544,12 +544,13 @@ not a substitute for re-running the check. Counts are in the units named.
   `generated/avm_intra_modes_golden.h`); generator:
   `tools/golden_gen/avm_intra_modes_golden.cpp`.
 - **Directional intra predictors on Vulkan**: `HighbdDirectionalPredictor` matches
-  AVM `av2_highbd_dr_prediction_z1/z2/z3_c` and `_z1/z2/z3_idif_c`
-  (`av2/common/reconintra.c:526-802`) for zones 1/2/3 with/without the IDIF
-  4-tap filter (`av2_dr_interp_filter[32][4]`, `reconintra.h:277`),
-  `mrl_index=0`, 13 golden cases from 4x4 to 64x64 bit-exact in
-  `generated/avm_dr_prediction_golden.h`; generator:
-  `tools/golden_gen/avm_dr_prediction_golden.cpp`.
+  AVM z1/z2/z3 and IDIF variants (`reconintra.c:526-802`, `reconintra.h:277`),
+  `mrl_index=0`, 13 golden cases (4x4..64x64) in
+  `generated/avm_dr_prediction_golden.h`. `HighbdDrIntraPredictor` adds angle
+  1..269 mapping, edge/corner filtering, V/H, luma IDIF / chroma plain per
+  `av2_build_intra_predictors_high_default` (`reconintra.c:1420`), 14 golden cases
+  in `generated/avm_dr_intra_golden.h`. Generators:
+  `avm_dr_prediction_golden.cpp`, `avm_dr_intra_golden.cpp`.
 - **First AV2 quantization on Vulkan**: `VulkanCompute::HighbdQuantizeB`
   matches pinned AVM `avm_highbd_quantize_b_c` (`avm_dsp/quantize.c:204`) for
   qcoeff, dqcoeff and eob on 5 golden cases in
@@ -639,15 +640,11 @@ not a substitute for re-running the check. Counts are in the units named.
 
 ### 7.4 Gates
 
-- Test suite: EXISTS, CMake + CTest, 106/106 passed on 2026-12-28 (19.50 s).
+- Test suite: EXISTS, CMake + CTest, 109/109 passed on 2026-12-28 (20.68 s).
 - Golden gate: does not exist yet.
 - Benchmark baseline: EXISTS, `tools/bench/av2vk_bench`, 15/15 PASS on
-  2026-12-27; Phase-1 per-call medians include Vulkan setup/wait (e.g.
-  `vk_fill_1024` 0.6863 ms, `vk_fdct4x4` 1.1903 ms, `vk_idct8x8_add`
-  1.1279 ms, `pipeline_encode_block_4x4` 5.4373 ms,
-  `pipeline_encode_frame_16x16` 87.0292 ms); full record in
-  `docs/benchmark_harness_2026-12-27.md`. No bitstream-level encoder
-  benchmark exists yet.
+  2026-12-27; full record in `docs/benchmark_harness_2026-12-27.md`. No
+  bitstream-level encoder benchmark exists yet.
 
 ## 8. General dev environment guidance
 
@@ -787,7 +784,7 @@ useless. Do not conflate them.
 
 `src/l2_gpurt` exists with the Vulkan loader/device/compute bootstrap and the
 first AV2 primitives (`VulkanCompute::Satd`, `Sad`, `Fdct4x4`, `HighbdFdct8x8`, `HighbdFdct16x16`, `HighbdFdct32x32`,
-`HighbdDcPredictor`, `HighbdIntraPredictor`, `HighbdDirectionalPredictor`, `HighbdQuantizeB`, `HighbdIwht4x4`, `HighbdIdct16x16Add`, `HighbdIdct32x32Add`, `HighbdIdct64x64Add`);
+`HighbdDcPredictor`, `HighbdIntraPredictor`, `HighbdDirectionalPredictor`, `HighbdDrIntraPredictor`, `HighbdQuantizeB`, `HighbdIwht4x4`, `HighbdIdct16x16Add`, `HighbdIdct32x32Add`, `HighbdIdct64x64Add`);
 `src/l6_pipeline`
 holds the first composed 4x4 encoder path (`EncodeIntraBlock4x4`);
 `src/l7_entropy` exists with the host entropy writer and `src/l8_bitstream`

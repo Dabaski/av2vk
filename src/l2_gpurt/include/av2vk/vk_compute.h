@@ -182,11 +182,15 @@ class VulkanCompute {
   // for zone 1 (0 < angle < 90), zone 2 (90 < angle < 180) or zone 3
   // (180 < angle < 270), with AVM v1.0.0 av2/common/reconintra.c
   // av2_highbd_dr_prediction_z{1,2,3}_c (use_idif=false) or
-  // _z{1,2,3}_idif_c (use_idif=true), mrl_index = 0.
+  // _z{1,2,3}_idif_c (use_idif=true), mrl_index = 0. zone 0 selects vertical
+  // prediction (angle 90) and zone 4 selects horizontal prediction (angle 180).
   // above_ext/left_ext use the HighbdIntraPredictor edge layout and must hold
   // at least width + height + 3 samples. dx/dy are the AVM 6-bit fractional
   // derivatives (av2_get_dx/av2_get_dy); zone 1 requires dy == 1, zone 3
   // requires dx == 1, zone 2 requires dx > 0 and dy > 0. bit_depth is 8/10/12.
+  // Optional edge filtering mirrors av2_filter_intra_edge_high_c: strengths are
+  // 0 (off) to 3 and apply to the same edge ranges as AVM; filter_corner applies
+  // the 5/6/5 corner average before edge filtering.
   // dst holds height * dst_stride samples; active pixels are overwritten and
   // padding is preserved.
   bool HighbdDirectionalPredictor(int zone, bool use_idif,
@@ -194,7 +198,27 @@ class VulkanCompute {
                                    const std::vector<uint16_t> &left_ext,
                                    int width, int height, int dst_stride,
                                    int dx, int dy, int bit_depth,
-                                   std::vector<uint16_t> *dst);
+                                   std::vector<uint16_t> *dst,
+                                   int edge_filter_above = 0,
+                                   int edge_filter_left = 0,
+                                   bool filter_corner = false);
+
+  // High-level directional intra prediction matching AVM v1.0.0
+  // av2_build_intra_predictors_high_default (av2/common/reconintra.c:1420)
+  // for a caller-supplied prediction angle 1..269 and mrl_index = 0.
+  // Derivative mapping uses AVM's dr_intra_derivative table (av2_get_dx/dy);
+  // filter_type is the AVM get_filt_type() result (0 or 1). disable_edge_filter
+  // mirrors the sequence enable_intra_edge_filter toggle. use_idif should be
+  // true for luma (plane 0) and false for chroma (plane 1/2). AVM's edge
+  // filtering (strength from angle and block size), corner filtering for
+  // w + h >= 24, V_PRED/H_PRED at 90/180, and luma IDIF/chroma plain prediction
+  // are all applied inside this call.
+  bool HighbdDrIntraPredictor(int angle, bool use_idif,
+                               bool disable_edge_filter, int filter_type,
+                               const std::vector<uint16_t> &above_ext,
+                               const std::vector<uint16_t> &left_ext,
+                               int width, int height, int dst_stride,
+                               int bit_depth, std::vector<uint16_t> *dst);
 
   // Dispatches the build-time SPIR-V shader shaders/quantize.comp.spv.
   // Mirrors AVM v1.0.0 avm_highbd_quantize_b_c (avm_dsp/quantize.c:204) with

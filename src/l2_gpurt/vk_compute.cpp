@@ -3170,7 +3170,8 @@ bool VulkanCompute::HighbdIntraPredictor(
 bool VulkanCompute::HighbdDirectionalPredictor(
     int zone, bool use_idif, const std::vector<uint16_t> &above_ext,
     const std::vector<uint16_t> &left_ext, int width, int height,
-    int dst_stride, int dx, int dy, int bit_depth, std::vector<uint16_t> *dst) {
+    int dst_stride, int dx, int dy, int bit_depth, std::vector<uint16_t> *dst,
+    int edge_filter_above, int edge_filter_left, bool filter_corner) {
   Impl &s = *impl_;
   if (!s.initialized) {
     s.last_error = "VulkanCompute is not initialized";
@@ -3180,8 +3181,8 @@ bool VulkanCompute::HighbdDirectionalPredictor(
     s.last_error = "dst is null";
     return false;
   }
-  if (zone != 1 && zone != 2 && zone != 3) {
-    s.last_error = "zone must be 1, 2 or 3";
+  if (zone != 0 && zone != 1 && zone != 2 && zone != 3 && zone != 4) {
+    s.last_error = "zone must be 0..4";
     return false;
   }
   if (bit_depth != 8 && bit_depth != 10 && bit_depth != 12) {
@@ -3202,6 +3203,11 @@ bool VulkanCompute::HighbdDirectionalPredictor(
   }
   if (zone == 3 && dx != 1) {
     s.last_error = "zone 3 requires dx == 1";
+    return false;
+  }
+  if (edge_filter_above < 0 || edge_filter_above > 3 ||
+      edge_filter_left < 0 || edge_filter_left > 3) {
+    s.last_error = "edge filter strengths must be in 0..3";
     return false;
   }
   const size_t edge_needed =
@@ -3240,9 +3246,12 @@ bool VulkanCompute::HighbdDirectionalPredictor(
     int32_t dy;
     int32_t dst_stride;
     int32_t bit_depth;
+    int32_t filter_above;
+    int32_t filter_left;
+    int32_t filter_corner;
   };
-  static_assert(sizeof(DrPushConstants) == 32,
-                "directional predictor push constants must be 32 bytes");
+  static_assert(sizeof(DrPushConstants) == 44,
+                "directional predictor push constants must be 44 bytes");
 
   VkShaderModule shader_module = VK_NULL_HANDLE;
   VkDescriptorSetLayout set_layout = VK_NULL_HANDLE;
@@ -3502,6 +3511,9 @@ bool VulkanCompute::HighbdDirectionalPredictor(
   pc.dy = dy;
   pc.dst_stride = dst_stride;
   pc.bit_depth = bit_depth;
+  pc.filter_above = edge_filter_above;
+  pc.filter_left = edge_filter_left;
+  pc.filter_corner = filter_corner ? 1 : 0;
   s.cmd_push_constants(command_buffer, pipeline_layout,
                         VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(pc), &pc);
   s.cmd_dispatch(command_buffer, 1, 1, 1);
@@ -3538,6 +3550,114 @@ bool VulkanCompute::HighbdDirectionalPredictor(
 
   cleanup();
   return true;
+}
+
+
+namespace {
+
+// AVM av2/common/av2_common_int.h:5482 dr_intra_derivative[90].
+const int kDrIntraDerivative[90] = {
+  0, 4096, 2048, 1365, 1024, 819, 682, 585, 512, 455, 409, 409, 409, 372, 341, 292, 273, 256, 227, 215, 204, 186, 178, 170, 157, 151, 146, 136, 132, 128, 117, 110, 107, 99, 97, 97, 93, 87, 83, 81, 77, 74, 73, 69, 66, 64, 62, 59, 56, 55, 53, 50, 49, 47, 44, 42, 42, 41, 38, 37, 35, 32, 31, 30, 28, 27, 26, 24, 23, 22, 20, 19, 18, 16, 15, 14, 12, 11, 10, 10, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1
+};
+
+// AVM av2/common/reconintra.c:958 intra_edge_filter_strength.
+int IntraEdgeFilterStrengthImpl(int bs0, int bs1, int delta, int type) {
+  const int d = delta < 0 ? -delta : delta;
+  int strength = 0;
+  const int blk_wh = bs0 + bs1;
+  if (type == 0) {
+    if (blk_wh <= 8) {
+      if (d >= 56) strength = 1;
+    } else if (blk_wh <= 12) {
+      if (d >= 40) strength = 1;
+    } else if (blk_wh <= 16) {
+      if (d >= 40) strength = 1;
+    } else if (blk_wh <= 24) {
+      if (d >= 8) strength = 1;
+      if (d >= 16) strength = 2;
+      if (d >= 32) strength = 3;
+    } else if (blk_wh <= 32) {
+      if (d >= 1) strength = 1;
+      if (d >= 4) strength = 2;
+      if (d >= 32) strength = 3;
+    } else {
+      if (d >= 1) strength = 3;
+    }
+  } else {
+    if (blk_wh <= 8) {
+      if (d >= 40) strength = 1;
+      if (d >= 64) strength = 2;
+    } else if (blk_wh <= 16) {
+      if (d >= 20) strength = 1;
+      if (d >= 48) strength = 2;
+    } else if (blk_wh <= 24) {
+      if (d >= 4) strength = 3;
+    } else {
+      if (d >= 1) strength = 3;
+    }
+  }
+  return strength;
+}
+
+}  // namespace
+
+bool VulkanCompute::HighbdDrIntraPredictor(
+    int angle, bool use_idif, bool disable_edge_filter, int filter_type,
+    const std::vector<uint16_t> &above_ext,
+    const std::vector<uint16_t> &left_ext, int width, int height,
+    int dst_stride, int bit_depth, std::vector<uint16_t> *dst) {
+  if (filter_type != 0 && filter_type != 1) {
+    if (impl_ != nullptr) {
+      impl_->last_error = "filter_type must be 0 or 1";
+    }
+    return false;
+  }
+  int zone = 0;
+  int dx = 1;
+  int dy = 1;
+  if (angle == 90) {
+    zone = 0;
+  } else if (angle == 180) {
+    zone = 4;
+  } else if (angle > 0 && angle < 90) {
+    zone = 1;
+    dx = kDrIntraDerivative[angle];
+    dy = 1;
+  } else if (angle > 90 && angle < 180) {
+    zone = 2;
+    dx = kDrIntraDerivative[180 - angle];
+    dy = kDrIntraDerivative[angle - 90];
+  } else if (angle > 180 && angle < 270) {
+    zone = 3;
+    dx = 1;
+    dy = kDrIntraDerivative[270 - angle];
+  } else {
+    if (impl_ != nullptr) {
+      impl_->last_error = "angle must be in 1..269";
+    }
+    return false;
+  }
+
+  int strength_above = 0;
+  int strength_left = 0;
+  bool corner = false;
+  if (!disable_edge_filter && angle != 90 && angle != 180) {
+    if (zone == 2 && width + height >= 24) {
+      corner = true;
+    }
+    if (zone == 1 || zone == 2) {
+      strength_above = IntraEdgeFilterStrengthImpl(
+          width, height, angle - 90, filter_type);
+    }
+    if (zone == 2 || zone == 3) {
+      strength_left = IntraEdgeFilterStrengthImpl(
+          height, width, angle - 180, filter_type);
+    }
+  }
+
+  return HighbdDirectionalPredictor(
+      zone, use_idif, above_ext, left_ext, width, height, dst_stride, dx, dy,
+      bit_depth, dst, strength_above, strength_left, corner);
 }
 
 bool VulkanCompute::HighbdIdct4x4Add(const std::vector<int32_t> &input,
