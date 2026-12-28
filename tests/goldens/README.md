@@ -7,6 +7,8 @@ These binary files were produced by the pinned AVM v1.0.0 reference software (`t
 | `avm_ref_64x64_qp40_input.yuv` | 6144 | `0614a5bc6199e6dadbaf8d18eb73a93b7d6d32f653cbf99185a80762518c8d4f` | Deterministic 64x64 I420 one-frame gradient input. |
 | `avm_ref_64x64_qp40.ivf` | 182 | `ec3afe0f862af1f565752aeff0a70ea42d384c4c795b3d911c8934ef490da0cb` | IVF output of the reference encode below. |
 | `avm_ref_64x64_qp40_fullhdr.ivf` | 191 | `15a81471a24cc8c50da96f71cccc2557405636054f0d8229fb9e3937c6726815` | Same encode with `--full-still-picture-hdr` (single_picture_header_flag = 0; sequence-header payload 19 bytes). |
+| `avm_ref_16x16_lossless_input.yuv` | 384 | `5e407cd54438d69dfb4dbe2e473c6628efdfe09d11297628d59e2412a1b05d7a` | Deterministic 16x16 I420 one-frame input used for the lossless header artifact. |
+| `avm_ref_16x16_lossless.ivf` | 146 | `ae9e9d20afd4eac5bd787869a34968d5f14e6d4a6b1d9857f37a0ee1242d80b0` | IVF output of the 16x16 `--lossless=1 --qp=0` reference encode (frame header 21 bits, data `ee8000`). |
 
 Reference command (run twice on 2026-12-27; both runs produced byte-identical output):
 
@@ -18,3 +20,11 @@ build\avm_ref\Release\avmdec.exe --codec=av2 --i420 --output=build\avm_ref_smoke
 The 182-byte IVF file is 32-byte IVF file header + 12-byte frame header + 138-byte AV2 payload. `dump_obu.exe` reports 3 OBUs in the payload: `OBU_TEMPORAL_DELIMITER`, `OBU_SEQUENCE_HEADER`, `OBU_CLOSED_LOOP_KEY (new frame)`. The payload uses the layout observed from the AVM decoder/encoder: `[ULEB128 size including header+payload][OBU header][payload]`.
 
 The full-header artifact was produced with the same command plus `--full-still-picture-hdr` and `--output=build\avm_ref_smoke\out_fullhdr.ivf`. Its payload is 147 bytes (IVF 32 + frame header 12 + 147 = 191); the sequence-header OBU payload is 19 bytes instead of 11.
+
+The 16x16 lossless artifact was produced on 2026-12-28 with the same pinned `avmenc.exe`:
+
+```powershell
+build\avm_ref\Release\avmenc.exe --codec=av2 --limit=1 --width=16 --height=16 --fps=30/1 --cpu-used=9 --passes=1 --end-usage=q --qp=0 --lossless=1 --lag-in-frames=0 --ivf --output=build\avm_probe\out_16_lossless_real.ivf build\avm_exp\in_16x16.yuv
+```
+
+It was copied to `tests/goldens/avm_ref_16x16_lossless.ivf` (SHA-256 `ae9e9d20afd4eac5bd787869a34968d5f14e6d4a6b1d9857f37a0ee1242d80b0`). Its `OBU_CLOSED_LOOP_KEY` payload begins with the 21-bit frame header `ee8000` (first_tile_group bit plus the uncompressed header).

@@ -168,7 +168,11 @@ bool WriteKeyFrameHeader(const SequenceHeader &seq,
                                                    : kQindexBits)) - 1)) {
     return Fail(error, "base_qindex out of range");
   }
-  if (hdr.tx_mode != 1 && hdr.tx_mode != 2) {
+  if (hdr.coded_lossless) {
+    if (hdr.tx_mode != 0) {
+      return Fail(error, "coded_lossless requires tx_mode ONLY_4X4 (0)");
+    }
+  } else if (hdr.tx_mode != 1 && hdr.tx_mode != 2) {
     return Fail(error, "tx_mode must be TX_MODE_LARGEST (1) or TX_MODE_SELECT (2)");
   }
   if (hdr.reduced_tx_set_used < 0 || hdr.reduced_tx_set_used > 3) {
@@ -235,55 +239,59 @@ bool WriteKeyFrameHeader(const SequenceHeader &seq,
 
   // TCQ and parity-hiding bits are absent for the AVM default sequence flags.
 
-  // Loop filter (encode_loopfilter :3723). The AVM default smoke config has
-  // both apply flags zero; the full field set is written when enabled.
-  writer->WriteBit(hdr.apply_deblocking_filter[0] ? 1 : 0);
-  writer->WriteBit(hdr.apply_deblocking_filter[1] ? 1 : 0);
-  if (num_planes > 1 &&
-      (hdr.apply_deblocking_filter[0] || hdr.apply_deblocking_filter[1])) {
-    writer->WriteBit(hdr.apply_deblocking_filter_u ? 1 : 0);
-    writer->WriteBit(hdr.apply_deblocking_filter_v ? 1 : 0);
-  }
-  const int df_par_bits = seq.df_par_bits_minus2 + 2;
-  const int df_par_offset = 1 << (df_par_bits - 1);
-  if (hdr.apply_deblocking_filter[0]) {
-    const int flag = hdr.delta_q_luma[0] != 0 ? 1 : 0;
-    writer->WriteBit(flag);
-    if (flag) {
-      writer->WriteLiteral(hdr.delta_q_luma[0] + df_par_offset, df_par_bits);
+  if (!hdr.coded_lossless) {
+    // Loop filter (encode_loopfilter :3723). The AVM default smoke config has
+    // both apply flags zero; the full field set is written when enabled.
+    writer->WriteBit(hdr.apply_deblocking_filter[0] ? 1 : 0);
+    writer->WriteBit(hdr.apply_deblocking_filter[1] ? 1 : 0);
+    if (num_planes > 1 &&
+        (hdr.apply_deblocking_filter[0] || hdr.apply_deblocking_filter[1])) {
+      writer->WriteBit(hdr.apply_deblocking_filter_u ? 1 : 0);
+      writer->WriteBit(hdr.apply_deblocking_filter_v ? 1 : 0);
     }
-  }
-  if (hdr.apply_deblocking_filter[1]) {
-    const int flag = hdr.delta_q_luma[1] != hdr.delta_q_luma[0] ? 1 : 0;
-    writer->WriteBit(flag);
-    if (flag) {
-      writer->WriteLiteral(hdr.delta_q_luma[1] + df_par_offset, df_par_bits);
+    const int df_par_bits = seq.df_par_bits_minus2 + 2;
+    const int df_par_offset = 1 << (df_par_bits - 1);
+    if (hdr.apply_deblocking_filter[0]) {
+      const int flag = hdr.delta_q_luma[0] != 0 ? 1 : 0;
+      writer->WriteBit(flag);
+      if (flag) {
+        writer->WriteLiteral(hdr.delta_q_luma[0] + df_par_offset, df_par_bits);
+      }
     }
-  }
-  if (hdr.apply_deblocking_filter_u) {
-    const int flag = hdr.delta_q_u != 0 ? 1 : 0;
-    writer->WriteBit(flag);
-    if (flag) {
-      writer->WriteLiteral(hdr.delta_q_u + df_par_offset, df_par_bits);
+    if (hdr.apply_deblocking_filter[1]) {
+      const int flag = hdr.delta_q_luma[1] != hdr.delta_q_luma[0] ? 1 : 0;
+      writer->WriteBit(flag);
+      if (flag) {
+        writer->WriteLiteral(hdr.delta_q_luma[1] + df_par_offset, df_par_bits);
+      }
     }
-  }
-  if (hdr.apply_deblocking_filter_v) {
-    const int flag = hdr.delta_q_v != 0 ? 1 : 0;
-    writer->WriteBit(flag);
-    if (flag) {
-      writer->WriteLiteral(hdr.delta_q_v + df_par_offset, df_par_bits);
+    if (hdr.apply_deblocking_filter_u) {
+      const int flag = hdr.delta_q_u != 0 ? 1 : 0;
+      writer->WriteBit(flag);
+      if (flag) {
+        writer->WriteLiteral(hdr.delta_q_u + df_par_offset, df_par_bits);
+      }
+    }
+    if (hdr.apply_deblocking_filter_v) {
+      const int flag = hdr.delta_q_v != 0 ? 1 : 0;
+      writer->WriteBit(flag);
+      if (flag) {
+        writer->WriteLiteral(hdr.delta_q_v + df_par_offset, df_par_bits);
+      }
+    }
+
+    // encode_gdf / encode_cdef / encode_restoration_mode are absent because the
+    // corresponding sequence flags are validated false above.
+
+    if (!WriteCcso(seq, hdr, num_planes, writer, error)) {
+      return false;
     }
   }
 
-  // encode_gdf / encode_cdef / encode_restoration_mode are absent because the
-  // corresponding sequence flags are validated false above.
-
-  if (!WriteCcso(seq, hdr, num_planes, writer, error)) {
-    return false;
+  // TX mode (omitted for coded_lossless) and reduced transform set.
+  if (!hdr.coded_lossless) {
+    writer->WriteBit(hdr.tx_mode == 2 ? 1 : 0);
   }
-
-  // TX mode and reduced transform set.
-  writer->WriteBit(hdr.tx_mode == 2 ? 1 : 0);
   writer->WriteLiteral(hdr.reduced_tx_set_used, 2);
   return true;
 }

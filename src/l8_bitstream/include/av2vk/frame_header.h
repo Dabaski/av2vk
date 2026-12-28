@@ -72,6 +72,9 @@ struct KeyFrameHeader {
   int delta_q_v = 0;
 
   // TX.
+  // AVM coded_lossless == 1 skips loopfilter/gdf/cdef (and CCSO when coded
+  // lossless), skips the tx_mode bit, and requires tx_mode == ONLY_4X4 (0).
+  bool coded_lossless = false;
   int tx_mode = 1;  // AVM TX_MODE_LARGEST (TX_MODE_SELECT is 2).
   int reduced_tx_set_used = 0;
 
@@ -89,7 +92,10 @@ struct KeyFrameHeader {
 
 // Writes the first tile group's frame header bits for a single-picture key
 // frame (including the leading first_tile_group_in_frame bit, as AVM writes in
-// write_tilegroup_header before write_uncompressed_header).
+// write_tilegroup_header before write_uncompressed_header). Supports both the
+// non-lossless configuration (default, matching the 81-bit AVM 64x64 QP40
+// smoke artifact) and the coded_lossless configuration (matching the 21-bit
+// AVM 16x16 lossless artifact).
 // Returns false with *error set for features not yet implemented by this
 // slice: non-single-picture sequence headers, non-first tile groups, multiple
 // tiles, segmentation, quantization matrices, delta-q changes, GDF/CDEF/

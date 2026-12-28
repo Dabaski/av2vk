@@ -1,6 +1,6 @@
 # AV2 single-picture key-frame header writer (`l8_bitstream` `WriteKeyFrameHeader`) (2026-12-28)
 
-- **Status:** GREEN. The project now writes the complete 81-bit frame header of the first tile group for the pinned AVM v1.0.0 64x64 QP40 smoke artifact, bit-for-bit matching the committed AVM `OBU_CLOSED_LOOP_KEY` payload prefix `ee94023b060000ab000000`. This is the first project-written frame-header bitstream syntax; the tile payload that follows the header is not yet written.
+- **Status:** GREEN. The project now writes the complete frame header of the first tile group for two pinned AVM v1.0.0 configurations: the 81-bit 64x64 QP40 smoke header (`ee94023b060000ab000000`) and the 21-bit 16x16 lossless header (`ee8000`). Both match the committed AVM `OBU_CLOSED_LOOP_KEY` payload prefixes bit-for-bit. The tile payload that follows each header is not yet written.
 - **Reference (pinned, read-only):** AVM v1.0.0, `third_party/avm/`, commit `966a7d7cd6fcf60360caf5dc413b2aeeb65e144d`:
   - `av2/encoder/bitstream.c:6235` `write_tilegroup_header` (`first_tile_group_in_frame` is written before the uncompressed header)
   - `av2/encoder/bitstream.c:5194` `write_uncompressed_header`
@@ -73,13 +73,41 @@ C:\Users\Dabaski\Documents\Programming Projects\Av2_cuda 13\tests\frame_header_t
 ```
 case=single_picture_keyframe_64x64_qp40 bit_offset=81 expected_bits=81 mismatches=0 MATCH
   header=ee94023b060000ab000000
+case=single_picture_keyframe_16x16_lossless bit_offset=21 expected_bits=21 mismatches=0 MATCH
+  header=ee8000
 unsupported_case=non_single_picture error=only single-picture sequence headers are supported
-frame_header_test PASS (81-bit AVM frame-header prefix matches bit-for-bit)
+frame_header_test PASS (2 cases, AVM frame-header prefixes match bit-for-bit)
 ```
 
-- Full suite: `100% tests passed, 0 tests failed out of 110`, `Total Test time (real) = 21.50 sec`.
+- Full suite: `100% tests passed, 0 tests failed out of 119`, `Total Test time (real) = 21.92 sec`.
 - Reference pin verifier: `RESULT PASS` (250 files, 14,922,187 bytes); `-SelfTest` PASS.
-- Parity gap re-measured: project `files=20 functions=145 unique_names=133`; reference `files=268 functions=3377 unique_names=3363`; 0 matched; 3-iteration median 6,060.41 ms; report 462,371 bytes.
+- Parity gap re-measured: project `files=20 functions=149 unique_names=137`; reference `files=268 functions=3377 unique_names=3363`; 0 matched; 3-iteration median 6,088.08 ms; report 462,474 bytes.
+
+## Lossless single-picture key-frame header (21 bits)
+
+The pinned `avmenc.exe` was run with the 16x16 input (`--qp=0 --lossless=1`, command in `tests/goldens/README.md`); the resulting 146-byte IVF is committed as `tests/goldens/avm_ref_16x16_lossless.ivf` (SHA-256 `ae9e9d20afd4eac5bd787869a34968d5f14e6d4a6b1d9857f37a0ee1242d80b0`, input `tests/goldens/avm_ref_16x16_lossless_input.yuv` SHA-256 `5e407cd54438d69dfb4dbe2e473c6628efdfe09d11297628d59e2412a1b05d7a`).
+
+The instrumented probe reproduced this file byte-for-byte and measured:
+
+```
+header_start                 bit=1
+after_frame_size             bit=3
+after_screen_content         bit=4
+after_intrabc                bit=7
+after_disable_cdf            bit=8
+after_tile_info              bit=9
+after_quantization           bit=17
+after_segmentation           bit=18
+after_qm                     bit=19
+before_qmatrix_index         bit=19
+after_delta_q                bit=19
+before_filters               bit=19
+after_tx_mode                bit=19
+header_end                   bit=21
+header_bits=21 header_bytes=3 data=ee8000
+```
+
+Probe values: `base_qindex=0`, `coded_lossless=1`, `all_lossless=1`, `tx_mode=0` (`ONLY_4X4`), `enable_ccso=0`, `seg=0`, `qm=0`, and all loopfilter/GDF/CDEF/restoration fields zero. `KeyFrameHeader` now has `bool coded_lossless = false;`; when true it skips loopfilter/GDF/CDEF/CCSO and the tx_mode bit (as AVM does), requires `tx_mode == 0`, and still writes `reduced_tx_set_used` (2 bits). The 64x64 QP40 defaults are unchanged (`coded_lossless=false`, 81 bits).
 
 ## Limits and next steps
 

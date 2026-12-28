@@ -73,7 +73,8 @@ What exists as of 2026-12-27:
   key-frame uncompressed header (screen content, intrabc, tile info,
   quantization, segmentation/QM, delta-q, loopfilter, CCSO, tx mode, reduced
   tx set). Its 81-bit output matches the committed AVM 64x64 QP40 frame OBU
-  prefix bit-for-bit (`ee94023b060000ab000000`).
+  prefix bit-for-bit (`ee94023b060000ab000000`), and its 21-bit `coded_lossless`
+  output matches the committed 16x16 lossless AVM frame OBU prefix (`ee8000`).
 - First AV2 transform on Vulkan: `VulkanCompute::Fdct4x4` (`shaders/fdct4x4.comp`)
   matches pinned AVM v1.0.0 `avm_fdct4x4_c` bit-exactly on 6 golden cases
   using 64-bit shader arithmetic (`shaderInt64`). Golden generator:
@@ -265,7 +266,7 @@ Measured on 2026-12-27:
   `avm_frame_encode_golden_selftest`, `avm_frame_multiblock_golden_verify`, `avm_frame_multiblock_golden_selftest`, `avm_frame64_golden_verify`, `avm_frame64_golden_selftest`, `avm_frame64_golden_verify`, `avm_frame64_golden_selftest`, `avm_iwht4x4_golden_verify`, `avm_iwht4x4_golden_selftest`,
   `avm_block_encode_golden_verify`, `avm_block_encode_golden_selftest`,
   `avm_intra_modes_golden_verify`, `avm_intra_modes_golden_selftest`, `avm_dr_prediction_golden_verify`, `avm_dr_prediction_golden_selftest`, `avm_dr_intra_golden_verify`, `avm_dr_intra_golden_selftest`, `avm_dr_intra_golden_verify`, `avm_dr_intra_golden_selftest`, `avm_dr_prediction_golden_verify`, `avm_dr_prediction_golden_selftest`
-  119/119 passed in 22.03 s.
+  119/119 passed in 21.92 s.
 - **First AV2 primitive parity:** all 6 AVM golden SATD cases matched bit-exactly
   on the RTX 3090 (`len16_ramp` 64, `len64_lcg` 990311, `len256_lcg`
   4293562, `len1024_lcg` 16361516, `len64_extreme` 2088960, `len16_zeros` 0).
@@ -283,7 +284,7 @@ Measured on 2026-12-27:
   for both the single-picture artifact (11/11 bytes) and the full still-picture
   header artifact (19/19 bytes); `AppendSequenceHeaderObu` reproduces the full
   OBU bytes (13/13 and 21/21).
-- **Frame header parity:** `WriteKeyFrameHeader` writes exactly 81 bits and matches the committed AVM 64x64 QP40 OBU_CLOSED_LOOP_KEY payload prefix bit-for-bit (`ee94023b060000ab000000`); unsupported non-single-picture configuration is rejected with an explicit error.
+- **Frame header parity:** `WriteKeyFrameHeader` matches the committed AVM 64x64 QP40 OBU_CLOSED_LOOP_KEY payload prefix bit-for-bit (81 bits, `ee94023b060000ab000000`) and the committed 16x16 lossless prefix (21 bits, `ee8000`); unsupported non-single-picture configuration is rejected with an explicit error.
 - **Bit writer parity:** all 6 AVM byte cases (bit ops, ULEB, trailing bits,
   OBU headers, ULEB OBU sizes) matched exactly, plus 29/29
   `CountPrimitiveRefsubexpfin` cases; `bit_ops` 99 bytes / 791 bits.
@@ -412,7 +413,7 @@ Measured on 2026-12-27:
   verify median 698.27 ms over 5 iterations.
 - **Parity gap:** 268 AVM files, 3,377 function definitions / 3,363 unique
   names; 0 matched; 3,363 unmatched unique names at baseline; `selftest` PASS;
-  median scan 6,016.18 ms over 3 iterations.
+  median scan 6,088.08 ms over 3 iterations.
 - **Reference pin:** `tools/refpin/Test-ReferenceLock.ps1` reported
   `RESULT PASS` (AVM v1.0.0 commit `966a7d7cd6fcf60360caf5dc413b2aeeb65e144d`,
   250 spec files, 14,922,187 bytes). Its `-SelfTest` also passed.
