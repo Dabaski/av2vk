@@ -1,0 +1,101 @@
+#version 450
+// AV2 IDTX (identity transform), 1:1 with AVM v1.0.0:
+//   forward: av2/encoder/hybrid_fwd_txfm.c:363/386/409/432
+//            fwd_txfm_idtx_size4/8/16/32_c (scale 128/181/256/362)
+//   inverse: av2/common/idct.c:207/225/243/261 inv_txfm_idtx_size4/8/16/32_c
+//   fwd_tx_shift: TX_4X4 {1,10}, TX_8X8 {2,10}, TX_16X16 {2,11}, TX_32X32 {3,12}
+//   inv_tx_shift: TX_4X4 {7,10}, TX_8X8 {7,11}, TX_16X16 {6,13}, TX_32X32 {6,13}
+//   inv_txfm_c: input and first pass clamped to bd+8 bits, second pass clamped to
+//   [-2^bd, 2^bd-1], then destination add and clip to bit depth.
+// For square blocks the two separable IDTX passes are per-coefficient scalings
+// with the same scale; forward: out = ((in*scale+off1)>>sh1)*scale+off2)>>sh2;
+// inverse: two clamped passes followed by add+clip.
+layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
+
+layout(set = 0, binding = 0) readonly buffer In { int src[]; };
+layout(set = 0, binding = 1) buffer Dst { int dst[]; };
+
+layout(push_constant) uniform Params {
+  int size;
+  int in_stride;
+  int out_stride;
+  int bit_depth;
+  int inverse;
+} p;
+
+int scale_for(int size) {
+  if (size == 4) return 128;
+  if (size == 8) return 181;
+  if (size == 16) return 256;
+  return 362;
+}
+
+int fwd_shift1(int size) {
+  if (size == 4) return 1;
+  if (size == 8) return 2;
+  if (size == 16) return 2;
+  return 3;
+}
+
+int fwd_shift2(int size) {
+  if (size == 4) return 10;
+  if (size == 8) return 10;
+  if (size == 16) return 11;
+  return 12;
+}
+
+int inv_shift1(int size) {
+  if (size == 4) return 7;
+  if (size == 8) return 7;
+  if (size == 16) return 6;
+  return 6;
+}
+
+int inv_shift2(int size) {
+  if (size == 4) return 10;
+  if (size == 8) return 11;
+  if (size == 16) return 13;
+  return 13;
+}
+
+int clamp_int(int v, int lo, int hi) {
+  return min(max(v, lo), hi);
+}
+
+void main() {
+  const int n = p.size;
+  const int scale = scale_for(n);
+  if (p.inverse == 0) {
+    const int sh1 = fwd_shift1(n);
+    const int sh2 = fwd_shift2(n);
+    const int off1 = 1 << (sh1 - 1);
+    const int off2 = 1 << (sh2 - 1);
+    for (int r = 0; r < n; ++r) {
+      for (int c = 0; c < n; ++c) {
+        const int v = src[r * p.in_stride + c];
+        const int t = (v * scale + off1) >> sh1;
+        dst[r * p.out_stride + c] = (t * scale + off2) >> sh2;
+      }
+    }
+    return;
+  }
+
+  const int sh1 = inv_shift1(n);
+  const int sh2 = inv_shift2(n);
+  const int off1 = 1 << (sh1 - 1);
+  const int off2 = 1 << (sh2 - 1);
+  const int rmin = -(1 << (p.bit_depth + 7));
+  const int rmax = (1 << (p.bit_depth + 7)) - 1;
+  const int cmin = -(1 << p.bit_depth);
+  const int cmax = (1 << p.bit_depth) - 1;
+  const int maxval = (1 << p.bit_depth) - 1;
+  for (int r = 0; r < n; ++r) {
+    for (int c = 0; c < n; ++c) {
+      int v = clamp_int(src[r * n + c], rmin, rmax);
+      const int t = clamp_int((v * scale + off1) >> sh1, rmin, rmax);
+      const int o = clamp_int((t * scale + off2) >> sh2, cmin, cmax);
+      const int idx = r * p.out_stride + c;
+      dst[idx] = clamp_int(dst[idx] + o, 0, maxval);
+    }
+  }
+}

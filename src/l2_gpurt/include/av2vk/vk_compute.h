@@ -79,6 +79,24 @@ class VulkanCompute {
   bool HighbdFwht4x4(const std::vector<int16_t> &input, int stride,
                        std::vector<int32_t> *output);
 
+  // Dispatches shaders/idtx.comp.spv. Forward IDTX (identity) transform for
+  // square size 4, 8, 16 or 32, matching AVM v1.0.0 fwd_txfm_c with
+  // tx_type=IDTX (fwd_txfm_idtx_size{4,8,16,32}_c,
+  // av2/encoder/hybrid_fwd_txfm.c:363-453). input must hold at least
+  // (size - 1) * stride + size samples; output is resized to size * size
+  // int32 coefficients. TX_64X64 has no IDTX kernel in AVM.
+  bool HighbdIdtxForward(const std::vector<int16_t> &input, int stride,
+                          int size, std::vector<int32_t> *output);
+
+  // Dispatches shaders/idtx.comp.spv. Inverse IDTX + pixel add for square size
+  // 4, 8, 16 or 32, matching AVM v1.0.0 inv_txfm_c with tx_type=IDTX
+  // (inv_txfm_idtx_size{4,8,16,32}_c, av2/common/idct.c:207-277). input must
+  // hold size * size coefficients; dest holds size * dst_stride samples and is
+  // resized if smaller. Active pixels are overwritten, padding is preserved.
+  bool HighbdIdtxInverseAdd(const std::vector<int32_t> &input, int size,
+                              int bit_depth, int dst_stride,
+                              std::vector<uint16_t> *dest);
+
   // Dispatches shaders/fdct8x8.comp.spv. 8x8 forward DCT matching AVM v1.0.0
   // avm_highbd_fdct8x8_c (avm_dsp/fwd_txfm.c:141). input must hold at least
   // 7 * stride + 8 samples; output is resized to 64 int32 coefficients.
@@ -251,6 +269,10 @@ class VulkanCompute {
  private:
   struct Impl;
   Impl *impl_;
+
+  bool DispatchIdtx(const std::vector<int32_t> &input, int in_stride,
+                      int size, int bit_depth, bool inverse, int out_stride,
+                      std::vector<int32_t> *output);
 };
 
 }  // namespace av2vk
