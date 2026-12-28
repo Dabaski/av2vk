@@ -99,6 +99,13 @@ class VulkanCompute {
   bool HighbdFdct32x32(const std::vector<int16_t> &input, int stride,
                         std::vector<int32_t> *output);
 
+  // Dispatches shaders/fdct64x64.comp.spv. 64x64 forward DCT matching AVM v1.0.0
+  // fwd_txfm_c (av2/encoder/hybrid_fwd_txfm.c:948) for TX_64X64 DCT_DCT.
+  // input must hold at least 63 * stride + 64 samples; output is resized to
+  // the 1024 packed low-frequency int32 coefficients (AVM max eob for TX_64X64).
+  bool HighbdFdct64x64(const std::vector<int16_t> &input, int stride,
+                        std::vector<int32_t> *output);
+
   // Dispatches the build-time SPIR-V shader shaders/iwht4x4.comp.spv.
   // Lossless 4x4 inverse Walsh-Hadamard transform + pixel add, mirroring
   // AVM v1.0.0 av2_highbd_iwht4x4_16_add_c when eob > 1, else
@@ -141,6 +148,15 @@ class VulkanCompute {
   // shift_1st=6, shift_2nd=13. input must hold 1024 coefficients; dest holds
   // 32 * dst_stride samples and is resized if smaller.
   bool HighbdIdct32x32Add(const std::vector<int32_t> &input, int bit_depth,
+                            int dst_stride, std::vector<uint16_t> *dest);
+
+  // Dispatches shaders/idct64x64.comp.spv. General non-lossless TX_64X64
+  // DCT_DCT inverse transform + add, mirroring AVM v1.0.0 inv_txfm_c
+  // (av2/common/idct.c:643): a 32x32 inverse core (shift_1st=6, shift_2nd=13)
+  // whose output is duplicated 2x in both dimensions before add+clip.
+  // input must hold 1024 packed coefficients; dest holds 64 * dst_stride
+  // samples and is resized if smaller.
+  bool HighbdIdct64x64Add(const std::vector<int32_t> &input, int bit_depth,
                             int dst_stride, std::vector<uint16_t> *dest);
 
   // Dispatches the build-time SPIR-V shader shaders/intra_modes.comp.spv.

@@ -201,6 +201,39 @@ if(EXISTS "${AVM_ORACLE_LIB}")
   add_test(NAME avm_frame_multiblock_golden_selftest
     COMMAND avm_frame_multiblock_golden --selftest)
 
+  add_executable(avm_fdct64x64_golden avm_fdct64x64_golden.cpp)
+  target_include_directories(avm_fdct64x64_golden PRIVATE
+    "${CMAKE_SOURCE_DIR}/third_party/avm"
+    "${CMAKE_SOURCE_DIR}/build/avm_ref")
+  target_link_libraries(avm_fdct64x64_golden PRIVATE
+    "${AVM_ORACLE_LIB}" ${AVM_LINK_LIBS})
+  add_test(NAME avm_fdct64x64_golden_verify
+    COMMAND avm_fdct64x64_golden --verify "${CMAKE_SOURCE_DIR}/generated/avm_fdct64x64_golden.h")
+  add_test(NAME avm_fdct64x64_golden_selftest
+    COMMAND avm_fdct64x64_golden --selftest)
+
+  add_executable(avm_idct64x64_golden avm_idct64x64_golden.cpp)
+  target_include_directories(avm_idct64x64_golden PRIVATE
+    "${CMAKE_SOURCE_DIR}/third_party/avm"
+    "${CMAKE_SOURCE_DIR}/build/avm_ref")
+  target_link_libraries(avm_idct64x64_golden PRIVATE
+    "${AVM_ORACLE_LIB}" ${AVM_LINK_LIBS})
+  add_test(NAME avm_idct64x64_golden_verify
+    COMMAND avm_idct64x64_golden --verify "${CMAKE_SOURCE_DIR}/generated/avm_idct64x64_golden.h")
+  add_test(NAME avm_idct64x64_golden_selftest
+    COMMAND avm_idct64x64_golden --selftest)
+
+  add_executable(avm_block64x64_golden avm_block64x64_golden.cpp)
+  target_include_directories(avm_block64x64_golden PRIVATE
+    "${CMAKE_SOURCE_DIR}/third_party/avm"
+    "${CMAKE_SOURCE_DIR}/build/avm_ref")
+  target_link_libraries(avm_block64x64_golden PRIVATE
+    "${AVM_ORACLE_LIB}" ${AVM_LINK_LIBS})
+  add_test(NAME avm_block64x64_golden_verify
+    COMMAND avm_block64x64_golden --verify "${CMAKE_SOURCE_DIR}/generated/avm_block64x64_golden.h")
+  add_test(NAME avm_block64x64_golden_selftest
+    COMMAND avm_block64x64_golden --selftest)
+
   add_executable(avm_idct16x16_golden avm_idct16x16_golden.cpp)
   target_include_directories(avm_idct16x16_golden PRIVATE
     "${CMAKE_SOURCE_DIR}/third_party/avm"
