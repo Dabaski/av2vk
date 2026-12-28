@@ -306,6 +306,12 @@ bool AppendKeyFrameObu(const SequenceHeader &seq,
   }
   BitWriter writer;
   if (!WriteKeyFrameHeader(seq, hdr, &writer, error)) return false;
+  // AVM's write_tilegroup_header returns ceil(bit_offset / 8) bytes and
+  // write_tilegroup_payload starts the range-coded tile data at that byte
+  // offset. Zero-pad the remaining bits of the header byte.
+  while (!writer.is_byte_aligned()) {
+    writer.WriteBit(0);
+  }
   for (size_t i = 0; i < tile_bit_count; ++i) {
     const int bit = (tile_data[i / 8] >> (7 - (i % 8))) & 1;
     writer.WriteBit(bit);

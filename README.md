@@ -80,7 +80,8 @@ What exists as of 2026-12-27:
   prefix matches the first 15 bytes of both committed AVM IVF payloads
   (64x64 QP40 and 16x16 lossless).
 - `AppendKeyFrameObu` assembles a complete `OBU_CLOSED_LOOP_KEY` (ULEB size +
-  OBU header + frame-header bits + caller-supplied tile bits); both committed
+  OBU header + frame-header bits + zero padding to the next byte boundary +
+  caller-supplied tile bits, matching AVM's tile-data offset); both committed
   AVM frame OBUs reassemble byte-for-byte.
 - `AppendStillPictureBitstream` combines the prefix and frame OBU into a complete
   AV2 payload; with the committed AVM tile bits it reproduces both full AVM IVF
@@ -343,7 +344,7 @@ Measured on 2026-12-27:
   `avm_frame_yuv_golden_verify`, `avm_frame_yuv_golden_selftest`, `avm_frame_yuv_cfl_golden_verify`, `avm_frame_yuv_cfl_golden_selftest`, `avm_frame_yuv_cfl_auto_golden_verify`, `avm_frame_yuv_cfl_auto_golden_selftest`, `avm_cfl_golden_verify`, `avm_cfl_golden_selftest`, `avm_cfl_luma_golden_verify`, `avm_cfl_luma_golden_selftest`, `avm_cfl_alpha_golden_verify`, `avm_cfl_alpha_golden_selftest`,
   `avm_intra_vh_golden_verify`, `avm_intra_vh_golden_selftest`, `avm_idct16x16_golden_verify`, `avm_idct16x16_golden_selftest`, `avm_block16x16_golden_verify`, `avm_block16x16_golden_selftest`, `avm_idct8x8_golden_verify`, `avm_idct8x8_golden_selftest`, `avm_dc_edge_golden_verify`, `avm_dc_edge_golden_selftest`, `avm_frame_encode_golden_verify`, `avm_frame_encode_golden_selftest`,
   `avm_iwht4x4_golden_verify`, `avm_iwht4x4_golden_selftest`, `avm_block_encode_golden_verify`, `avm_block_encode_golden_selftest`, `avm_intra_modes_golden_verify`, `avm_intra_modes_golden_selftest`
-  162/162 passed in 25.44 s.
+  162/162 passed in 25.35 s.
 - **First AV2 primitive parity:** all 6 AVM golden SATD cases matched bit-exactly
   on the RTX 3090 (`len16_ramp` 64, `len64_lcg` 990311, `len256_lcg`
   4293562, `len1024_lcg` 16361516, `len64_extreme` 2088960, `len16_zeros` 0).
@@ -549,7 +550,7 @@ Measured on 2026-12-27:
   verify median 698.27 ms over 5 iterations.
 - **Parity gap:** 268 AVM files, 3,377 function definitions / 3,363 unique
   names; 0 matched; 3,363 unmatched unique names at baseline; `selftest` PASS;
-  median scan 5,863.26 ms over 3 iterations.
+  median scan 5,941.99 ms over 3 iterations.
 - **Reference pin:** `tools/refpin/Test-ReferenceLock.ps1` reported
   `RESULT PASS` (AVM v1.0.0 commit `966a7d7cd6fcf60360caf5dc413b2aeeb65e144d`,
   250 spec files, 14,922,187 bytes). Its `-SelfTest` also passed.
@@ -703,6 +704,9 @@ The last command measured `100% tests passed, 0 tests failed out of 79`
 - [docs/avm_still_picture_bitstream_2026-12-28.md](docs/avm_still_picture_bitstream_2026-12-28.md)
   - complete still-picture payload assembly: temporal delimiter + sequence header +
   frame OBU; both committed AVM IVF payloads reproduced byte-for-byte.
+- [docs/avm_tile_alignment_2026-12-28.md](docs/avm_tile_alignment_2026-12-28.md)
+  - tile payload byte alignment in frame OBU assembly: header zero-padded to the
+  next byte boundary before tile bits; RED/GREEN evidence against AVM OBUs/IVFs.
 - [docs/avm_still_picture_ivf_2026-12-28.md](docs/avm_still_picture_ivf_2026-12-28.md)
   - complete single-frame IVF assembly: IVF header + frame header + full AV2
   payload; both committed AVM IVF files reproduced byte-for-byte.

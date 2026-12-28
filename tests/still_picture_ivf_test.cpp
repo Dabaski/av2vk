@@ -103,10 +103,11 @@ int main() {
       std::printf("FAIL: no OBU type 4 in %s\n", c.file);
       return 1;
     }
-    const size_t tile_bits = payload.size() * 8 - static_cast<size_t>(c.header_bits);
+    const size_t aligned_header_bits = ((static_cast<size_t>(c.header_bits) + 7) / 8) * 8;
+    const size_t tile_bits = payload.size() * 8 - aligned_header_bits;
     std::vector<uint8_t> tile((tile_bits + 7) / 8, 0);
     for (size_t i = 0; i < tile_bits; ++i) {
-      const size_t src_bit = static_cast<size_t>(c.header_bits) + i;
+      const size_t src_bit = aligned_header_bits + i;
       const int bit = (payload[src_bit / 8] >> (7 - (src_bit % 8))) & 1;
       if (bit) tile[i / 8] |= static_cast<uint8_t>(1 << (7 - (i % 8)));
     }

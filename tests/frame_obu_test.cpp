@@ -107,10 +107,15 @@ int main() {
       std::printf("FAIL: payload too small\n");
       return 1;
     }
-    const size_t tile_bits = payload_bits - static_cast<size_t>(c.header_bits);
+    // AVM aligns the range-coded tile data to the next byte after the frame
+    // header (write_tilegroup_header returns avm_wb_bytes_written, then
+    // write_tilegroup_payload writes at dst + that byte count). The padding
+    // bits between header_bits and the byte boundary are zero.
+    const size_t aligned_header_bits = ((static_cast<size_t>(c.header_bits) + 7) / 8) * 8;
+    const size_t tile_bits = payload_bits - aligned_header_bits;
     std::vector<uint8_t> tile((tile_bits + 7) / 8, 0);
     for (size_t i = 0; i < tile_bits; ++i) {
-      const size_t src_bit = static_cast<size_t>(c.header_bits) + i;
+      const size_t src_bit = aligned_header_bits + i;
       const int bit = (payload[src_bit / 8] >> (7 - (src_bit % 8))) & 1;
       if (bit) tile[i / 8] |= static_cast<uint8_t>(1 << (7 - (i % 8)));
     }
@@ -125,8 +130,8 @@ int main() {
     for (size_t k = 0; k < got_obu.size() && k < raw_obu.size(); ++k) {
       if (got_obu[k] != raw_obu[k]) mismatches++;
     }
-    std::printf("case=%s payload_bytes=%zu header_bits=%d tile_bits=%zu got_obu_bytes=%zu expected_obu_bytes=%zu mismatches=%d %s\n",
-                c.name, payload.size(), c.header_bits, tile_bits, got_obu.size(),
+    std::printf("case=%s payload_bytes=%zu header_bits=%d aligned_header_bits=%zu tile_bits=%zu got_obu_bytes=%zu expected_obu_bytes=%zu mismatches=%d %s\n",
+                c.name, payload.size(), c.header_bits, aligned_header_bits, tile_bits, got_obu.size(),
                 raw_obu.size(), mismatches, mismatches == 0 ? "MATCH" : "MISMATCH");
     if (mismatches != 0) failures++;
 
