@@ -1,0 +1,42 @@
+#version 450
+// AV2 CFL prediction core, 1:1 with AVM v1.0.0:
+//   av2/common/cfl.c:184 av2_cfl_predict_hbd_c
+//   av2/common/cfl.h:185 get_scaled_luma_q0:
+//     scaled_luma_q6 = alpha_q3 * pred_buf_q3;
+//     delta = ROUND_POWER_OF_TWO_SIGNED(scaled_luma_q6, 6 + CFL_ADD_BITS_ALPHA)
+//   CFL_ADD_BITS_ALPHA = 5 (cfl.h:19), so shift = 11.
+//   dst = clip_pixel_highbd(dst + delta, bit_depth).
+layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
+
+layout(set = 0, binding = 0) readonly buffer Ac { int ac[]; };
+layout(set = 0, binding = 1) buffer Dst { int dst[]; };
+
+layout(push_constant) uniform Params {
+  int width;
+  int height;
+  int ac_stride;
+  int dst_stride;
+  int alpha_q3;
+  int bit_depth;
+} p;
+
+int round_power_of_two_signed(int value, int n) {
+  const int offset = 1 << (n - 1);
+  if (value < 0) {
+    return -(((-value) + offset) >> n);
+  }
+  return (value + offset) >> n;
+}
+
+void main() {
+  const int maxval = (1 << p.bit_depth) - 1;
+  for (int r = 0; r < p.height; ++r) {
+    for (int c = 0; c < p.width; ++c) {
+      const int ac_val = ac[r * p.ac_stride + c];
+      const int scaled = p.alpha_q3 * ac_val;
+      const int delta = round_power_of_two_signed(scaled, 11);
+      const int idx = r * p.dst_stride + c;
+      dst[idx] = clamp(dst[idx] + delta, 0, maxval);
+    }
+  }
+}

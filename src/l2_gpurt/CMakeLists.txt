@@ -34,12 +34,13 @@ set(AV2VK_QUANTIZE_SHADER "${AV2VK_SHADER_DIR}/quantize.comp.spv")
 set(AV2VK_IWHT4X4_SHADER "${AV2VK_SHADER_DIR}/iwht4x4.comp.spv")
 set(AV2VK_INTRA_MODES_SHADER "${AV2VK_SHADER_DIR}/intra_modes.comp.spv")
 set(AV2VK_DR_PREDICTION_SHADER "${AV2VK_SHADER_DIR}/dr_prediction.comp.spv")
+set(AV2VK_CFL_PREDICT_SHADER "${AV2VK_SHADER_DIR}/cfl_predict.comp.spv")
 set(AV2VK_IDCT4X4_SHADER "${AV2VK_SHADER_DIR}/idct4x4.comp.spv")
 set(AV2VK_IDCT16X16_SHADER "${AV2VK_SHADER_DIR}/idct16x16.comp.spv")
 set(AV2VK_IDCT32X32_SHADER "${AV2VK_SHADER_DIR}/idct32x32.comp.spv")
 set(AV2VK_IDCT64X64_SHADER "${AV2VK_SHADER_DIR}/idct64x64.comp.spv")
 
-foreach(_shader IN ITEMS fill satd sad fdct4x4 fwht4x4 fdct8x8 fdct16x16 fdct32x32 fdct64x64 dc_pred quantize iwht4x4 intra_modes dr_prediction idtx idct4x4 idct8x8 idct16x16 idct32x32 idct64x64)
+foreach(_shader IN ITEMS fill satd sad fdct4x4 fwht4x4 fdct8x8 fdct16x16 fdct32x32 fdct64x64 dc_pred quantize iwht4x4 intra_modes dr_prediction idtx cfl_predict idct4x4 idct8x8 idct16x16 idct32x32 idct64x64)
   add_custom_command(
     OUTPUT "${AV2VK_SHADER_DIR}/${_shader}.comp.spv"
     COMMAND "${Vulkan_GLSLC_EXECUTABLE}" --target-env=vulkan1.1 -O -o
@@ -50,7 +51,7 @@ foreach(_shader IN ITEMS fill satd sad fdct4x4 fwht4x4 fdct8x8 fdct16x16 fdct32x
     VERBATIM)
 endforeach()
 
-add_custom_target(av2vk_shaders ALL DEPENDS "${AV2VK_FILL_SHADER}" "${AV2VK_SATD_SHADER}" "${AV2VK_SAD_SHADER}" "${AV2VK_FDCT4X4_SHADER}" "${AV2VK_FWHT4X4_SHADER}" "${AV2VK_IDTX_SHADER}" "${AV2VK_FDCT8X8_SHADER}" "${AV2VK_FDCT16X16_SHADER}" "${AV2VK_FDCT32X32_SHADER}" "${AV2VK_FDCT64X64_SHADER}" "${AV2VK_DC_PRED_SHADER}" "${AV2VK_QUANTIZE_SHADER}" "${AV2VK_IWHT4X4_SHADER}" "${AV2VK_INTRA_MODES_SHADER}" "${AV2VK_DR_PREDICTION_SHADER}" "${AV2VK_IDCT4X4_SHADER}" "${AV2VK_IDCT8X8_SHADER}" "${AV2VK_IDCT16X16_SHADER}" "${AV2VK_IDCT32X32_SHADER}" "${AV2VK_IDCT64X64_SHADER}")
+add_custom_target(av2vk_shaders ALL DEPENDS "${AV2VK_FILL_SHADER}" "${AV2VK_SATD_SHADER}" "${AV2VK_SAD_SHADER}" "${AV2VK_FDCT4X4_SHADER}" "${AV2VK_FWHT4X4_SHADER}" "${AV2VK_IDTX_SHADER}" "${AV2VK_FDCT8X8_SHADER}" "${AV2VK_FDCT16X16_SHADER}" "${AV2VK_FDCT32X32_SHADER}" "${AV2VK_FDCT64X64_SHADER}" "${AV2VK_DC_PRED_SHADER}" "${AV2VK_QUANTIZE_SHADER}" "${AV2VK_IWHT4X4_SHADER}" "${AV2VK_INTRA_MODES_SHADER}" "${AV2VK_DR_PREDICTION_SHADER}" "${AV2VK_CFL_PREDICT_SHADER}" "${AV2VK_IDCT4X4_SHADER}" "${AV2VK_IDCT8X8_SHADER}" "${AV2VK_IDCT16X16_SHADER}" "${AV2VK_IDCT32X32_SHADER}" "${AV2VK_IDCT64X64_SHADER}")
 
 add_library(av2vk_gpurt STATIC vk_runtime.cpp vk_loader.cpp vk_compute.cpp)
 add_dependencies(av2vk_gpurt av2vk_shaders)

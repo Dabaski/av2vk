@@ -240,6 +240,19 @@ class VulkanCompute {
                                int width, int height, int dst_stride,
                                int bit_depth, std::vector<uint16_t> *dst);
 
+  // Dispatches shaders/cfl_predict.comp.spv. Applies the chroma-from-luma
+  // prediction core to dst: for each pixel, delta =
+  // ROUND_POWER_OF_TWO_SIGNED(alpha_q3 * ac_q3[r*ac_stride+c], 11) and
+  // dst = clip(dst + delta, 0, (1<<bit_depth)-1). Mirrors AVM v1.0.0
+  // av2_cfl_predict_hbd_c (av2/common/cfl.c:184) and get_scaled_luma_q0
+  // (av2/common/cfl.h:185, CFL_ADD_BITS_ALPHA=5).
+  // ac_q3 must hold (height-1)*ac_stride + width samples; width, height > 0;
+  // ac_stride >= width; bit_depth is 8/10/12; dst_stride >= width.
+  // dest holds height * dst_stride samples and is resized if smaller.
+  bool HighbdCflPredict(const std::vector<int16_t> &ac_q3, int ac_stride,
+                         int width, int height, int alpha_q3, int bit_depth,
+                         int dst_stride, std::vector<uint16_t> *dst);
+
   // Dispatches the build-time SPIR-V shader shaders/quantize.comp.spv.
   // Mirrors AVM v1.0.0 avm_highbd_quantize_b_c (avm_dsp/quantize.c:204) with
   // qm_ptr/iqm_ptr = NULL. coeff and scan must hold at least n_coeffs entries;
