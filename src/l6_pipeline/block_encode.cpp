@@ -6,6 +6,208 @@
 
 namespace av2vk {
 
+namespace {
+
+bool EncodeIntraBlockFromPrediction(
+    VulkanCompute *compute, const std::vector<uint16_t> &src,
+    const std::vector<uint16_t> &pred, int size,
+    const IntraBlock4x4Params &params, std::vector<uint16_t> *recon,
+    std::vector<int32_t> *qcoeff_out, uint16_t *eob_out) {
+  if (compute == nullptr || recon == nullptr || qcoeff_out == nullptr ||
+      eob_out == nullptr) {
+    return false;
+  }
+  if (size != 4 && size != 8 && size != 16 && size != 32 && size != 64) {
+    return false;
+  }
+  if (params.lossless) return false;
+  if (params.transform_type != IntraTransformType::kDctDct) return false;
+  const int area = size * size;
+  if (src.size() < static_cast<size_t>(area) ||
+      pred.size() < static_cast<size_t>(area)) {
+    return false;
+  }
+  const int ncoeff = (size == 64) ? 1024 : area;
+  if (params.scan.size() < static_cast<size_t>(ncoeff)) return false;
+
+  std::vector<int16_t> residual(static_cast<size_t>(area));
+  for (int i = 0; i < area; ++i) {
+    const int v = static_cast<int>(src[static_cast<size_t>(i)]) -
+                   static_cast<int>(pred[static_cast<size_t>(i)]);
+    residual[static_cast<size_t>(i)] = static_cast<int16_t>(v);
+  }
+
+  std::vector<int32_t> coeff;
+  bool ok = false;
+  if (size == 4) {
+    ok = compute->Fdct4x4(residual, 4, &coeff);
+  } else if (size == 8) {
+    ok = compute->HighbdFdct8x8(residual, 8, &coeff);
+  } else if (size == 16) {
+    ok = compute->HighbdFdct16x16(residual, 16, &coeff);
+  } else if (size == 32) {
+    ok = compute->HighbdFdct32x32(residual, 32, &coeff);
+  } else {
+    ok = compute->HighbdFdct64x64(residual, 64, &coeff);
+  }
+  if (!ok) return false;
+
+  std::vector<int32_t> qcoeff;
+  std::vector<int32_t> dqcoeff;
+  if (!compute->HighbdQuantizeB(
+          coeff, params.scan, ncoeff, params.zbin, params.rnd, params.quant,
+          params.quant_shift, params.dequant, params.log_scale, &qcoeff,
+          &dqcoeff, eob_out, params.adaptive_quant)) {
+    return false;
+  }
+
+  recon->assign(pred.begin(), pred.begin() + area);
+  if (size == 4) {
+    ok = compute->HighbdIdct4x4Add(dqcoeff, params.bit_depth, 4, recon);
+  } else if (size == 8) {
+    ok = compute->HighbdIdct8x8Add(dqcoeff, params.bit_depth, 8, recon);
+  } else if (size == 16) {
+    ok = compute->HighbdIdct16x16Add(dqcoeff, params.bit_depth, 16, recon);
+  } else if (size == 32) {
+    ok = compute->HighbdIdct32x32Add(dqcoeff, params.bit_depth, 32, recon);
+  } else {
+    ok = compute->HighbdIdct64x64Add(dqcoeff, params.bit_depth, 64, recon);
+  }
+  if (!ok) return false;
+  *qcoeff_out = qcoeff;
+  return true;
+}
+
+bool EncodeIntraChromaPlane(
+    VulkanCompute *compute, const std::vector<uint16_t> &src,
+    int plane_width, int plane_height, int block_size,
+    const IntraBlock4x4Params &params, const std::vector<uint16_t> &luma_recon,
+    int luma_width, bool use_cfl, int alpha_q3, int filter_type,
+    IntraFrameMultiBlockResult *result) {
+  if (compute == nullptr || result == nullptr) return false;
+  if (plane_width <= 0 || plane_height <= 0 ||
+      plane_width % block_size != 0 || plane_height % block_size != 0) {
+    return false;
+  }
+  const int area = block_size * block_size;
+  const int ncoeff = (block_size == 64) ? 1024 : area;
+  if (src.size() < static_cast<size_t>(plane_width) * plane_height) return false;
+  if (params.scan.size() < static_cast<size_t>(ncoeff)) return false;
+  if (use_cfl) {
+    if (filter_type < 0 || filter_type > 2) return false;
+    if (luma_width < 2 * plane_width) return false;
+    if (luma_recon.size() <
+        static_cast<size_t>(luma_width) * static_cast<size_t>(2 * plane_height)) {
+      return false;
+    }
+  }
+
+  const int blocks_x = plane_width / block_size;
+  const int blocks_y = plane_height / block_size;
+  const size_t num_blocks = static_cast<size_t>(blocks_x) * blocks_y;
+  result->block_size = block_size;
+  result->blocks_x = blocks_x;
+  result->blocks_y = blocks_y;
+  result->coeffs_per_block = ncoeff;
+  result->recon.assign(static_cast<size_t>(plane_width) * plane_height, 0);
+  result->qcoeff.assign(num_blocks * static_cast<size_t>(ncoeff), 0);
+  result->eob.assign(num_blocks, 0);
+
+  for (int by = 0; by < blocks_y; ++by) {
+    for (int bx = 0; bx < blocks_x; ++bx) {
+      const int x0 = bx * block_size;
+      const int y0 = by * block_size;
+      const bool have_top = by > 0;
+      const bool have_left = bx > 0;
+      std::vector<uint16_t> block_src(static_cast<size_t>(area));
+      for (int y = 0; y < block_size; ++y) {
+        for (int x = 0; x < block_size; ++x) {
+          block_src[static_cast<size_t>(y * block_size + x)] =
+              src[static_cast<size_t>(y0 + y) * plane_width + x0 + x];
+        }
+      }
+      std::vector<uint16_t> above(static_cast<size_t>(block_size), 0);
+      std::vector<uint16_t> left(static_cast<size_t>(block_size), 0);
+      if (have_top) {
+        for (int x = 0; x < block_size; ++x) {
+          above[static_cast<size_t>(x)] =
+              result->recon[static_cast<size_t>(y0 - 1) * plane_width + x0 + x];
+        }
+      }
+      if (have_left) {
+        for (int y = 0; y < block_size; ++y) {
+          left[static_cast<size_t>(y)] =
+              result->recon[static_cast<size_t>(y0 + y) * plane_width +
+                             (x0 - 1)];
+        }
+      }
+      IntraPredictorMode mode = IntraPredictorMode::kDc;
+      if (!have_top && !have_left) {
+        mode = IntraPredictorMode::kDc128;
+      } else if (!have_top && have_left) {
+        mode = IntraPredictorMode::kDcLeft;
+      } else if (have_top && !have_left) {
+        mode = IntraPredictorMode::kDcTop;
+      }
+      std::vector<uint16_t> above_ext(static_cast<size_t>(block_size) + 2, 0);
+      std::vector<uint16_t> left_ext(static_cast<size_t>(block_size) + 2, 0);
+      for (int i = 0; i < block_size; ++i) {
+        above_ext[static_cast<size_t>(1 + i)] = above[static_cast<size_t>(i)];
+        left_ext[static_cast<size_t>(1 + i)] = left[static_cast<size_t>(i)];
+      }
+      std::vector<uint16_t> pred(static_cast<size_t>(area), 0);
+      if (!compute->HighbdIntraPredictor(mode, above_ext, left_ext, block_size,
+                                          block_size, block_size, &pred,
+                                          params.bit_depth)) {
+        return false;
+      }
+      if (use_cfl) {
+        const int luma_x0 = 2 * x0;
+        const int luma_y0 = 2 * y0;
+        const int luma_bs = 2 * block_size;
+        std::vector<uint16_t> luma_crop(
+            static_cast<size_t>(luma_bs) * luma_bs);
+        for (int yy = 0; yy < luma_bs; ++yy) {
+          for (int xx = 0; xx < luma_bs; ++xx) {
+            luma_crop[static_cast<size_t>(yy * luma_bs + xx)] =
+                luma_recon[static_cast<size_t>(luma_y0 + yy) * luma_width +
+                            luma_x0 + xx];
+          }
+        }
+        if (!compute->HighbdCflPredictLuma(
+                luma_crop, luma_bs, block_size, block_size, filter_type,
+                alpha_q3, params.bit_depth, block_size, &pred)) {
+          return false;
+        }
+      }
+      std::vector<uint16_t> block_recon;
+      std::vector<int32_t> block_qcoeff;
+      uint16_t block_eob = 0;
+      if (!EncodeIntraBlockFromPrediction(
+              compute, block_src, pred, block_size, params, &block_recon,
+              &block_qcoeff, &block_eob)) {
+        return false;
+      }
+      for (int y = 0; y < block_size; ++y) {
+        for (int x = 0; x < block_size; ++x) {
+          result->recon[static_cast<size_t>(y0 + y) * plane_width + x0 + x] =
+              block_recon[static_cast<size_t>(y * block_size + x)];
+        }
+      }
+      const size_t bi = static_cast<size_t>(by) * blocks_x + bx;
+      for (int k = 0; k < ncoeff; ++k) {
+        result->qcoeff[bi * static_cast<size_t>(ncoeff) +
+                        static_cast<size_t>(k)] =
+            block_qcoeff[static_cast<size_t>(k)];
+      }
+      result->eob[bi] = block_eob;
+    }
+  }
+  return true;
+}
+
+}  // namespace
+
 bool EncodeIntraBlock4x4(VulkanCompute *compute,
                            const std::vector<uint16_t> &src,
                            const std::vector<uint16_t> &above,
@@ -771,7 +973,8 @@ bool EncodeIntraFrameDcYuv420(VulkanCompute *compute,
                                 const std::vector<uint16_t> &v, int width,
                                 int height, int block_size,
                                 const IntraBlock4x4Params &params,
-                                IntraYuv420FrameResult *result) {
+                                IntraYuv420FrameResult *result,
+                                const IntraCflParams *cfl) {
   if (compute == nullptr || result == nullptr) return false;
   if (width <= 0 || height <= 0 || (width % 2) != 0 || (height % 2) != 0) {
     return false;
@@ -791,6 +994,23 @@ bool EncodeIntraFrameDcYuv420(VulkanCompute *compute,
   if (!EncodeIntraFrameDc(compute, y, width, height, block_size, params,
                            &result->y)) {
     return false;
+  }
+  const bool use_cfl_u = cfl != nullptr && cfl->use_cfl_u;
+  const bool use_cfl_v = cfl != nullptr && cfl->use_cfl_v;
+  if (use_cfl_u || use_cfl_v) {
+    if (!EncodeIntraChromaPlane(compute, u, cw, ch, block_size, params,
+                                 result->y.recon, width, use_cfl_u,
+                                 cfl->alpha_u_q3, cfl->filter_type,
+                                 &result->u)) {
+      return false;
+    }
+    if (!EncodeIntraChromaPlane(compute, v, cw, ch, block_size, params,
+                                 result->y.recon, width, use_cfl_v,
+                                 cfl->alpha_v_q3, cfl->filter_type,
+                                 &result->v)) {
+      return false;
+    }
+    return true;
   }
   if (!EncodeIntraFrameDc(compute, u, cw, ch, block_size, params,
                            &result->u)) {

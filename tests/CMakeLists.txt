@@ -156,6 +156,11 @@ target_link_libraries(frame_yuv_gpu_test PRIVATE av2vk_pipeline)
 target_include_directories(frame_yuv_gpu_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
 add_test(NAME frame_yuv_gpu COMMAND frame_yuv_gpu_test)
 
+add_executable(frame_yuv_cfl_gpu_test frame_yuv_cfl_gpu_test.cpp)
+target_link_libraries(frame_yuv_cfl_gpu_test PRIVATE av2vk_pipeline)
+target_include_directories(frame_yuv_cfl_gpu_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
+add_test(NAME frame_yuv_cfl_gpu COMMAND frame_yuv_cfl_gpu_test)
+
 add_executable(quantize_gpu_test quantize_gpu_test.cpp)
 target_link_libraries(quantize_gpu_test PRIVATE av2vk_gpurt)
 target_include_directories(quantize_gpu_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
