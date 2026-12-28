@@ -6,7 +6,7 @@
 - **Pinned sources:** AV2 specification v1.0.0 under `spec/av2_v1.0.0/`; AVM v1.0.0 at `third_party/avm/` commit `966a7d7cd6fcf60360caf5dc413b2aeeb65e144d`.
 - **Rules reference:** `AGENTS.md` sections 3.3 and 14.
 
-Both tools are standalone Python 3 standard-library scripts (Python 3.12.10 on this machine) and are also registered as CTest tests in `tests/CMakeLists.txt`.
+The tools are standalone Python 3 standard-library scripts (Python 3.12.10 on this machine) and are also registered as CTest tests in `tests/CMakeLists.txt`.
 
 ## 1. Code generator tool: `tools/codegen/av2_spec_tables.py`
 
@@ -85,11 +85,11 @@ python tools\parity_gap\parity_gap.py benchmark --iterations 3
   - `reference: files=268 functions=3377 unique_names=3363`
   - `project:   files=24 functions=181 unique_names=167` (re-measured after generalizing the flat-gray tile writer)
   - `matched unique names=0; unmatched unique names=3363`
-  - `elapsed_ms=5859.28`
+  - `elapsed_ms=5885.34`
   - JSON report written to `build/reports/parity_gap.json` (463,332 bytes at this run; `build/` is gitignored).
 - **Project function names found in `src/`:** 161 unique names from `src/l2_gpurt`, `src/l3_transforms`, `src/l6_pipeline`, `src/l7_entropy` and `src/l8_bitstream`; the full list is in the JSON report. It includes `VulkanCompute`, `Satd`, `Sad`, `Fdct4x4`, `Fwht4x4`, `HighbdFwht4x4`, `HighbdIdtxForward`, `HighbdIdtxForward2D`, `HighbdIdtxInverseAdd2D`, `HighbdIdtxInverseAdd`, `HighbdFdct8x8`, `HighbdFdct16x16`, `HighbdFdct32x32`, `HighbdFdct64x64`, `HighbdFdctRect`, `HighbdIdctRectAdd`, `GetDctRectShifts`, `HighbdDcPredictor`, `HighbdIntraPredictor`, `HighbdDirectionalPredictor`, `HighbdDrIntraPredictor`, `HighbdCflPredict`, `HighbdCflPredictLuma`, `ComputeCflLumaQ3`, `HighbdQuantizeB`, `HighbdIwht4x4`, `HighbdIdct4x4Add`, `HighbdIdct8x8Add`, `HighbdIdct16x16Add`, `HighbdIdct32x32Add`, `HighbdIdct64x64Add`, `BuildQuantizerParams`, `DeriveCflAlpha`, `EncodeIntraBlock4x4`, `EncodeIntraBlock8x8`, `EncodeIntraBlock16x16`, `EncodeIntraBlock32x32`, `EncodeIntraBlock64x64`, `EncodeIntraBlockDr`, `EncodeIntraFrameDc4x4`, `EncodeIntraFrameDc`, `EncodeIntraFrameDr`, `EncodeIntraFrameMode`, `SelectIntraMode`, `SelectDirectionalAngle`, `EncodeIntraFrameSearch`, `EncodeIntraFrameDcYuv420`, `EncodeFlatGray16x16LosslessIvf`, `EncodeFlatGrayLosslessIvf`, `EncodeIntraChromaPlane`, `EntropyWriter`, `EntropyReader`, `OdEcTellFrac`, `BitWriter`, `WriteObuHeader`, `WriteUlebObuSize`, `AppendObu`, `MakeIvfHeader`, `AppendIvfFrame`, `WriteSequenceHeader`, `AppendSequenceHeaderObu`, `KeyFrameHeader`, `WriteKeyFrameHeader`, `AppendTemporalDelimiterObu`, `AppendStillPicturePrefix`, `AppendStillPictureBitstream`, `BuildIvfStillPicture`, `AppendKeyFrameObu`.
 - **Live anchor check:** the reference names `avm_strcmp`, `avm_write_one_yuv_frame`, `avm_band_search`, `get_ref_frame`, `frame_is_intra_only` are all present in the inventory.
-- **Speed (3 iterations of a full live scan, after generalizing the tile writer):** min 5,863.02 ms, median 5,872.00 ms, max 5,935.95 ms, mean 5,890.33 ms; samples `[5872.0, 5863.02, 5935.95]` ms.
+- **Speed (3 iterations of a full live scan, after adding the tile CDF generator):** min 5,835.95 ms, median 5,872.38 ms, max 5,878.42 ms, mean 5,862.25 ms; samples `[5872.38, 5878.42, 5835.95]` ms.
 
 ### CTest integration
 - `parity_gap_selftest`: synthetic fixture test (prototypes, comments, strings, inline functions, multiline signatures, `extern "C"` blocks, excluded `x86` directory, namespace-wrapped project code, tamper check).
@@ -114,3 +114,12 @@ Total Test time (real) =  11.37 sec
 ```
 
 Reference pin verifier at the same time: `SPEC 250 files, 14922187 bytes checked`, `RESULT PASS: reference pin matches the lock.`
+
+## 3. Tile CDF code generator: `tools/codegen/av2_tile_cdfs.py` (added 2026-12-28)
+
+- **Purpose:** mechanically extract the AVM v1.0.0 default CDF subset used by the bootstrap tile writer into `generated/av2_tile_cdfs.h` instead of embedding literals in `tile_writer.cpp`.
+- **Inputs:** pinned `third_party/avm/av2/common/entropy_inits_modes.h` and `third_party/avm/av2/common/entropy_inits_coeffs.h`; the parser brace-matches each selected array, counts `AVM_CDFn(` occurrences, and requires the parsed entry count to equal that count plus the declared shapes.
+- **Arrays / entries:** `default_dpcm_cdf` 1, `default_dpcm_uv_cdf` 1, `default_fsc_mode_cdf` 24, `default_y_mode_set_cdf` 1, `default_y_mode_idx_cdf` 3, `default_uv_mode_cdf` 2, `default_do_split_cdf` 128, `av2_default_txb_skip_cdfs` 400, `av2_default_v_txb_skip_cdfs` 48; total 608 CDF rows.
+- **Measured commands:** `generate` -> `WROTE C:\Users\Dabaski\Documents\Programming Projects\Av2_cuda 13\generated\av2_tile_cdfs.h bytes=19703`; `verify` -> `RESULT PASS: C:\Users\Dabaski\Documents\Programming Projects\Av2_cuda 13\generated\av2_tile_cdfs.h matches the AVM-derived tile CDF subset (19703 bytes)`; `selftest` -> `SELFTEST PASS: pristine output accepted; tampered byte rejected at 2433; missing CDF entry rejected`.
+- **Consumer:** `src/l8_bitstream/tile_writer.cpp` includes `av2_tile_cdfs.h` and copies the selected entries for each frame size. Full record: `docs/avm_tile_cdfs_codegen_2026-12-28.md`.
+- **CTest entries:** `codegen_tile_cdfs_verify`, `codegen_tile_cdfs_selftest` (both passed 2026-12-28).

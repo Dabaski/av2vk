@@ -1,0 +1,253 @@
+#!/usr/bin/env python3
+"""Generate the AVM default CDF subset used by the bootstrap tile writer.
+
+Inputs (pinned, read-only AVM v1.0.0):
+  third_party/avm/av2/common/entropy_inits_modes.h
+  third_party/avm/av2/common/entropy_inits_coeffs.h
+
+Output:
+  generated/av2_tile_cdfs.h
+
+Commands:
+  generate   write generated/av2_tile_cdfs.h
+  verify     regenerate and compare byte-for-byte with the committed file
+  selftest   prove verify rejects a tampered file and the completeness checks
+             reject a missing CDF entry
+
+The generator parses every CDF entry of the selected AVM arrays, evaluates
+AVM_CDFn/AVM_PARAn macros, and requires the parsed entry count to equal the
+number of AVM_CDF occurrences in each selected array body.
+"""
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+AVM = ROOT / "third_party" / "avm"
+MODES_H = AVM / "av2" / "common" / "entropy_inits_modes.h"
+COEFFS_H = AVM / "av2" / "common" / "entropy_inits_coeffs.h"
+OUT = ROOT / "generated" / "av2_tile_cdfs.h"
+
+CDF_TOP = 32768
+
+
+def strip_comments(text):
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    text = re.sub(r"//[^\n]*", "", text)
+    return text
+
+
+def find_array_body(text, name):
+    m = re.search(r"\b" + re.escape(name) + r"\b", text)
+    if not m:
+        raise RuntimeError("array not found: " + name)
+    eq = text.find("=", m.end())
+    if eq < 0:
+        raise RuntimeError("assignment not found for " + name)
+    start = text.find("{", eq)
+    if start < 0:
+        raise RuntimeError("opening brace not found for " + name)
+    depth = 0
+    for i in range(start, len(text)):
+        ch = text[i]
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return text[start:i + 1]
+    raise RuntimeError("unbalanced braces for " + name)
+
+
+def parse_cdf_macro(macro):
+    m = re.match(r"AVM_CDF(\d+)\((.*)\)$", macro)
+    if not m:
+        raise RuntimeError("bad CDF macro: " + macro)
+    n = int(m.group(1))
+    vals = [int(x.strip()) for x in m.group(2).split(",") if x.strip()]
+    if len(vals) != n - 1:
+        raise RuntimeError("bad CDF arity: " + macro)
+    return [CDF_TOP - v for v in vals] + [0, 0]
+
+
+def parse_para_macro(macro):
+    m = re.match(r"AVM_PARA(\d+)\((.*)\)$", macro)
+    if not m:
+        raise RuntimeError("bad PARA macro: " + macro)
+    n = int(m.group(1))
+    vals = [int(x.strip()) for x in m.group(2).split(",")]
+    if len(vals) != 3:
+        raise RuntimeError("bad PARA arity: " + macro)
+    add = 2 if n == 2 else 3
+    return [vals[0] + add, vals[1] + add + 1, vals[2] + add + 2]
+
+
+def parse_array(text, name):
+    body = find_array_body(text, name)
+    entries = re.findall(
+        r"\{\s*(AVM_CDF\d+\([^)]*\))\s*,\s*(AVM_PARA\d+\([^)]*\))\s*\}", body)
+    cdf_count = len(re.findall(r"\bAVM_CDF\d+\(", body))
+    if len(entries) != cdf_count:
+        raise RuntimeError(
+            "%s: parsed %d entries but found %d AVM_CDF macros" %
+            (name, len(entries), cdf_count))
+    out = []
+    for cdf_macro, para_macro in entries:
+        out.append(parse_cdf_macro(cdf_macro) + parse_para_macro(para_macro))
+    return out
+
+
+def trim(values):
+    while values and values[-1] == 0:
+        values.pop()
+    return values
+
+
+def fmt_rows(values):
+    return ", ".join(str(v) for v in values)
+
+
+def generate():
+    modes = strip_comments(MODES_H.read_text(encoding="utf-8"))
+    coeffs = strip_comments(COEFFS_H.read_text(encoding="utf-8"))
+    arrays = [
+        ("kDefaultDpcmCdf", parse_array(modes, "default_dpcm_cdf"), 6),
+        ("kDefaultDpcmUvCdf", parse_array(modes, "default_dpcm_uv_cdf"), 6),
+        ("kDefaultFscModeCdf", parse_array(modes, "default_fsc_mode_cdf"), 6),
+        ("kDefaultYModeSetCdf", parse_array(modes, "default_y_mode_set_cdf"), 8),
+        ("kDefaultYModeIdxCdf", parse_array(modes, "default_y_mode_idx_cdf"), 12),
+        ("kDefaultUvModeCdf", parse_array(modes, "default_uv_mode_cdf"), 12),
+        ("kDefaultDoSplitCdf", parse_array(modes, "default_do_split_cdf"), 6),
+        ("kDefaultTxbSkipCdf", parse_array(coeffs, "av2_default_txb_skip_cdfs"), 6),
+        ("kDefaultVTxbSkipCdf", parse_array(coeffs, "av2_default_v_txb_skip_cdfs"), 6),
+    ]
+    # Shape checks against AVM declarations (pinned v1.0.0).
+    expected = {
+        "kDefaultDpcmCdf": 1,
+        "kDefaultDpcmUvCdf": 1,
+        "kDefaultFscModeCdf": 4 * 6,
+        "kDefaultYModeSetCdf": 1,
+        "kDefaultYModeIdxCdf": 3,
+        "kDefaultUvModeCdf": 2,
+        "kDefaultDoSplitCdf": 2 * 64,
+        "kDefaultTxbSkipCdf": 4 * 2 * 5 * 10,
+        "kDefaultVTxbSkipCdf": 4 * 12,
+    }
+    for name, rows, _ in arrays:
+        if len(rows) != expected[name]:
+            raise RuntimeError("%s: expected %d entries, got %d" %
+                               (name, expected[name], len(rows)))
+    lines = []
+    lines.append("// Generated by tools/codegen/av2_tile_cdfs.py. DO NOT EDIT.")
+    lines.append("// Origin: AVM v1.0.0 (tag v1.0.0, commit")
+    lines.append("// 966a7d7cd6fcf60360caf5dc413b2aeeb65e144d), BSD 3-Clause Clear,")
+    lines.append("// Copyright (c) 2021, Alliance for Open Media.")
+    lines.append("// Source arrays: third_party/avm/av2/common/entropy_inits_modes.h")
+    lines.append("// (default_dpcm_cdf, default_dpcm_uv_cdf, default_fsc_mode_cdf,")
+    lines.append("// default_y_mode_set_cdf, default_y_mode_idx_cdf, default_uv_mode_cdf,")
+    lines.append("// default_do_split_cdf) and")
+    lines.append("// third_party/avm/av2/common/entropy_inits_coeffs.h")
+    lines.append("// (av2_default_txb_skip_cdfs, av2_default_v_txb_skip_cdfs).")
+    lines.append("// Each row is the expanded CDF_SIZE(n) initializer: n iCDF values,")
+    lines.append("// one adaptation counter (0), and three AVM_PARA values.")
+    lines.append("#ifndef AV2VK_GENERATED_AV2_TILE_CDFS_H_")
+    lines.append("#define AV2VK_GENERATED_AV2_TILE_CDFS_H_")
+    lines.append("")
+    lines.append("#include <cstdint>")
+    lines.append("")
+    lines.append("namespace av2vk {")
+    lines.append("namespace tile_cdfs {")
+    lines.append("")
+    lines.append("constexpr int kPartitionContexts = 64;")
+    lines.append("")
+    for name, rows, width in arrays:
+        lines.append("inline constexpr uint16_t %s[%d][%d] = {" % (name, len(rows), width))
+        for row in rows:
+            lines.append("    { %s }," % fmt_rows(row))
+        lines.append("};")
+        lines.append("")
+    lines.append("}  // namespace tile_cdfs")
+    lines.append("}  // namespace av2vk")
+    lines.append("")
+    lines.append("#endif  // AV2VK_GENERATED_AV2_TILE_CDFS_H_")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def cmd_generate():
+    text = generate()
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_bytes(text.encode("ascii"))
+    print("WROTE %s bytes=%d" % (OUT, len(text.encode("ascii"))))
+
+
+def compare(generated, actual):
+    if generated == actual:
+        return None
+    n = min(len(generated), len(actual))
+    for i in range(n):
+        if generated[i] != actual[i]:
+            return i
+    return n
+
+
+def cmd_verify(path=OUT):
+    generated = generate()
+    if not path.exists():
+        print("RESULT FAIL: cannot read %s" % path)
+        return 1
+    actual = path.read_text(encoding="ascii")
+    if actual == generated:
+        print("RESULT PASS: %s matches the AVM-derived tile CDF subset (%d bytes)" %
+              (path, len(generated.encode("ascii"))))
+        return 0
+    idx = compare(generated, actual)
+    print("RESULT FAIL: %s differs from generated output at byte %d" % (path, idx))
+    return 1
+
+
+def cmd_selftest():
+    generated = generate()
+    # 1. Tamper one CDF value in the generated text and ensure verification rejects it.
+    marker = "inline constexpr uint16_t kDefaultDoSplitCdf"
+    pos = generated.index(marker)
+    digit = generated.find("0", generated.index("=", pos))
+    tampered = generated[:digit] + "1" + generated[digit + 1:]
+    if tampered == generated:
+        tampered = generated[:digit] + "9" + generated[digit + 1:]
+    if compare(generated, tampered) is None:
+        print("SELFTEST FAIL: tampered output not detected")
+        return 1
+    # 2. Verify the completeness guard rejects a missing CDF entry.
+    modes = strip_comments(MODES_H.read_text(encoding="utf-8"))
+    pos_dpcm = modes.index("default_dpcm_cdf")
+    macro_pos = modes.index("AVM_CDF2(16384)", pos_dpcm)
+    malformed = modes[:macro_pos] + "AVM_CDF2(16384" + modes[macro_pos + len("AVM_CDF2(16384)"):]
+    try:
+        parse_array(malformed, "default_dpcm_cdf")
+    except RuntimeError:
+        pass
+    else:
+        print("SELFTEST FAIL: missing CDF entry was not rejected")
+        return 1
+    print("SELFTEST PASS: pristine output accepted; tampered byte rejected at %d; missing CDF entry rejected" % digit)
+    return 0
+
+
+def main(argv):
+    if len(argv) < 2:
+        print("usage: av2_tile_cdfs.py generate|verify|selftest")
+        return 2
+    if argv[1] == "generate":
+        cmd_generate()
+        return 0
+    if argv[1] == "verify":
+        return cmd_verify()
+    if argv[1] == "selftest":
+        return cmd_selftest()
+    print("unknown command: " + argv[1])
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

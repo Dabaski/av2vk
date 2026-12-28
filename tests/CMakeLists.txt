@@ -330,6 +330,13 @@ add_test(NAME codegen_spec_tables_verify
 add_test(NAME codegen_spec_tables_selftest
   COMMAND Python3::Interpreter "${AV2VK_CODEGEN}" selftest)
 
+# Tile CDF generator verification (complete selected AVM arrays).
+set(AV2VK_TILE_CDF_CODEGEN "${CMAKE_SOURCE_DIR}/tools/codegen/av2_tile_cdfs.py")
+add_test(NAME codegen_tile_cdfs_verify
+  COMMAND Python3::Interpreter "${AV2VK_TILE_CDF_CODEGEN}" verify)
+add_test(NAME codegen_tile_cdfs_selftest
+  COMMAND Python3::Interpreter "${AV2VK_TILE_CDF_CODEGEN}" selftest)
+
 # Parity gap tool verification and live inventory.
 set(AV2VK_PARITY_GAP "${CMAKE_SOURCE_DIR}/tools/parity_gap/parity_gap.py")
 add_test(NAME parity_gap_selftest

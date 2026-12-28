@@ -454,7 +454,7 @@ gate a commit. Everything else is an instrument.
 | `tools/parity_gap/parity_gap.py selftest` | Does the parity gap extractor/matcher work on synthetic fixtures? | EXISTS; PASS on 2026-12-27 |
 | `tools/parity_gap/parity_gap.py scan` | Which pinned AVM encoder/common functions have no name-matched counterpart in `src/`? | EXISTS; 2026-12-27 baseline: 3,377 definitions / 3,363 unique names, 0 matched, 3,363 unmatched unique names |
 | `tools/parity_gap/parity_gap.py benchmark` | How fast is a full reference scan? | EXISTS; 2026-12-28 median 6,039.49 ms (3 iterations) |
-| CTest suite | Does the project suite pass? | EXISTS; 164 tests on 2026-12-28, 164/164 passed (25.33 s) |
+| CTest suite | Does the project suite pass? | EXISTS; 166 tests on 2026-12-28, 166/166 passed (25.17 s) |
 | `tools/golden_gen/avm_*_golden.cpp` (SATD, SAD, entropy, FDCT4x4, FDCT8x8, FDCT16x16, FDCT32x32, FDCT64x64, FWHT4x4, DC pred, DC edge, bitwriter, quantize, adaptive quantize, IWHT4x4, IDCT4x4, IDCT8x8, IDCT16x16, IDCT32x32, IDCT64x64, block encode, block8x8, block16x16, block32x32, block64x64, frame encode, frame multiblock, frame64, directional prediction, filtered directional intra, directional block, IDTX, IDTX 2D, IDTX block, directional frame, rectangular directional block, rectangular DCT block, DCT rect, YUV420 frame, YUV420 CFL frame, YUV420 CFL auto frame, V/H, CFL, CFL luma, CFL alpha, intra modes) | Do goldens come from AVM and stay untampered? | EXIST; `--verify` and `--selftest` PASS 2026-12-27 (SATD 12,010 B/6; SAD 3,554 B/35; entropy 2,024 B/4; entropy reader 4,352 B/5; FDCT4x4 3,157 B/6; FDCT8x8 6,287 B/6; FDCT16x16 18,310 B/6; FDCT32x32 63,782 B/6; FDCT64x64 161,013 B/6; FWHT4x4 3,189 B/6; DC pred 294,144 B/75; DC edge 8,854 B/125; bitwriter 3,509 B/6+29; quantize 44,176 B/5; adaptive quantize 166,158 B/7; quant builder 5,064 B/8; IWHT4x4 8,299 B/12; IDCT4x4 4,495 B/6; IDCT8x8 9,137 B/6; IDCT16x16 26,625 B/6; IDCT32x32 93,971 B/6; IDCT64x64 279,266 B/6; block encode 14,105 B/10; block8x8 19,004 B/6; block16x16 58,740 B/6; block32x32 208,597 B/6; block64x64 492,106 B/6; frame encode 9,524 B/2; frame multiblock 144,221 B/3; frame64 370,924 B/2; intra modes 388,821 B/100; directional prediction 80,416 B/13; filtered directional intra 106,490 B/14; directional block 123,602 B/4; IDTX 81,672 B/8; IDTX 2D 118,442 B/16; IDTX block 52,378 B/4; directional frame 192,427 B/3; YUV420 frame 111,795 B/2; YUV420 CFL frame 112,534 B/2; YUV420 CFL auto frame 113,319 B/2; rectangular directional block 20,436 B/4; rectangular DCT block 53,868 B/6; DCT 2D 117,598 B/16; fixed-mode frame 105,379 B/6; V/H 174,976 B/50; CFL 71,064 B/5; CFL luma 58,607 B/5; CFL alpha 286,310 B/13); full bitstream golden gate still planned |
 | `tools/bench/av2vk_bench` | Kernel/pipeline latencies, before/after | EXISTS (non-CTest); 24/24 benchmarks PASS 2026-12-28 after AVM-golden verification; records: `docs/benchmark_harness_2026-12-27.md`, `docs/benchmark_harness_2026-12-28.md` |
 | `tools/cite_check.ps1` | Are `file:line` doc citations still true? | Planned; does not exist |
@@ -482,7 +482,7 @@ not a substitute for re-running the check. Counts are in the units named.
   not exist yet; the layer map is still mostly a plan.
 - **GPU code**: Vulkan compute in place (`av2vk_gpurt` static library, shaders in
   `shaders/`). No CUDA code. Target is Vulkan compute (see section 7.3).
-- **Tests**: 164 CTest tests on 2026-12-28; 164/164 passed (25.01 s). Names are
+- **Tests**: 166 CTest tests on 2026-12-28; 166/166 passed (25.17 s). Names are
   in README.md and `docs/reference_tooling_2026-12-27.md`.
 - **SATD/SAD on Vulkan**: `Satd` matches AVM `avm_satd_c` (6 cases) and `Sad` matches all 35 AVM sizes; goldens in `generated/`.
 - **Forward/inverse DCT on Vulkan**: `Fdct4x4`, `HighbdFdct8x8`, `HighbdFdct16x16`/`32x32`/`64x64`, and `HighbdIdct4x4Add`/`8x8`/`16x16`/`32x32`/`64x64` match AVM bit-exactly on 6 golden cases each. 2D DCT (`HighbdFdctRect`/`HighbdIdctRectAdd`) covers all 16 sizes in {4,8,16,32}, including sqrt2 (16 golden cases, `generated/avm_dct_rect_golden.h`).
@@ -503,11 +503,7 @@ not a substitute for re-running the check. Counts are in the units named.
 - **Additional AV2 intra predictors on Vulkan**: `HighbdIntraPredictor` matches AVM Paeth/Smooth/Smooth-V/Smooth-H (`intrapred.c:262-380`, 100 golden cases, `generated/avm_intra_modes_golden.h`) and V/H modes kVertical=8/kHorizontal=9 (50 golden cases, `generated/avm_intra_vh_golden.h`) across all 25 sizes.
 - **Directional intra predictors on Vulkan**: `HighbdDirectionalPredictor` matches AVM z1/z2/z3 and IDIF variants (13 golden cases, 4x4..64x64); `HighbdDrIntraPredictor` adds angle 1..269 mapping, edge/corner filtering, V/H, luma IDIF/chroma plain per `av2_build_intra_predictors_high_default` (`reconintra.c:1420`, 14 golden cases). Goldens: `generated/avm_dr_prediction_golden.h`, `generated/avm_dr_intra_golden.h`.
 - **Quantization on Vulkan**: `HighbdQuantizeB` matches AVM `avm_highbd_quantize_b_c` on 5 golden cases and adaptive variants on 7 further goldens (`generated/avm_quantize_golden.h`, `generated/avm_quantize_adaptive_golden.h`).
-- **First AV2 inverse transform on Vulkan**: `VulkanCompute::HighbdIwht4x4`
-  matches pinned AVM `av2_highbd_iwht4x4_16_add_c` / `_1_add_c`
-  (`av2/common/av2_inv_txfm2d.c`) bit-exactly on 12 golden cases in
-  `generated/avm_iwht4x4_golden.h` (eob 0/1/2/16 x bit depth 8/10/12; strides
-  5-7); generator: `tools/golden_gen/avm_iwht4x4_golden.cpp`.
+- **IWHT4x4 on Vulkan**: `HighbdIwht4x4` matches AVM `av2_highbd_iwht4x4_16_add_c`/`_1_add_c` on 12 golden cases (`generated/avm_iwht4x4_golden.h`).
 - **Bitstream bit writer (host)**: `src/l8_bitstream` ports AVM
   `avm_write_bit_buffer` (`avm_wb_*`), OBU header, ULEB128 and trailing-bit
   helpers; 6 byte cases (99/25/2/1/8/14 bytes) and 29 count cases are bit-exact.
@@ -551,7 +547,7 @@ not a substitute for re-running the check. Counts are in the units named.
 - **AV2 sequence header writer (`l8_bitstream`)**: `WriteSequenceHeader`/`AppendSequenceHeaderObu` match AVM's 11-byte single-picture payload (13-byte OBU) and 19-byte full-still-picture payload (21-byte OBU); `AppendStillPicturePrefix` matches both committed AVM IVF 15-byte prefixes.
 - **AV2 frame header writer (`l8_bitstream`)**: `WriteKeyFrameHeader` matches the first 81 bits (`ee94023b060000ab000000`) of the pinned AVM 64x64 QP40 frame OBU and the 21-bit lossless prefix (`ee8000`) of the 16x16 lossless artifact; see `docs/avm_frame_header_2026-12-28.md`.
 - **AV2 bitstream assembly (`l8_bitstream`)**: `AppendKeyFrameObu` writes OBU type 4 from `WriteKeyFrameHeader`, zero-pads to a byte boundary, then appends tile bits (OBUs 123/87 B exact); `AppendStillPictureBitstream` matches both AVM payloads (138/102 B); `BuildIvfStillPicture` reproduces both complete AVM IVF files (182/146 B).
-- **First project-emitted AV2 bitstreams (`l8_bitstream`)**: `EncodeFlatGrayLosslessIvf` writes AVM entropy symbols for flat gray-128 16x16/32x32/64x64 lossless frames (19-bit header; tile bytes `11 40`/`1a f4`/`1f 97 88`) with `EntropyWriter` and AVM default CDFs, producing the exact 66/66/67-byte AVM IVFs; pinned `avmdec` decodes each to the exact input. Bootstrap path only (constant 128; general tile coding missing); test `tile_writer`.
+- **First project-emitted AV2 bitstreams (`l8_bitstream`)**: `EncodeFlatGrayLosslessIvf` writes AVM entropy symbols for flat gray-128 16/32/64 lossless frames with `EntropyWriter` and AVM default CDFs, producing exact 66/66/67-byte AVM IVFs; pinned `avmdec` decodes each to the exact input. Bootstrap path only (constant 128; general tile coding missing); test `tile_writer`.
 - **Bootstrap CLI (`tools/cli/av2vk_enc.cpp`)**: `av2vk_enc --input <I420> --output <ivf> [--width/--height 16|32|64]` writes the flat-gray IVF; `cli_flat_gray` runs all three sizes, checks AVM byte equality, and uses pinned `avmdec` to verify decoded YUV equals input (non-flat rejected).
 - **Quantizer parameter derivation (`l3_transforms`)**: `BuildQuantizerParams`,
   `DcQuantQtx`, `AcQuantQtx` reproduce AVM `av2_build_quantizer` Y/U/V DC/AC
@@ -568,7 +564,7 @@ not a substitute for re-running the check. Counts are in the units named.
 
 ### 7.4 Gates
 
-- Test suite: EXISTS, CMake + CTest, 164/164 passed on 2026-12-28 (25.33 s).
+- Test suite: EXISTS, CMake + CTest, 166/166 passed on 2026-12-28 (25.17 s).
 - Golden gate: does not exist yet.
 
 ## 8. General dev environment guidance
@@ -819,7 +815,7 @@ rules apply:
 
 ## 14. Reference-derived code generation and parity tooling
 
-Two project tools exist as of 2026-12-27; commands and full measured results
+Three project tools exist as of 2026-12-28; commands and full measured results
 are in `docs/reference_tooling_2026-12-27.md`:
 
 - `tools/codegen/av2_spec_tables.py` - spec-table code generator. Parses all
@@ -829,6 +825,7 @@ are in `docs/reference_tooling_2026-12-27.md`:
   `verify` re-parses sources and checks complete exact output; `selftest`
   rejects a tampered value and a missing table; `benchmark` measures speed.
   Never hand-edit its output.
+- `tools/codegen/av2_tile_cdfs.py` - tile CDF generator (`generated/av2_tile_cdfs.h`, 19,703 B; verify/selftest PASS).
 - `tools/parity_gap/parity_gap.py` - parity gap locator. Inventories function
   definitions in AVM `av2/encoder` and `av2/common` (excluding `x86`, `arm`,
   `mips`, `ppc`) and matches exact names against definitions in `src/`.
