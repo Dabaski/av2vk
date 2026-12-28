@@ -178,6 +178,24 @@ class VulkanCompute {
                               int height, int dst_stride,
                               std::vector<uint16_t> *dst, int bit_depth = 12);
 
+  // Dispatches shaders/dr_prediction.comp.spv. Directional intra prediction
+  // for zone 1 (0 < angle < 90), zone 2 (90 < angle < 180) or zone 3
+  // (180 < angle < 270), with AVM v1.0.0 av2/common/reconintra.c
+  // av2_highbd_dr_prediction_z{1,2,3}_c (use_idif=false) or
+  // _z{1,2,3}_idif_c (use_idif=true), mrl_index = 0.
+  // above_ext/left_ext use the HighbdIntraPredictor edge layout and must hold
+  // at least width + height + 3 samples. dx/dy are the AVM 6-bit fractional
+  // derivatives (av2_get_dx/av2_get_dy); zone 1 requires dy == 1, zone 3
+  // requires dx == 1, zone 2 requires dx > 0 and dy > 0. bit_depth is 8/10/12.
+  // dst holds height * dst_stride samples; active pixels are overwritten and
+  // padding is preserved.
+  bool HighbdDirectionalPredictor(int zone, bool use_idif,
+                                   const std::vector<uint16_t> &above_ext,
+                                   const std::vector<uint16_t> &left_ext,
+                                   int width, int height, int dst_stride,
+                                   int dx, int dy, int bit_depth,
+                                   std::vector<uint16_t> *dst);
+
   // Dispatches the build-time SPIR-V shader shaders/quantize.comp.spv.
   // Mirrors AVM v1.0.0 avm_highbd_quantize_b_c (avm_dsp/quantize.c:204) with
   // qm_ptr/iqm_ptr = NULL. coeff and scan must hold at least n_coeffs entries;
