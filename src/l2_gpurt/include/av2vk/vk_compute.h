@@ -253,6 +253,25 @@ class VulkanCompute {
                          int width, int height, int alpha_q3, int bit_depth,
                          int dst_stride, std::vector<uint16_t> *dst);
 
+  // Dispatches shaders/cfl_predict.comp.spv in luma-input mode. Computes the
+  // CFL AC from a 4:2:0 luma block (2*chroma_width x 2*chroma_height) and
+  // applies it to dst in one dispatch:
+  //   filter_type 0: 2x2 average, q3 = (p00+p01+p10+p11) << 1
+  //                  (av2/common/cfl.c:646 cfl_luma_subsampling_420_hbd_c)
+  //   filter_type 1: 1-2-1 filter (cfl.c:677)
+  //   filter_type 2: colocated filter (cfl.c:661)
+  //   then avg = (sum + 1<<(num_pel_log2-1)) >> num_pel_log2,
+  //   ac = q3 - avg, delta = ROUND_POWER_OF_TWO_SIGNED(alpha_q3 * ac, 11),
+  //   dst = clip(dst + delta, 0, (1<<bit_depth)-1).
+  // chroma_width/chroma_height must be in {4,8,16,32,64}; luma_stride >=
+  // 2*chroma_width and luma.size() >= (2*chroma_height-1)*luma_stride +
+  // 2*chroma_width. filter_type is 0, 1 or 2. bit_depth is 8/10/12 and
+  // dst_stride >= chroma_width.
+  bool HighbdCflPredictLuma(const std::vector<uint16_t> &luma, int luma_stride,
+                             int chroma_width, int chroma_height,
+                             int filter_type, int alpha_q3, int bit_depth,
+                             int dst_stride, std::vector<uint16_t> *dst);
+
   // Dispatches the build-time SPIR-V shader shaders/quantize.comp.spv.
   // Mirrors AVM v1.0.0 avm_highbd_quantize_b_c (avm_dsp/quantize.c:204) with
   // qm_ptr/iqm_ptr = NULL. coeff and scan must hold at least n_coeffs entries;
@@ -288,6 +307,11 @@ class VulkanCompute {
   bool DispatchIdtx(const std::vector<int32_t> &input, int in_stride,
                       int size, int bit_depth, bool inverse, int out_stride,
                       std::vector<int32_t> *output);
+
+  bool DispatchCfl(const std::vector<int32_t> &input, int in_stride,
+                     int width, int height, int alpha_q3, int bit_depth,
+                     bool is_luma, int filter_type, int out_stride,
+                     std::vector<int32_t> *output);
 };
 
 }  // namespace av2vk

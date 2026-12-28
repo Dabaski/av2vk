@@ -7375,45 +7375,75 @@ bool VulkanCompute::HighbdIdtxInverseAdd(const std::vector<int32_t> &input,
   return true;
 }
 
-bool VulkanCompute::HighbdCflPredict(
-    const std::vector<int16_t> &ac_q3, int ac_stride, int width, int height,
-    int alpha_q3, int bit_depth, int dst_stride, std::vector<uint16_t> *dst) {
+bool VulkanCompute::DispatchCfl(
+    const std::vector<int32_t> &input, int in_stride, int width, int height,
+    int alpha_q3, int bit_depth, bool is_luma, int filter_type, int out_stride,
+    std::vector<int32_t> *output) {
   Impl &s = *impl_;
   if (!s.initialized) {
     s.last_error = "VulkanCompute is not initialized";
     return false;
   }
-  if (dst == nullptr) {
-    s.last_error = "dst is null";
+  if (output == nullptr) {
+    s.last_error = "output is null";
     return false;
   }
   if (width <= 0 || height <= 0) {
     s.last_error = "width and height must be positive";
     return false;
   }
-  if (ac_stride < width) {
-    s.last_error = "ac_stride must be >= width";
-    return false;
-  }
-  const size_t ac_needed =
-      static_cast<size_t>(height - 1) * static_cast<size_t>(ac_stride) +
-      static_cast<size_t>(width);
-  if (ac_q3.size() < ac_needed) {
-    s.last_error = "ac_q3 is smaller than the strided block";
-    return false;
-  }
   if (bit_depth != 8 && bit_depth != 10 && bit_depth != 12) {
     s.last_error = "bit_depth must be 8, 10 or 12";
     return false;
   }
-  if (dst_stride < width) {
-    s.last_error = "dst_stride must be >= width";
+  if (out_stride < width) {
+    s.last_error = "out_stride must be >= width";
     return false;
   }
+  if (is_luma) {
+    auto valid_dim = [](int v) {
+      return v == 4 || v == 8 || v == 16 || v == 32 || v == 64;
+    };
+    if (!valid_dim(width) || !valid_dim(height)) {
+      s.last_error = "chroma width and height must be 4, 8, 16, 32 or 64";
+      return false;
+    }
+    if (filter_type < 0 || filter_type > 2) {
+      s.last_error = "filter_type must be 0, 1 or 2";
+      return false;
+    }
+    if (in_stride < 2 * width) {
+      s.last_error = "luma_stride must be >= 2 * chroma_width";
+      return false;
+    }
+    const size_t luma_needed =
+        static_cast<size_t>(2 * height - 1) * static_cast<size_t>(in_stride) +
+        static_cast<size_t>(2 * width);
+    if (input.size() < luma_needed) {
+      s.last_error = "luma is smaller than the strided block";
+      return false;
+    }
+  } else {
+    if (filter_type != 0) {
+      s.last_error = "filter_type must be 0 for AC input";
+      return false;
+    }
+    if (in_stride < width) {
+      s.last_error = "in_stride must be >= width";
+      return false;
+    }
+    const size_t in_needed =
+        static_cast<size_t>(height - 1) * static_cast<size_t>(in_stride) +
+        static_cast<size_t>(width);
+    if (input.size() < in_needed) {
+      s.last_error = "input is smaller than the strided block";
+      return false;
+    }
+  }
   const size_t dst_count =
-      static_cast<size_t>(height) * static_cast<size_t>(dst_stride);
-  if (dst->size() < dst_count) {
-    dst->resize(dst_count, 0);
+      static_cast<size_t>(height) * static_cast<size_t>(out_stride);
+  if (output->size() < dst_count) {
+    output->resize(dst_count, 0);
   }
 
   const std::string shader_path =
@@ -7423,8 +7453,8 @@ bool VulkanCompute::HighbdCflPredict(
     return false;
   }
 
-  std::vector<int32_t> input32(ac_q3.begin(), ac_q3.end());
-  std::vector<int32_t> dst32(dst->begin(), dst->begin() + dst_count);
+  std::vector<int32_t> input32(input.begin(), input.end());
+  std::vector<int32_t> output32(output->begin(), output->begin() + dst_count);
 
   struct CflPushConstants {
     int32_t width;
@@ -7433,9 +7463,11 @@ bool VulkanCompute::HighbdCflPredict(
     int32_t dst_stride;
     int32_t alpha_q3;
     int32_t bit_depth;
+    int32_t is_luma;
+    int32_t filter_type;
   };
-  static_assert(sizeof(CflPushConstants) == 24,
-                "CFL prediction push constants must be 24 bytes");
+  static_assert(sizeof(CflPushConstants) == 32,
+                "CFL prediction push constants must be 32 bytes");
 
   VkShaderModule shader_module = VK_NULL_HANDLE;
   VkDescriptorSetLayout set_layout = VK_NULL_HANDLE;
@@ -7589,7 +7621,7 @@ bool VulkanCompute::HighbdCflPredict(
     }
   }
 
-  const int32_t *uploads[2] = {input32.data(), dst32.data()};
+  const int32_t *uploads[2] = {input32.data(), output32.data()};
   for (int i = 0; i < 2; ++i) {
     void *mapped = nullptr;
     vr = s.map_memory(s.device, memories[i], 0, sizes[i], 0, &mapped);
@@ -7682,10 +7714,12 @@ bool VulkanCompute::HighbdCflPredict(
   CflPushConstants pc;
   pc.width = width;
   pc.height = height;
-  pc.ac_stride = ac_stride;
-  pc.dst_stride = dst_stride;
+  pc.ac_stride = in_stride;
+  pc.dst_stride = out_stride;
   pc.alpha_q3 = alpha_q3;
   pc.bit_depth = bit_depth;
+  pc.is_luma = is_luma ? 1 : 0;
+  pc.filter_type = filter_type;
   s.cmd_push_constants(command_buffer, pipeline_layout,
                         VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(pc), &pc);
   s.cmd_dispatch(command_buffer, 1, 1, 1);
@@ -7716,11 +7750,57 @@ bool VulkanCompute::HighbdCflPredict(
   }
   const uint32_t *result = static_cast<const uint32_t *>(mapped);
   for (size_t i = 0; i < dst_count; ++i) {
-    (*dst)[i] = static_cast<uint16_t>(result[i]);
+    (*output)[i] = static_cast<int32_t>(result[i]);
   }
   s.unmap_memory(s.device, memories[1]);
 
   cleanup();
+  return true;
+}
+
+
+bool VulkanCompute::HighbdCflPredict(
+    const std::vector<int16_t> &ac_q3, int ac_stride, int width, int height,
+    int alpha_q3, int bit_depth, int dst_stride, std::vector<uint16_t> *dst) {
+  if (dst == nullptr) {
+    if (impl_ != nullptr) impl_->last_error = "dst is null";
+    return false;
+  }
+  std::vector<int32_t> input32(ac_q3.begin(), ac_q3.end());
+  std::vector<int32_t> out32(dst->begin(), dst->end());
+  if (!DispatchCfl(input32, ac_stride, width, height, alpha_q3, bit_depth,
+                    false, 0, dst_stride, &out32)) {
+    return false;
+  }
+  const size_t dst_count =
+      static_cast<size_t>(height) * static_cast<size_t>(dst_stride);
+  if (dst->size() < dst_count) dst->resize(dst_count, 0);
+  for (size_t i = 0; i < dst_count; ++i) {
+    (*dst)[i] = static_cast<uint16_t>(out32[i]);
+  }
+  return true;
+}
+
+bool VulkanCompute::HighbdCflPredictLuma(
+    const std::vector<uint16_t> &luma, int luma_stride, int chroma_width,
+    int chroma_height, int filter_type, int alpha_q3, int bit_depth,
+    int dst_stride, std::vector<uint16_t> *dst) {
+  if (dst == nullptr) {
+    if (impl_ != nullptr) impl_->last_error = "dst is null";
+    return false;
+  }
+  std::vector<int32_t> input32(luma.begin(), luma.end());
+  std::vector<int32_t> out32(dst->begin(), dst->end());
+  if (!DispatchCfl(input32, luma_stride, chroma_width, chroma_height, alpha_q3,
+                    bit_depth, true, filter_type, dst_stride, &out32)) {
+    return false;
+  }
+  const size_t dst_count =
+      static_cast<size_t>(chroma_height) * static_cast<size_t>(dst_stride);
+  if (dst->size() < dst_count) dst->resize(dst_count, 0);
+  for (size_t i = 0; i < dst_count; ++i) {
+    (*dst)[i] = static_cast<uint16_t>(out32[i]);
+  }
   return true;
 }
 

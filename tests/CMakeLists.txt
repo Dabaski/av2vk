@@ -86,6 +86,11 @@ target_link_libraries(cfl_predict_gpu_test PRIVATE av2vk_gpurt)
 target_include_directories(cfl_predict_gpu_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
 add_test(NAME cfl_predict_gpu COMMAND cfl_predict_gpu_test)
 
+add_executable(cfl_luma_gpu_test cfl_luma_gpu_test.cpp)
+target_link_libraries(cfl_luma_gpu_test PRIVATE av2vk_gpurt)
+target_include_directories(cfl_luma_gpu_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
+add_test(NAME cfl_luma_gpu COMMAND cfl_luma_gpu_test)
+
 add_executable(dc_edge_gpu_test dc_edge_gpu_test.cpp)
 target_link_libraries(dc_edge_gpu_test PRIVATE av2vk_gpurt)
 target_include_directories(dc_edge_gpu_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
