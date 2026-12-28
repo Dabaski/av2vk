@@ -157,6 +157,7 @@ bool EncodeIntraChromaPlane(
   result->blocks_y = blocks_y;
   result->coeffs_per_block = ncoeff;
   result->predictor_modes.clear();
+  result->predictor_angles.clear();
   result->recon.assign(static_cast<size_t>(plane_width) * plane_height, 0);
   result->qcoeff.assign(num_blocks * static_cast<size_t>(ncoeff), 0);
   result->eob.assign(num_blocks, 0);
@@ -401,6 +402,7 @@ bool EncodeIntraFrameDc(VulkanCompute *compute,
   result->blocks_y = blocks_y;
   result->coeffs_per_block = ncoeff;
   result->predictor_modes.clear();
+  result->predictor_angles.clear();
   result->recon.assign(static_cast<size_t>(width) * height, 0);
   result->qcoeff.assign(num_blocks * static_cast<size_t>(ncoeff), 0);
   result->eob.assign(num_blocks, 0);
@@ -958,6 +960,7 @@ bool EncodeIntraFrameDr(VulkanCompute *compute,
   result->blocks_y = blocks_y;
   result->coeffs_per_block = ncoeff;
   result->predictor_modes.clear();
+  result->predictor_angles.clear();
   result->recon.assign(static_cast<size_t>(width) * height, 0);
   result->qcoeff.assign(num_blocks * static_cast<size_t>(ncoeff), 0);
   result->eob.assign(num_blocks, 0);
@@ -1158,6 +1161,7 @@ bool EncodeIntraFrameMode(VulkanCompute *compute,
   result->blocks_y = blocks_y;
   result->coeffs_per_block = ncoeff;
   result->predictor_modes.clear();
+  result->predictor_angles.clear();
   result->recon.assign(static_cast<size_t>(width) * height, 0);
   result->qcoeff.assign(num_blocks * static_cast<size_t>(ncoeff), 0);
   result->eob.assign(num_blocks, 0);
@@ -1309,6 +1313,55 @@ bool SelectIntraMode(VulkanCompute *compute,
   return true;
 }
 
+bool SelectDirectionalAngle(VulkanCompute *compute,
+                              const std::vector<uint16_t> &src,
+                              const std::vector<uint16_t> &above_ext,
+                              const std::vector<uint16_t> &left_ext, int width,
+                              int height, int bit_depth, bool use_idif,
+                              bool disable_edge_filter, int filter_type,
+                              const std::vector<int> &angles,
+                              int *best_angle, int64_t *best_sad) {
+  if (compute == nullptr || best_angle == nullptr || best_sad == nullptr) {
+    return false;
+  }
+  if (angles.empty()) return false;
+  if (width <= 0 || height <= 0) return false;
+  if (src.size() < static_cast<size_t>(width) * static_cast<size_t>(height)) {
+    return false;
+  }
+  if (above_ext.size() < static_cast<size_t>(width) + static_cast<size_t>(height) + 3 ||
+      left_ext.size() < static_cast<size_t>(width) + static_cast<size_t>(height) + 3) {
+    return false;
+  }
+  if (bit_depth != 8 && bit_depth != 10 && bit_depth != 12) return false;
+  bool have_best = false;
+  int64_t best = 0;
+  int best_val = angles[0];
+  const int area = width * height;
+  for (int angle : angles) {
+    std::vector<uint16_t> pred(static_cast<size_t>(area), 0);
+    if (!compute->HighbdDrIntraPredictor(
+            angle, use_idif, disable_edge_filter, filter_type, above_ext,
+            left_ext, width, height, width, bit_depth, &pred)) {
+      return false;
+    }
+    int64_t sad = 0;
+    for (int k = 0; k < area; ++k) {
+      const int d = static_cast<int>(src[static_cast<size_t>(k)]) -
+                     static_cast<int>(pred[static_cast<size_t>(k)]);
+      sad += (d < 0) ? -d : d;
+    }
+    if (!have_best || sad < best) {
+      have_best = true;
+      best = sad;
+      best_val = angle;
+    }
+  }
+  *best_angle = best_val;
+  *best_sad = best;
+  return true;
+}
+
 bool EncodeIntraFrameSearch(VulkanCompute *compute,
                               const std::vector<uint16_t> &src, int width,
                               int height, int block_size,
@@ -1346,11 +1399,14 @@ bool EncodeIntraFrameSearch(VulkanCompute *compute,
   result->blocks_y = blocks_y;
   result->coeffs_per_block = ncoeff;
   result->predictor_modes.clear();
+  result->predictor_angles.clear();
   result->recon.assign(static_cast<size_t>(width) * height, 0);
   result->qcoeff.assign(num_blocks * static_cast<size_t>(ncoeff), 0);
   result->eob.assign(num_blocks, 0);
   result->predictor_modes.assign(num_blocks, 0);
+  result->predictor_angles.assign(num_blocks, 0);
 
+  const int edge_len = 2 * block_size + 3;
   const int base = 128 << (params.bit_depth - 8);
   for (int by = 0; by < blocks_y; ++by) {
     for (int bx = 0; bx < blocks_x; ++bx) {
@@ -1365,8 +1421,8 @@ bool EncodeIntraFrameSearch(VulkanCompute *compute,
               src[static_cast<size_t>(y0 + y) * width + x0 + x];
         }
       }
-      std::vector<uint16_t> above_ext(static_cast<size_t>(block_size) + 2, 0);
-      std::vector<uint16_t> left_ext(static_cast<size_t>(block_size) + 2, 0);
+      std::vector<uint16_t> above_ext(static_cast<size_t>(edge_len), 0);
+      std::vector<uint16_t> left_ext(static_cast<size_t>(edge_len), 0);
       uint16_t tl = static_cast<uint16_t>(base);
       if (have_top && have_left) {
         tl = result->recon[static_cast<size_t>(y0 - 1) * width + (x0 - 1)];
@@ -1383,10 +1439,12 @@ bool EncodeIntraFrameSearch(VulkanCompute *compute,
       const uint16_t above0 =
           have_top ? result->recon[static_cast<size_t>(y0 - 1) * width + x0]
                     : static_cast<uint16_t>(base - 1);
-      for (int i = 0; i < block_size; ++i) {
+      for (int i = 0; i < edge_len - 1; ++i) {
         if (have_top) {
+          int col = x0 + i;
+          if (col >= width) col = width - 1;
           above_ext[static_cast<size_t>(1 + i)] =
-              result->recon[static_cast<size_t>(y0 - 1) * width + x0 + i];
+              result->recon[static_cast<size_t>(y0 - 1) * width + col];
         } else if (have_left) {
           above_ext[static_cast<size_t>(1 + i)] = left0;
         } else {
@@ -1394,8 +1452,10 @@ bool EncodeIntraFrameSearch(VulkanCompute *compute,
               static_cast<uint16_t>(base - 1);
         }
         if (have_left) {
+          int row = y0 + i;
+          if (i >= block_size || row >= height) row = y0 + block_size - 1;
           left_ext[static_cast<size_t>(1 + i)] =
-              result->recon[static_cast<size_t>(y0 + i) * width + (x0 - 1)];
+              result->recon[static_cast<size_t>(row) * width + (x0 - 1)];
         } else if (have_top) {
           left_ext[static_cast<size_t>(1 + i)] = above0;
         } else {
@@ -1403,16 +1463,6 @@ bool EncodeIntraFrameSearch(VulkanCompute *compute,
               static_cast<uint16_t>(base + 1);
         }
       }
-      if (have_top && (x0 + block_size) < width) {
-        above_ext[static_cast<size_t>(block_size + 1)] =
-            result->recon[static_cast<size_t>(y0 - 1) * width +
-                           x0 + block_size];
-      } else {
-        above_ext[static_cast<size_t>(block_size + 1)] =
-            above_ext[static_cast<size_t>(block_size)];
-      }
-      left_ext[static_cast<size_t>(block_size + 1)] =
-          left_ext[static_cast<size_t>(block_size)];
 
       std::vector<IntraPredictorMode> candidates;
       if (!have_top && !have_left) {
@@ -1439,12 +1489,44 @@ bool EncodeIntraFrameSearch(VulkanCompute *compute,
                             candidates, &chosen, &sad)) {
         return false;
       }
+
+      std::vector<int> angles;
+      if (have_top) {
+        angles.push_back(45);
+        angles.push_back(67);
+      }
+      if (have_top && have_left) {
+        angles.push_back(113);
+        angles.push_back(135);
+        angles.push_back(157);
+      }
+      if (have_left) angles.push_back(203);
+      int chosen_angle = 0;
+      if (!angles.empty()) {
+        int candidate_angle = 0;
+        int64_t angle_sad = 0;
+        if (!SelectDirectionalAngle(compute, block_src, above_ext, left_ext,
+                                      block_size, block_size, params.bit_depth,
+                                      true, false, 0, angles, &candidate_angle,
+                                      &angle_sad)) {
+          return false;
+        }
+        if (angle_sad < sad) chosen_angle = candidate_angle;
+      }
+
       const size_t bi = static_cast<size_t>(by) * blocks_x + bx;
       result->predictor_modes[bi] = static_cast<int32_t>(chosen);
+      result->predictor_angles[bi] = chosen_angle;
       std::vector<uint16_t> pred(static_cast<size_t>(area), 0);
-      if (!compute->HighbdIntraPredictor(
-              chosen, above_ext, left_ext, block_size, block_size, block_size,
-              &pred, params.bit_depth)) {
+      if (chosen_angle != 0) {
+        if (!compute->HighbdDrIntraPredictor(
+                chosen_angle, true, false, 0, above_ext, left_ext, block_size,
+                block_size, block_size, params.bit_depth, &pred)) {
+          return false;
+        }
+      } else if (!compute->HighbdIntraPredictor(
+                     chosen, above_ext, left_ext, block_size, block_size,
+                     block_size, &pred, params.bit_depth)) {
         return false;
       }
       std::vector<uint16_t> block_recon;

@@ -90,6 +90,38 @@ int main() {
     if (!ok) failures++;
   }
 
+  // Directional angle selector on a 16x16 block with fully available edges.
+  {
+    const int dbs = 16;
+    const size_t edge_len = static_cast<size_t>(2 * dbs + 3);
+    std::vector<uint16_t> above_ext(edge_len, 0), left_ext(edge_len, 0);
+    for (size_t i = 0; i < edge_len; ++i) {
+      above_ext[i] = static_cast<uint16_t>((40 + i * 11) & 1023);
+      left_ext[i] = static_cast<uint16_t>((70 + i * 7) & 1023);
+    }
+    above_ext[0] = 128;
+    left_ext[0] = 128;
+    std::vector<uint16_t> src(static_cast<size_t>(dbs * dbs), 0);
+    if (!compute.HighbdDrIntraPredictor(45, true, false, 0, above_ext, left_ext,
+                                         dbs, dbs, dbs, 10, &src)) {
+      std::printf("FAIL: HighbdDrIntraPredictor source build: %s\n", compute.last_error().c_str());
+      return 1;
+    }
+    const std::vector<int> angles = {45, 67, 113, 135, 157, 203};
+    int best_angle = 0;
+    int64_t sad = -1;
+    if (!av2vk::SelectDirectionalAngle(&compute, src, above_ext, left_ext,
+                                        dbs, dbs, 10, true, false, 0,
+                                        angles, &best_angle, &sad)) {
+      std::printf("FAIL: SelectDirectionalAngle: %s\n", compute.last_error().c_str());
+      return 1;
+    }
+    const bool ok = (best_angle == 45 && sad == 0);
+    std::printf("case=select_directional_45 angle=%d sad=%lld %s\n", best_angle,
+                static_cast<long long>(sad), ok ? "OK" : "MISMATCH");
+    if (!ok) failures++;
+  }
+
   // Frame-level search on a constant 128 frame: DC availability modes tie at
   // SAD 0 and are selected first; reconstruction is exact and eob is zero.
   {
@@ -114,10 +146,11 @@ int main() {
       return 1;
     }
     const int expected_modes[4] = {4, 5, 6, 7};  // kDc128, kDcLeft, kDcTop, kDc
-    bool ok = r.predictor_modes.size() == 4 && r.recon.size() == frame.size();
+    bool ok = r.predictor_modes.size() == 4 && r.predictor_angles.size() == 4 && r.recon.size() == frame.size();
     if (ok) {
       for (int i = 0; i < 4; ++i) {
         if (r.predictor_modes[static_cast<size_t>(i)] != expected_modes[i]) ok = false;
+        if (r.predictor_angles[static_cast<size_t>(i)] != 0) ok = false;
       }
       for (size_t k = 0; k < frame.size(); ++k) {
         if (r.recon[k] != 128) ok = false;
@@ -126,11 +159,15 @@ int main() {
         if (r.eob[static_cast<size_t>(i)] != 0) ok = false;
       }
     }
-    std::printf("case=frame_search_flat128 modes=%d,%d,%d,%d recon[last]=%u eob[0]=%u %s\n",
+    std::printf("case=frame_search_flat128 modes=%d,%d,%d,%d angles=%d,%d,%d,%d recon[last]=%u eob[0]=%u %s\n",
                 r.predictor_modes.size() > 0 ? r.predictor_modes[0] : -1,
                 r.predictor_modes.size() > 1 ? r.predictor_modes[1] : -1,
                 r.predictor_modes.size() > 2 ? r.predictor_modes[2] : -1,
                 r.predictor_modes.size() > 3 ? r.predictor_modes[3] : -1,
+                r.predictor_angles.size() > 0 ? r.predictor_angles[0] : -1,
+                r.predictor_angles.size() > 1 ? r.predictor_angles[1] : -1,
+                r.predictor_angles.size() > 2 ? r.predictor_angles[2] : -1,
+                r.predictor_angles.size() > 3 ? r.predictor_angles[3] : -1,
                 static_cast<unsigned>(r.recon.empty() ? 0 : r.recon.back()),
                 static_cast<unsigned>(r.eob.empty() ? 0 : r.eob[0]),
                 ok ? "OK" : "MISMATCH");

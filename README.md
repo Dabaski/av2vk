@@ -291,10 +291,12 @@ What exists as of 2026-12-27:
   and reconstruction feedback. All 6 AVM-composed 32x32 frames match bit-exactly.
   Golden generator: `tools/golden_gen/avm_frame_modes_golden.cpp`.
 - Heuristic intra mode search (`src/l6_pipeline/`): `SelectIntraMode` picks the
-  minimum-SAD candidate among AVM-parity predictors; `EncodeIntraFrameSearch` chooses
-  per block among availability DC, V/H and Paeth/Smooth/Smooth-V/Smooth-H, records the
-  mode in `result->predictor_modes`, and reconstructs with it. This is a heuristic,
-  not AVM's RD mode decision.
+  minimum-SAD non-directional candidate among AVM-parity predictors; `SelectDirectionalAngle`
+  picks the best directional angle with `HighbdDrIntraPredictor`. `EncodeIntraFrameSearch`
+  chooses per block among availability DC, V/H, Paeth/Smooth/Smooth-V/Smooth-H and
+  directional base angles 45/67/113/135/157/203, records `result->predictor_modes` and
+  `result->predictor_angles`, and reconstructs with the chosen prediction. This is a
+  heuristic, not AVM's RD mode decision.
 - 4:2:0 Y/U/V frame-level intra encode (`src/l6_pipeline/`): `EncodeIntraFrameDcYuv420`
   runs the DC-family raster loop independently on Y, U and V with per-plane
   reconstruction feedback and result planes. Both AVM-composed YUV420 cases (6
@@ -347,7 +349,7 @@ Measured on 2026-12-27:
   `avm_frame_yuv_golden_verify`, `avm_frame_yuv_golden_selftest`, `avm_frame_yuv_cfl_golden_verify`, `avm_frame_yuv_cfl_golden_selftest`, `avm_frame_yuv_cfl_auto_golden_verify`, `avm_frame_yuv_cfl_auto_golden_selftest`, `avm_cfl_golden_verify`, `avm_cfl_golden_selftest`, `avm_cfl_luma_golden_verify`, `avm_cfl_luma_golden_selftest`, `avm_cfl_alpha_golden_verify`, `avm_cfl_alpha_golden_selftest`,
   `avm_intra_vh_golden_verify`, `avm_intra_vh_golden_selftest`, `avm_idct16x16_golden_verify`, `avm_idct16x16_golden_selftest`, `avm_block16x16_golden_verify`, `avm_block16x16_golden_selftest`, `avm_idct8x8_golden_verify`, `avm_idct8x8_golden_selftest`, `avm_dc_edge_golden_verify`, `avm_dc_edge_golden_selftest`, `avm_frame_encode_golden_verify`, `avm_frame_encode_golden_selftest`,
   `avm_iwht4x4_golden_verify`, `avm_iwht4x4_golden_selftest`, `avm_block_encode_golden_verify`, `avm_block_encode_golden_selftest`, `avm_intra_modes_golden_verify`, `avm_intra_modes_golden_selftest`
-  162/162 passed in 25.35 s.
+  162/162 passed in 25.22 s.
 - **First AV2 primitive parity:** all 6 AVM golden SATD cases matched bit-exactly
   on the RTX 3090 (`len16_ramp` 64, `len64_lcg` 990311, `len256_lcg`
   4293562, `len1024_lcg` 16361516, `len64_extreme` 2088960, `len16_zeros` 0).
@@ -533,7 +535,7 @@ Measured on 2026-12-27:
   `frame32x32_smooth_h_bd10_adaptive` recon[1023]=778;
   `frame32x32_vertical_bd8_nonadaptive` recon[1023]=75;
   `frame32x32_horizontal_bd10_adaptive` recon[1023]=720.
-- **Heuristic mode search (not AVM RD parity):** direct 16x16 tests choose vertical (mode 8) and horizontal (mode 9) with SAD 0; a flat block ties and chooses DC (mode 7, SAD 0); the 32x32 constant frame selects DC modes `4,5,6,7` in raster order with exact reconstruction and `eob[0]=0`.
+- **Heuristic mode search (not AVM RD parity):** direct 16x16 tests choose vertical (mode 8), horizontal (mode 9) and directional angle 45 with SAD 0; a flat block ties and chooses DC (mode 7, SAD 0); the 32x32 constant frame selects DC modes `4,5,6,7` with angles `0,0,0,0`, exact reconstruction and `eob[0]=0`.
 - **YUV420 frame encode parity:** both AVM-composed cases / 6 planes matched,
   e.g. `yuv32x32_bd8_bs8_nonadaptive` Y eob[0]=21 recon[1023]=172, U
   eob[0]=36 recon[255]=133, V eob[0]=29 recon[255]=201;
@@ -553,7 +555,7 @@ Measured on 2026-12-27:
   verify median 698.27 ms over 5 iterations.
 - **Parity gap:** 268 AVM files, 3,377 function definitions / 3,363 unique
   names; 0 matched; 3,363 unmatched unique names at baseline; `selftest` PASS;
-  median scan 5,941.99 ms over 3 iterations.
+  median scan 5,940.64 ms over 3 iterations.
 - **Reference pin:** `tools/refpin/Test-ReferenceLock.ps1` reported
   `RESULT PASS` (AVM v1.0.0 commit `966a7d7cd6fcf60360caf5dc413b2aeeb65e144d`,
   250 spec files, 14,922,187 bytes). Its `-SelfTest` also passed.
@@ -776,8 +778,9 @@ The last command measured `100% tests passed, 0 tests failed out of 79`
   Smooth-V/Smooth-H/V/H with AVM edge availability; 6 AVM-composed 32x32 frames
   bit-exact.
 - [docs/avm_mode_search_gpu_2026-12-28.md](docs/avm_mode_search_gpu_2026-12-28.md)
-  - heuristic SAD mode search (`SelectIntraMode`, `EncodeIntraFrameSearch`): per-block
-  mode choice among available AVM-parity predictors; explicitly not AVM RD parity.
+  - heuristic SAD mode search (`SelectIntraMode`, `SelectDirectionalAngle`,
+  `EncodeIntraFrameSearch`): per-block mode/angle choice among available AVM-parity
+  predictors; explicitly not AVM RD parity.
 - [docs/avm_frame_yuv_gpu_2026-12-28.md](docs/avm_frame_yuv_gpu_2026-12-28.md)
   - 4:2:0 Y/U/V frame-level intra encode (`EncodeIntraFrameDcYuv420`): 2
   AVM-composed cases / 6 planes bit-exact with per-plane recon, qcoeff and eob.

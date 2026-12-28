@@ -222,6 +222,9 @@ struct IntraFrameMultiBlockResult {
   // Filled by EncodeIntraFrameSearch: chosen IntraPredictorMode per block in
   // raster order. Empty for the fixed-mode frame entry points.
   std::vector<int32_t> predictor_modes;
+  // Filled by EncodeIntraFrameSearch: chosen directional angle per block
+  // (0 when a non-directional mode was selected).
+  std::vector<int32_t> predictor_angles;
 };
 
 // Multi-size raster-order frame-level intra encode core. width and height
@@ -304,17 +307,36 @@ bool SelectIntraMode(VulkanCompute *compute,
                        const std::vector<IntraPredictorMode> &candidates,
                        IntraPredictorMode *best_mode, int64_t *best_sad);
 
+// Heuristic directional angle selection using HighbdDrIntraPredictor.
+// above_ext/left_ext must hold at least width + height + 3 samples.
+// use_idif selects luma IDIF vs chroma plain prediction, disable_edge_filter
+// and filter_type are passed through, and angles must be in 1..269.
+// Returns the minimum-SAD angle; ties keep the earliest candidate.
+bool SelectDirectionalAngle(VulkanCompute *compute,
+                              const std::vector<uint16_t> &src,
+                              const std::vector<uint16_t> &above_ext,
+                              const std::vector<uint16_t> &left_ext, int width,
+                              int height, int bit_depth, bool use_idif,
+                              bool disable_edge_filter, int filter_type,
+                              const std::vector<int> &angles,
+                              int *best_angle, int64_t *best_sad);
+
 // Heuristic-search frame-level intra encode core. For every block it builds the
 // same availability edge buffers as EncodeIntraFrameMode and selects the best
 // predictor by minimum SAD among:
 //   - the availability DC mode (kDc128/kDcLeft/kDcTop/kDc),
 //   - kVertical when a reconstructed row above exists,
 //   - kHorizontal when a reconstructed column to the left exists,
-//   - kPaeth/kSmooth/kSmoothV/kSmoothH when both top and left exist.
-// Selected modes are stored in result->predictor_modes. The block is then
-// reconstructed with that prediction and params.transform_type (DCT_DCT, or
-// IDTX for sizes up to 32); non-lossless only; square block sizes 4/8/16/32/64.
-// This is a heuristic SAD selection, not AVM's RD-based mode decision.
+//   - kPaeth/kSmooth/kSmoothV/kSmoothH when both top and left exist,
+//   - directional base angles: 45/67 when top exists, 113/135/157 when both
+//     exist, and 203 when left exists (luma IDIF, edge filtering enabled,
+//     filter_type 0), compared only when strictly better than the best
+//     non-directional SAD.
+// Selected modes are stored in result->predictor_modes; a chosen directional
+// angle is stored in result->predictor_angles (0 for non-directional).
+// The block is then reconstructed with that prediction and params.transform_type
+// (DCT_DCT, or IDTX for sizes up to 32); non-lossless only; square block sizes
+// 4/8/16/32/64. This is a heuristic SAD selection, not AVM's RD-based mode decision.
 bool EncodeIntraFrameSearch(VulkanCompute *compute,
                               const std::vector<uint16_t> &src, int width,
                               int height, int block_size,
