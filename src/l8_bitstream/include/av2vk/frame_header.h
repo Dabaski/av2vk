@@ -26,6 +26,7 @@
 #ifndef AV2VK_FRAME_HEADER_H_
 #define AV2VK_FRAME_HEADER_H_
 
+#include <cstddef>
 #include <cstdint>
 #include <string>
 
@@ -105,6 +106,16 @@ struct KeyFrameHeader {
 bool WriteKeyFrameHeader(const SequenceHeader &seq,
                           const KeyFrameHeader &hdr, BitWriter *writer,
                           std::string *error = nullptr);
+
+// Appends a complete OBU_CLOSED_LOOP_KEY OBU (type 4): ULEB size + OBU header +
+// the frame header bits from WriteKeyFrameHeader followed immediately by
+// tile_bit_count bits from tile_data (MSB-first bit order). tile_data must hold
+// at least ceil(tile_bit_count / 8) bytes. The payload is zero-padded to the
+// next byte boundary if the total bit count is not byte-aligned.
+bool AppendKeyFrameObu(const SequenceHeader &seq, const KeyFrameHeader &hdr,
+                        const uint8_t *tile_data, size_t tile_bit_count,
+                        std::vector<uint8_t> *out,
+                        std::string *error = nullptr);
 
 }  // namespace av2vk
 

@@ -296,4 +296,21 @@ bool WriteKeyFrameHeader(const SequenceHeader &seq,
   return true;
 }
 
+bool AppendKeyFrameObu(const SequenceHeader &seq,
+                        const KeyFrameHeader &hdr, const uint8_t *tile_data,
+                        size_t tile_bit_count, std::vector<uint8_t> *out,
+                        std::string *error) {
+  if (out == nullptr) return Fail(error, "out is null");
+  if (tile_bit_count > 0 && tile_data == nullptr) {
+    return Fail(error, "tile_data is null");
+  }
+  BitWriter writer;
+  if (!WriteKeyFrameHeader(seq, hdr, &writer, error)) return false;
+  for (size_t i = 0; i < tile_bit_count; ++i) {
+    const int bit = (tile_data[i / 8] >> (7 - (i % 8))) & 1;
+    writer.WriteBit(bit);
+  }
+  return AppendObu(4, 0, 0, writer.buffer().data(), writer.bytes_written(), out);
+}
+
 }  // namespace av2vk
