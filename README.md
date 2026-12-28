@@ -127,10 +127,10 @@ What exists as of 2026-12-27:
   `fwd_txfm_c`/`inv_txfm_c` with `tx_type=IDTX` on all 16 width/height
   combinations in {4,8,16,32}, including sqrt2 scaling for odd log2-sum sizes.
   Golden generator: `tools/golden_gen/avm_idtx_rect_golden.cpp`.
-- Rectangular DCT_DCT on Vulkan: `HighbdFdctRect` and `HighbdIdctRectAdd`
+- Square/rectangular DCT_DCT on Vulkan: `HighbdFdctRect` and `HighbdIdctRectAdd`
   (`shaders/dct_rect.comp`) match pinned AVM v1.0.0 `fwd_txfm_c`/`inv_txfm_c`
-  with `tx_type=DCT_DCT` for TX_8X16 and TX_16X8 on 4 golden cases, including
-  AVM shifts and sqrt2 scaling. Golden generator:
+  with `tx_type=DCT_DCT` for all 16 sizes with width,height in {4,8,16,32} on 16
+  golden cases, including AVM shifts and sqrt2 scaling. Golden generator:
   `tools/golden_gen/avm_dct_rect_golden.cpp`.
 - IDTX selection in composed block paths: `IntraBlock4x4Params::transform_type`
   (`IntraTransformType::kDctDct` default, `kIdtx`) is honored by
@@ -254,9 +254,10 @@ What exists as of 2026-12-27:
   AVM-composed golden cases match bit-exactly. Golden generator:
   `tools/golden_gen/avm_block_dr_rect_golden.cpp`.
 - Rectangular directional DCT blocks (`src/l6_pipeline/`): `EncodeIntraBlockDr`
-  accepts 8x16 and 16x8 blocks with `transform_type=kDctDct`, using
-  `HighbdFdctRect`/`HighbdIdctRectAdd`. Both AVM-composed golden cases match
-  bit-exactly. Golden generator: `tools/golden_gen/avm_block_dr_rect_dct_golden.cpp`.
+  accepts all 16 width,height combinations in {4,8,16,32} with
+  `transform_type=kDctDct`, using `HighbdFdctRect`/`HighbdIdctRectAdd`. Six tested
+  AVM-composed shapes (4x8, 8x4, 8x16, 16x8, 16x32, 32x16) match bit-exactly.
+  Golden generator: `tools/golden_gen/avm_block_dr_rect_dct_golden.cpp`.
 - First frame-level intra encode loop (`src/l6_pipeline/`): `EncodeIntraFrameDc4x4`
   walks 4x4 blocks in raster order, selects `dc_128`/`dc_left`/`dc_top`/`dc` by
   availability, runs FDCT4x4, quantization and IWHT4x4/IDCT4x4 reconstruction,
@@ -331,7 +332,7 @@ Measured on 2026-12-27:
   `avm_frame_yuv_cfl_auto_golden_verify`, `avm_frame_yuv_cfl_auto_golden_selftest`, `avm_cfl_golden_verify`, `avm_cfl_golden_selftest`, `avm_cfl_luma_golden_verify`, `avm_cfl_luma_golden_selftest`, `avm_cfl_alpha_golden_verify`, `avm_cfl_alpha_golden_selftest`, `avm_intra_vh_golden_verify`, `avm_intra_vh_golden_selftest`, `avm_idct16x16_golden_verify`, `avm_idct16x16_golden_selftest`,
   `avm_block16x16_golden_verify`, `avm_block16x16_golden_selftest`, `avm_idct8x8_golden_verify`, `avm_idct8x8_golden_selftest`, `avm_dc_edge_golden_verify`, `avm_dc_edge_golden_selftest`, `avm_frame_encode_golden_verify`, `avm_frame_encode_golden_selftest`, `avm_iwht4x4_golden_verify`, `avm_iwht4x4_golden_selftest`, `avm_block_encode_golden_verify`, `avm_block_encode_golden_selftest`,
   `avm_intra_modes_golden_verify`, `avm_intra_modes_golden_selftest`
-  158/158 passed in 24.31 s.
+  158/158 passed in 24.25 s.
 - **First AV2 primitive parity:** all 6 AVM golden SATD cases matched bit-exactly
   on the RTX 3090 (`len16_ramp` 64, `len64_lcg` 990311, `len256_lcg`
   4293562, `len1024_lcg` 16361516, `len64_extreme` 2088960, `len16_zeros` 0).
@@ -388,9 +389,9 @@ Measured on 2026-12-27:
   bit-exactly for forward and inverse+add, e.g. `idtx_4x8_bd10` fwd[0]=-1584
   inv[0]=954, `idtx_32x16_bd8` fwd[0]=284 inv[0]=233, `idtx_4x32_bd12`
   fwd[0]=12056 inv[0]=935.
-- **DCT rect parity:** all 4 AVM golden cases for TX_8X16/TX_16X8 matched bit-exactly,
-  e.g. `dct_8x16_bd8` fwd[0]=-470 inv[0]=53, `dct_16x8_bd10` fwd[0]=-410
-  inv[0]=1023, `dct_8x16_bd12` fwd[0]=13826 inv[0]=3695.
+- **DCT 2D parity:** all 16 AVM golden cases with width,height in {4,8,16,32}
+  matched bit-exactly, e.g. `dct_4x8_bd10` fwd[0]=2946 inv[0]=424,
+  `dct_16x32_bd12` fwd[0]=7294 inv[0]=1162, `dct_32x4_bd8` fwd[0]=-714 inv[0]=255.
 - **IDCT8x8 parity:** all 6 AVM golden cases matched bit-exactly over the full
   strided plane, e.g. `idct8x8_dctdct_bd12` expected/got 76 at [0] and 775 at
   [87], `idct8x8_dc_clip_hi_bd10` clipped to 1023, `idct8x8_dc_clip_lo_bd10` to 0.
@@ -483,10 +484,11 @@ Measured on 2026-12-27:
   `block16x8_bd12_angle135_luma_nonadaptive` pred[0]=238 recon[127]=530,
   `block4x16_bd8_angle203_luma_adaptive` pred[0]=52 recon[63]=114,
   `block16x4_bd10_angle113_chroma_nonadaptive` pred[0]=237 recon[63]=442.
-- **Rectangular directional DCT parity:** both cases matched with
-  `transform_type=kDctDct`: `block8x16_bd10_angle45_luma_nonadaptive` pred[0]=237
-  recon[127]=425; `block16x8_bd12_angle135_luma_nonadaptive` pred[0]=238
-  recon[127]=530.
+- **Rectangular directional DCT parity:** all 6 cases matched with
+  `transform_type=kDctDct`, e.g. `block4x8_bd8_angle203_luma_adaptive` pred[0]=0
+  recon[31]=46; `block8x4_bd10_angle113_luma_nonadaptive` eob=31 pred[0]=236
+  recon[31]=343; `block16x32_bd12_angle67_luma_nonadaptive` pred[0]=252
+  recon[511]=910; `block32x16_bd8_angle157_luma_nonadaptive` pred[0]=123 recon[511]=161.
 - **IDTX block composition parity:** all 4 cases matched with `transform_type=kIdtx`:
   `block4x4_bd8_idtx_nonadaptive` pred[0]=161 recon[15]=91;
   `block8x8_bd10_idtx_adaptive` pred[0]=524 recon[63]=572;
@@ -528,7 +530,7 @@ Measured on 2026-12-27:
   verify median 698.27 ms over 5 iterations.
 - **Parity gap:** 268 AVM files, 3,377 function definitions / 3,363 unique
   names; 0 matched; 3,363 unmatched unique names at baseline; `selftest` PASS;
-  median scan 5,815.66 ms over 3 iterations.
+  median scan 5,762.28 ms over 3 iterations.
 - **Reference pin:** `tools/refpin/Test-ReferenceLock.ps1` reported
   `RESULT PASS` (AVM v1.0.0 commit `966a7d7cd6fcf60360caf5dc413b2aeeb65e144d`,
   250 spec files, 14,922,187 bytes). Its `-SelfTest` also passed.

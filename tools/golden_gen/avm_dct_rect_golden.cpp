@@ -1,4 +1,4 @@
-// Golden generator for rectangular DCT_DCT on Vulkan (8x16 and 16x8).
+// Golden generator for square/rectangular DCT_DCT on Vulkan (width,height in {4,8,16,32}).
 //
 // Oracle (pinned, read-only): third_party/avm, tag v1.0.0, commit
 // 966a7d7cd6fcf60360caf5dc413b2aeeb65e144d:
@@ -41,8 +41,22 @@ struct IdtxCase {
 };
 
 TX_SIZE TxForRect(int w, int h) {
+  if (w == 4 && h == 4) return TX_4X4;
+  if (w == 8 && h == 8) return TX_8X8;
+  if (w == 16 && h == 16) return TX_16X16;
+  if (w == 32 && h == 32) return TX_32X32;
+  if (w == 4 && h == 8) return TX_4X8;
+  if (w == 8 && h == 4) return TX_8X4;
   if (w == 8 && h == 16) return TX_8X16;
   if (w == 16 && h == 8) return TX_16X8;
+  if (w == 16 && h == 32) return TX_16X32;
+  if (w == 32 && h == 16) return TX_32X16;
+  if (w == 4 && h == 16) return TX_4X16;
+  if (w == 16 && h == 4) return TX_16X4;
+  if (w == 8 && h == 32) return TX_8X32;
+  if (w == 32 && h == 8) return TX_32X8;
+  if (w == 4 && h == 32) return TX_4X32;
+  if (w == 32 && h == 4) return TX_32X4;
   return TX_INVALID;
 }
 
@@ -54,12 +68,23 @@ uint32_t Next(uint32_t *state) {
 std::vector<IdtxCase> BuildCases() {
   struct Cfg { const char *name; int w, h, stride, bd; uint32_t seed; };
   const Cfg cfgs[] = {
-      {"dct_8x16_bd8", 8, 16, 9, 8, 0x10101010u},
-      {"dct_16x8_bd10", 16, 8, 19, 10, 0x20202020u},
-      {"dct_8x16_bd12", 8, 16, 11, 12, 0x30303030u},
-      {"dct_16x8_bd8", 16, 8, 17, 8, 0x40404040u},
-  };
-  std::vector<IdtxCase> cases;
+      {"dct_4x4_bd8", 4, 4, 5, 8, 0x10101010u},
+      {"dct_8x8_bd10", 8, 8, 9, 10, 0x20202020u},
+      {"dct_16x16_bd12", 16, 16, 17, 12, 0x30303030u},
+      {"dct_32x32_bd8", 32, 32, 33, 8, 0x40404040u},
+      {"dct_8x16_bd8", 8, 16, 9, 8, 0x50505050u},
+      {"dct_16x8_bd10", 16, 8, 19, 10, 0x60606060u},
+      {"dct_4x8_bd10", 4, 8, 6, 10, 0x70707070u},
+      {"dct_8x4_bd12", 8, 4, 11, 12, 0x80808080u},
+      {"dct_16x32_bd12", 16, 32, 19, 12, 0x90909090u},
+      {"dct_32x16_bd8", 32, 16, 36, 8, 0xa0a0a0a0u},
+      {"dct_4x16_bd10", 4, 16, 7, 10, 0xb0b0b0b0u},
+      {"dct_16x4_bd12", 16, 4, 19, 12, 0xc0c0c0c0u},
+      {"dct_8x32_bd8", 8, 32, 11, 8, 0xd0d0d0d0u},
+      {"dct_32x8_bd10", 32, 8, 36, 10, 0xe0e0e0e0u},
+      {"dct_4x32_bd12", 4, 32, 7, 12, 0xf0f0f0f0u},
+      {"dct_32x4_bd8", 32, 4, 36, 8, 0x0f0f0f0fu},
+  };  std::vector<IdtxCase> cases;
   for (const Cfg &cfg : cfgs) {
     IdtxCase c;
     c.name = cfg.name;

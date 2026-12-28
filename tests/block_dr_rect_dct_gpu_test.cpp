@@ -45,9 +45,13 @@ int main() {
     params.dequant = {c.dequant[0], c.dequant[1]};
     params.transform_type = av2vk::IntraTransformType::kDctDct;
     const int32_t *scan = av2vk::golden::kBlockDrRectScan16x8;
-    if (c.width == 8 && c.height == 16) scan = av2vk::golden::kBlockDrRectScan8x16;
+    if (c.width == 4 && c.height == 8) scan = av2vk::golden::kBlockDrRectScan4x8;
+    else if (c.width == 8 && c.height == 4) scan = av2vk::golden::kBlockDrRectScan8x4;
+    else if (c.width == 8 && c.height == 16) scan = av2vk::golden::kBlockDrRectScan8x16;
     else if (c.width == 4 && c.height == 16) scan = av2vk::golden::kBlockDrRectScan4x16;
     else if (c.width == 16 && c.height == 4) scan = av2vk::golden::kBlockDrRectScan16x4;
+    else if (c.width == 16 && c.height == 32) scan = av2vk::golden::kBlockDrRectScan16x32;
+    else if (c.width == 32 && c.height == 16) scan = av2vk::golden::kBlockDrRectScan32x16;
     params.scan.assign(scan, scan + area);
 
     av2vk::IntraBlockDrResult r;

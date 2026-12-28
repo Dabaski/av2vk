@@ -8324,6 +8324,54 @@ bool VulkanCompute::HighbdIdtxInverseAdd2D(const std::vector<int32_t> &input,
   return true;
 }
 
+namespace {
+
+// AVM v1.0.0 fwd_tx_shift/inv_tx_shift (av2/common/common_data.h:821,849)
+// for all 16 square/rectangular TX sizes up to TX_32X32.
+bool GetDctRectShifts(int width, int height, bool inverse, int *shift1,
+                       int *shift2) {
+  if (!inverse) {
+    if (width == 4 && height == 4) { *shift1 = 1; *shift2 = 10; }
+    else if (width == 8 && height == 8) { *shift1 = 2; *shift2 = 10; }
+    else if (width == 16 && height == 16) { *shift1 = 2; *shift2 = 11; }
+    else if (width == 32 && height == 32) { *shift1 = 3; *shift2 = 12; }
+    else if (width == 4 && height == 8) { *shift1 = 1; *shift2 = 11; }
+    else if (width == 8 && height == 4) { *shift1 = 1; *shift2 = 11; }
+    else if (width == 8 && height == 16) { *shift1 = 1; *shift2 = 12; }
+    else if (width == 16 && height == 8) { *shift1 = 2; *shift2 = 11; }
+    else if (width == 16 && height == 32) { *shift1 = 2; *shift2 = 13; }
+    else if (width == 32 && height == 16) { *shift1 = 3; *shift2 = 12; }
+    else if (width == 4 && height == 16) { *shift1 = 1; *shift2 = 11; }
+    else if (width == 16 && height == 4) { *shift1 = 1; *shift2 = 11; }
+    else if (width == 8 && height == 32) { *shift1 = 1; *shift2 = 12; }
+    else if (width == 32 && height == 8) { *shift1 = 3; *shift2 = 10; }
+    else if (width == 4 && height == 32) { *shift1 = 1; *shift2 = 12; }
+    else if (width == 32 && height == 4) { *shift1 = 1; *shift2 = 12; }
+    else return false;
+  } else {
+    if (width == 4 && height == 4) { *shift1 = 7; *shift2 = 10; }
+    else if (width == 8 && height == 8) { *shift1 = 7; *shift2 = 11; }
+    else if (width == 16 && height == 16) { *shift1 = 6; *shift2 = 13; }
+    else if (width == 32 && height == 32) { *shift1 = 6; *shift2 = 13; }
+    else if (width == 4 && height == 8) { *shift1 = 7; *shift2 = 10; }
+    else if (width == 8 && height == 4) { *shift1 = 7; *shift2 = 10; }
+    else if (width == 8 && height == 16) { *shift1 = 7; *shift2 = 11; }
+    else if (width == 16 && height == 8) { *shift1 = 7; *shift2 = 11; }
+    else if (width == 16 && height == 32) { *shift1 = 6; *shift2 = 12; }
+    else if (width == 32 && height == 16) { *shift1 = 6; *shift2 = 12; }
+    else if (width == 4 && height == 16) { *shift1 = 6; *shift2 = 12; }
+    else if (width == 16 && height == 4) { *shift1 = 6; *shift2 = 12; }
+    else if (width == 8 && height == 32) { *shift1 = 6; *shift2 = 13; }
+    else if (width == 32 && height == 8) { *shift1 = 6; *shift2 = 13; }
+    else if (width == 4 && height == 32) { *shift1 = 7; *shift2 = 11; }
+    else if (width == 32 && height == 4) { *shift1 = 7; *shift2 = 11; }
+    else return false;
+  }
+  return true;
+}
+
+}  // namespace
+
 bool VulkanCompute::DispatchDctRect(
     const std::vector<int32_t> &input, int in_stride, int width, int height,
     int bit_depth, bool inverse, int out_stride, std::vector<int32_t> *output) {
@@ -8336,8 +8384,11 @@ bool VulkanCompute::DispatchDctRect(
     s.last_error = "output is null";
     return false;
   }
-  if (!((width == 8 && height == 16) || (width == 16 && height == 8))) {
-    s.last_error = "rectangular DCT supports only 8x16 and 16x8";
+  auto valid_dim = [](int v) {
+    return v == 4 || v == 8 || v == 16 || v == 32;
+  };
+  if (!valid_dim(width) || !valid_dim(height)) {
+    s.last_error = "width and height must be 4, 8, 16 or 32";
     return false;
   }
   if (in_stride < width) {
@@ -8346,6 +8397,11 @@ bool VulkanCompute::DispatchDctRect(
   }
   if (out_stride < width) {
     s.last_error = "out_stride must be >= width";
+    return false;
+  }
+  int shift1 = 0, shift2 = 0;
+  if (!GetDctRectShifts(width, height, inverse, &shift1, &shift2)) {
+    s.last_error = "unsupported DCT width/height";
     return false;
   }
   if (!inverse) {
@@ -8387,9 +8443,11 @@ bool VulkanCompute::DispatchDctRect(
     int32_t out_stride;
     int32_t bit_depth;
     int32_t inverse;
+    int32_t shift1;
+    int32_t shift2;
   };
-  static_assert(sizeof(DctRectPushConstants) == 24,
-                "DCT rect push constants must be 24 bytes");
+  static_assert(sizeof(DctRectPushConstants) == 32,
+                "DCT rect push constants must be 32 bytes");
 
   VkShaderModule shader_module = VK_NULL_HANDLE;
   VkDescriptorSetLayout set_layout = VK_NULL_HANDLE;
@@ -8581,6 +8639,8 @@ bool VulkanCompute::DispatchDctRect(
   pc.out_stride = out_stride;
   pc.bit_depth = bit_depth;
   pc.inverse = inverse ? 1 : 0;
+  pc.shift1 = shift1;
+  pc.shift2 = shift2;
   s.cmd_push_constants(command_buffer, pipeline_layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(pc), &pc);
   s.cmd_dispatch(command_buffer, 1, 1, 1);
 
@@ -8617,8 +8677,9 @@ bool VulkanCompute::HighbdFdctRect(const std::vector<int16_t> &input,
     impl_->last_error = "output is null";
     return false;
   }
-  if (!((width == 8 && height == 16) || (width == 16 && height == 8))) {
-    impl_->last_error = "rectangular DCT supports only 8x16 and 16x8";
+  if (!((width == 4 || width == 8 || width == 16 || width == 32) &&
+        (height == 4 || height == 8 || height == 16 || height == 32))) {
+    impl_->last_error = "width and height must be 4, 8, 16 or 32";
     return false;
   }
   if (stride < width) {
@@ -8651,8 +8712,9 @@ bool VulkanCompute::HighbdIdctRectAdd(const std::vector<int32_t> &input,
     impl_->last_error = "dest is null";
     return false;
   }
-  if (!((width == 8 && height == 16) || (width == 16 && height == 8))) {
-    impl_->last_error = "rectangular DCT supports only 8x16 and 16x8";
+  if (!((width == 4 || width == 8 || width == 16 || width == 32) &&
+        (height == 4 || height == 8 || height == 16 || height == 32))) {
+    impl_->last_error = "width and height must be 4, 8, 16 or 32";
     return false;
   }
   if (bit_depth != 8 && bit_depth != 10 && bit_depth != 12) {

@@ -767,14 +767,9 @@ bool EncodeIntraBlockDr(VulkanCompute *compute,
   if (!valid_dim(width) || !valid_dim(height)) return false;
   const bool is_square = (width == height);
   if (!is_square) {
-    // Rectangular composed blocks support IDTX for all width,height in
-    // {4,8,16,32}, and DCT_DCT for 8x16 / 16x8.
+    // Rectangular composed blocks support IDTX and DCT_DCT for all
+    // width,height in {4,8,16,32}.
     if (width > 32 || height > 32) return false;
-    if (params.transform_type == IntraTransformType::kDctDct) {
-      if (!((width == 8 && height == 16) || (width == 16 && height == 8))) {
-        return false;
-      }
-    }
     if (params.lossless) return false;
   }
   const int area = width * height;
