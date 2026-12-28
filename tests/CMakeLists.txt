@@ -303,6 +303,18 @@ target_compile_definitions(tile_writer_test PRIVATE
   AV2VK_GOLDEN_DIR="${CMAKE_SOURCE_DIR}/tests/goldens")
 add_test(NAME tile_writer COMMAND tile_writer_test)
 
+find_program(AV2VK_AVMDEC_EXE NAMES avmdec avmdec.exe HINTS "${CMAKE_SOURCE_DIR}/build/avm_ref/Release")
+if(AV2VK_AVMDEC_EXE)
+  file(TO_CMAKE_PATH "${AV2VK_AVMDEC_EXE}" AV2VK_AVMDEC_EXE)
+endif()
+add_executable(cli_flat_gray_test cli_flat_gray_test.cpp)
+add_dependencies(cli_flat_gray_test av2vk_enc)
+target_compile_definitions(cli_flat_gray_test PRIVATE
+  AV2VK_ENC_EXE="$<TARGET_FILE:av2vk_enc>"
+  AV2VK_AVMDEC_EXE="${AV2VK_AVMDEC_EXE}"
+  AV2VK_GOLDEN_DIR="${CMAKE_SOURCE_DIR}/tests/goldens")
+add_test(NAME cli_flat_gray COMMAND cli_flat_gray_test)
+
 # Generated AV2 specification tables: compile/use check.
 add_executable(spec_tables_test spec_tables_test.cpp)
 target_include_directories(spec_tables_test PRIVATE "${CMAKE_SOURCE_DIR}/generated")
