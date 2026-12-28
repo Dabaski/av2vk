@@ -135,6 +135,14 @@ class VulkanCompute {
   bool HighbdIdct16x16Add(const std::vector<int32_t> &input, int bit_depth,
                             int dst_stride, std::vector<uint16_t> *dest);
 
+  // Dispatches shaders/idct32x32.comp.spv. General non-lossless TX_32X32
+  // DCT_DCT inverse transform + add, mirroring AVM v1.0.0 inv_txfm_c
+  // (av2/common/idct.c:643) with inv_txfm_dct2_size32_c (idct.c:142),
+  // shift_1st=6, shift_2nd=13. input must hold 1024 coefficients; dest holds
+  // 32 * dst_stride samples and is resized if smaller.
+  bool HighbdIdct32x32Add(const std::vector<int32_t> &input, int bit_depth,
+                            int dst_stride, std::vector<uint16_t> *dest);
+
   // Dispatches the build-time SPIR-V shader shaders/intra_modes.comp.spv.
   // above_ext layout (at least width + 2 samples):
   //   above_ext[0] = top-left (above[-1]),
